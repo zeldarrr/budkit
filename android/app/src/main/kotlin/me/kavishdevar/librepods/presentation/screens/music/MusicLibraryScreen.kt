@@ -18,6 +18,9 @@
 
 package me.kavishdevar.librepods.presentation.screens.music
 
+import me.kavishdevar.librepods.music.TrackOrder
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import android.text.format.DateUtils
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -74,13 +77,15 @@ internal fun MusicHomeScreen() {
     val haptics = LocalHapticFeedback.current
     var tab by rememberSaveable { mutableStateOf(LibraryTab.TRACKS) }
     var isCreating by remember { mutableStateOf(false) }
+    val order = data.order
+    val tracks = remember(library, order) { order.sort(library.tracks) }
 
     MusicPage(stringResource(R.string.music)) { top, bottom ->
         if (library.tracks.isEmpty()) return@MusicPage EmptyMusic(library, Modifier.align(Alignment.Center))
 
         Column(Modifier.fillMaxSize().padding(top = top)) {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
             ) {
                 LibraryTab.entries.forEachIndexed { index, entry ->
@@ -95,17 +100,27 @@ internal fun MusicHomeScreen() {
                             LibraryTab.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
-                        modifier = Modifier.semantics { role = Role.RadioButton }
-                    ) { Text(stringResource(entry.label)) }
+                        // all four at once, whatever the size of the text
+                        contentPadding = PaddingValues(horizontal = 6.dp),
+                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton }
+                    ) {
+                        Text(
+                            stringResource(entry.label), maxLines = 1, softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp)
+                        )
+                    }
                 }
             }
 
             val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 16.dp)
             when (tab) {
                 LibraryTab.TRACKS -> LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-                    item(key = "play") { PlayButtons(library.tracks, Modifier.padding(bottom = 12.dp)) }
-                    itemsIndexed(library.tracks, key = { _, it -> it.id }, contentType = { _, _ -> "track" }) { index, track ->
-                        TrackRow(track, index, library.tracks.size, onClick = { music.connection.play(library.tracks, index) })
+                    item(key = "play") {
+                        PlayButtons(tracks)
+                        OrderButton(order, Modifier.padding(vertical = 4.dp)) { chosen -> music.store.setOrder(chosen) }
+                    }
+                    itemsIndexed(tracks, key = { _, it -> it.id }, contentType = { _, _ -> "track" }) { index, track ->
+                        TrackRow(track, index, tracks.size, onClick = { music.connection.play(tracks, index) })
                     }
                 }
 
@@ -129,12 +144,12 @@ internal fun MusicHomeScreen() {
                     item(key = "favorites") {
                         CoverCard(null, stringResource(R.string.music_favorites), songs(data.favorites.size), {
                             music.navigate(Screen.MusicCollection(CollectionKind.FAVORITES))
-                        }, icon = MusicIcons.Heart)
+                        }, icon = MusicIcons.Heart, container = MaterialTheme.colorScheme.primaryContainer)
                     }
                     item(key = "most_played") {
                         CoverCard(null, stringResource(R.string.music_most_played), songs(minOf(data.plays.size, 50)), {
                             music.navigate(Screen.MusicCollection(CollectionKind.MOST_PLAYED))
-                        }, icon = MusicIcons.Repeat)
+                        }, icon = MusicIcons.Repeat, container = MaterialTheme.colorScheme.secondaryContainer)
                     }
                     items(data.playlists, key = { it.id }) { playlist ->
                         CoverCard(playlist.tracks.firstOrNull(), playlist.name, songs(playlist.tracks.size), {
@@ -149,6 +164,33 @@ internal fun MusicHomeScreen() {
         }
     }
     if (isCreating) PlaylistNameDialog(onDismiss = { isCreating = false }) { music.store.createPlaylist(it) }
+}
+
+@Composable
+private fun OrderButton(order: TrackOrder, modifier: Modifier = Modifier, onChosen: (TrackOrder) -> Unit) = Box(modifier) {
+    var isOpen by remember { mutableStateOf(false) }
+    TextButton(onClick = { isOpen = true }, shapes = ButtonDefaults.shapes()) {
+        Icon(MusicIcons.Queue, null, Modifier.size(18.dp))
+        Text(stringResource(R.string.music_sorted_by, stringResource(order.label)), Modifier.padding(start = 8.dp))
+    }
+    DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+        TrackOrder.entries.forEach { entry ->
+            DropdownMenuItem(
+                text = { Text(stringResource(entry.label).replaceFirstChar(Char::titlecase), color = if (entry == order) MaterialTheme.colorScheme.primary else Color.Unspecified) },
+                onClick = {
+                    isOpen = false
+                    onChosen(entry)
+                }
+            )
+        }
+    }
+}
+
+private val TrackOrder.label get() = when (this) {
+    TrackOrder.TITLE -> R.string.music_order_title
+    TrackOrder.ARTIST -> R.string.music_order_artist
+    TrackOrder.RECENT -> R.string.music_order_recent
+    TrackOrder.LONGEST -> R.string.music_order_longest
 }
 
 @Composable

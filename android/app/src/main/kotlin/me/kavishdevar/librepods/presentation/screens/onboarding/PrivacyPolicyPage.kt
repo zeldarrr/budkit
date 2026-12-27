@@ -41,42 +41,35 @@ fun PrivacyPolicyPage(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Last updated: 27 December 2026",
+                text = stringResource(R.string.policy_updated),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            PolicyTitle("Overview")
+            PolicyTitle(stringResource(R.string.policy_overview))
+            PolicyText(stringResource(R.string.policy_overview_text))
+            PolicyText(stringResource(R.string.policy_device_text))
+            PolicyText(stringResource(R.string.policy_transfer_text))
 
-            PolicyText("BudKit does not collect, sell, or share personal information. It has no account, analytics, crash reporting, telemetry, advertising, or tracking.")
-
-            PolicyText("Your heart rate, your recordings, and the places that you save stay on your device. Other apps only get them if you allow it: through Health Connect, or in the settings of BudKit for apps that control it.")
-
-            PolicyTitle("What uses the network")
-
-            PolicyText("Only the sound guide, when it finds the way itself, and only after you allow it:")
-
+            PolicyTitle(stringResource(R.string.policy_network))
+            PolicyText(stringResource(R.string.policy_network_text))
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(start = 8.dp)
             ) {
-                PolicyText("• With \"Follow the streets\" on, your position and your destination are sent to the routing server of FOSSGIS (valhalla1.openstreetmap.de), which answers with the way to walk.")
-                PolicyText("• The address that you type is looked up by the geocoder of your phone, which may use the network.")
+                PolicyText("• " + stringResource(R.string.policy_route_text))
+                PolicyText("• " + stringResource(R.string.policy_geocoder_text))
             }
+            PolicyText(stringResource(R.string.policy_maps_text))
 
-            PolicyText("When the guide follows a map app instead, it reads the directions in the notification of that app. Other notifications are ignored, and nothing is sent.")
+            PolicyTitle(stringResource(R.string.policy_location))
+            PolicyText(stringResource(R.string.policy_location_text))
 
-            PolicyTitle("Location")
+            PolicyTitle(stringResource(R.string.policy_report))
+            PolicyText(stringResource(R.string.policy_report_text))
 
-            PolicyText("It is used by the sound guide while it runs, and to remember where a bud fell, if you turn that on. These places are only kept on your device.")
-
-            PolicyTitle("Reporting a problem")
-
-            PolicyText("The app can open a form on GitHub, filled in with the version of BudKit, the model of your device and its Android build. Nothing is sent until you submit it, and you can edit it before. The privacy policy of GitHub applies there.")
-
-            PolicyTitle("Contact")
-
-            PolicyText("Questions about this policy can be asked at github.com/zeldarrr/budkit/issues.")
+            PolicyTitle(stringResource(R.string.policy_contact))
+            PolicyText(stringResource(R.string.policy_contact_text))
         }
 
         val buttonHeight = ButtonDefaults.MediumContainerHeight

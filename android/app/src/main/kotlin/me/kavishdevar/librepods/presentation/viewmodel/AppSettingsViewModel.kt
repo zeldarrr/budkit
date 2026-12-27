@@ -2,6 +2,7 @@ package me.kavishdevar.librepods.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -94,8 +95,10 @@ class AppSettingsViewModel(
     }
 
     fun resetAppSettings(onComplete: () -> Unit = {}) {
-        appDataRepository.resetAppSettings()
         _showResetDialog.value = false
-        onComplete()
+        viewModelScope.launch {
+            appDataRepository.resetAppSettings()
+            onComplete()
+        }
     }
 }

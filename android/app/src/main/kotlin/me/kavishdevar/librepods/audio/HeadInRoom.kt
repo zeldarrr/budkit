@@ -58,6 +58,13 @@ class HeadInRoom {
         isFirstPose = false
     }
 
+    /** For when time went by without [advance]: the head may face something else by now. */
+    @Synchronized
+    fun restart() {
+        poseAge = Float.MAX_VALUE
+        isFirstPose = true
+    }
+
     /**
      * Advances by [elapsed] seconds.
      *

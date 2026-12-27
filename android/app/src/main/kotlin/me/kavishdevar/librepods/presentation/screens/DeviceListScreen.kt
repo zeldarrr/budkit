@@ -98,7 +98,7 @@ import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
 // commands have to reach the device even if the screen goes away
-private val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+internal val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 // more than that has to scroll anyway
 private const val MAX_DEVICES_ON_ONE_PAGE = 2
@@ -194,7 +194,6 @@ private fun DeviceCard(
                 .clickable(
                     interactionSource = interactionSource,
                     indication = ripple(),
-                    enabled = connected,
                     onClick = buzzing(onClick = navigateToDevice)
                 )
                 .padding(if (compact) 16.dp else 20.dp),
@@ -234,32 +233,11 @@ private fun DeviceCard(
                     }
                 }
 
-                ConnectionState.AVAILABLE -> ExpressiveButton(
-                    text = stringResource(R.string.connect),
-                    icon = MaterialIcons.Bluetooth,
-                    onClick = { commandScope.launch { device.connect() } },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = space)
+                else -> ConnectionActions(
+                    connectionState = connectionState,
+                    onConnect = { commandScope.launch { device.connect() } },
+                    modifier = Modifier.padding(top = space)
                 )
-
-                ConnectionState.DISCONNECTED -> {
-                    val isBluetoothOn by rememberIsBluetoothOn()
-                    Text(
-                        text = stringResource(if (isBluetoothOn) R.string.open_case_to_connect else R.string.bluetooth_is_off),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = gap)
-                    )
-                    if (!isBluetoothOn) TurnBluetoothOnButton(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = space)
-                    )
-                }
-
-                ConnectionState.CONNECTING, ConnectionState.DISCONNECTING -> {}
             }
         }
 
@@ -400,6 +378,33 @@ private fun NoDevices(topPadding: Dp, bottomPadding: Dp) {
                 }
             )
         }
+    }
+}
+
+/** How to connect. Nothing when there's nothing to do. */
+@Composable
+internal fun ConnectionActions(connectionState: ConnectionState, onConnect: () -> Unit, modifier: Modifier = Modifier) {
+    when (connectionState) {
+        ConnectionState.AVAILABLE -> ExpressiveButton(
+            text = stringResource(R.string.connect),
+            icon = MaterialIcons.Bluetooth,
+            onClick = onConnect,
+            modifier = modifier.fillMaxWidth()
+        )
+
+        ConnectionState.DISCONNECTED -> Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val isBluetoothOn by rememberIsBluetoothOn()
+            Text(
+                text = stringResource(if (isBluetoothOn) R.string.open_case_to_connect else R.string.bluetooth_is_off),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (!isBluetoothOn) TurnBluetoothOnButton(Modifier.fillMaxWidth())
+        }
+
+        else -> {}
     }
 }
 

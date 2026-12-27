@@ -54,4 +54,7 @@ interface IPrivilegedService {
 
     // Also from the background, which apps can't do. The name of an activity, as given by ComponentName
     boolean openActivity(String component) = 16;
+
+    // The apps that are playing media now, which others can't know
+    int[] getPlayingUids() = 17;
 }

@@ -32,14 +32,26 @@ internal object PlayedChannels {
     private val configuration = AudioPlaybackConfiguration::class.java
     private val getState = configuration.getMethod("getPlayerState")
     private val getPid = configuration.getMethod("getClientPid")
+    private val getUid = configuration.getMethod("getClientUid")
     private val getChannelMask = configuration.getMethod("getChannelMask")
 
-    fun count(): Int = ShellIdentity.context.getSystemService(AudioManager::class.java).activePlaybackConfigurations
-        .filter {
-            it.audioAttributes.usage in listOf(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN) &&
-                getState.invoke(it) == PLAYER_STATE_STARTED &&
-                // the media spatializer itself
-                getPid.invoke(it) != Process.myPid()
-        }
+    private val usages = listOf(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN)
+
+    fun count(): Int = audioManager().activePlaybackConfigurations
+        .filter { it.isPlaying() }
         .maxOfOrNull { Integer.bitCount(getChannelMask.invoke(it) as Int) } ?: 0
+
+    fun uids(): IntArray = audioManager().activePlaybackConfigurations
+        .filter { it.isPlaying() }
+        .map { getUid.invoke(it) as Int }.distinct().toIntArray()
+
+    fun audioManager(): AudioManager = ShellIdentity.context.getSystemService(AudioManager::class.java)
+
+    /** Whether another app plays media, even if it's silent. */
+    fun AudioPlaybackConfiguration.isPlaying(): Boolean = audioAttributes.usage in usages &&
+        getState.invoke(this) == PLAYER_STATE_STARTED &&
+        // the media spatializer itself
+        getPid.invoke(this) != Process.myPid()
+
+    fun AudioPlaybackConfiguration.isOf(uid: Int): Boolean = getUid.invoke(this) == uid
 }

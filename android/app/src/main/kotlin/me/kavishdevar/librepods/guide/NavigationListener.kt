@@ -75,7 +75,8 @@ class NavigationListener : NotificationListenerService() {
     }
 
     private fun isNavigation(notification: StatusBarNotification) = notification.isOngoing && notification.packageName != packageName &&
-        (notification.notification.category == Notification.CATEGORY_NAVIGATION || notification.packageName == GOOGLE_MAPS)
+        // only these, any other app could lead the user wherever it wants
+        notification.packageName in MAP_APPS
 
     private fun linesOf(notification: StatusBarNotification): List<String> {
         val content = notification.notification
@@ -124,6 +125,7 @@ class NavigationListener : NotificationListenerService() {
     companion object {
         const val GOOGLE_MAPS = "com.google.android.apps.maps"
         const val VELA = "app.vela"
+        private val MAP_APPS = setOf(VELA, GOOGLE_MAPS)
         private const val ARROW_SIZE = 64
 
         private val _navigation = MutableStateFlow<Navigation?>(null)

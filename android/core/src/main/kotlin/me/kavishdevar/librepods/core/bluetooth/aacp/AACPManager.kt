@@ -67,6 +67,7 @@ import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
 import me.kavishdevar.librepods.core.devices.DeviceComponent
+import me.kavishdevar.librepods.core.utils.redactMac
 import me.kavishdevar.librepods.core.utils.HeadTracking
 import me.kavishdevar.librepods.core.utils.debugLog
 import java.nio.ByteBuffer
@@ -230,7 +231,8 @@ class AACPManager(private val device: AppleDevice) {
 
     fun sendPacket(packet: AACPPacket): Boolean {
         try {
-            Log.d(TAG, "Sending packet: ${packet.rawPacket.joinToString(" ") { "%02X".format(it) }}")
+            // some of them have addresses
+            debugLog("AACPManager") { "Sending packet: ${packet.rawPacket.joinToString(" ") { "%02X".format(it) }}" }
 
             val socket = this.socket ?: run {
                 Log.e(TAG, "Can't send packet: Socket is null")
@@ -548,7 +550,8 @@ class AACPManager(private val device: AppleDevice) {
                 } else if ("Android" in packetString) {
                     device.state.value.connectedDevices.find { it.macAddress.value == sender }?.type = "Android"
                 }
-                Log.i(TAG, "Smart Routing Response from $sender: $packetString, type: ${device.state.value.connectedDevices.find { it.macAddress.value == sender }?.type}")
+                debugLog("AACPManager") { "Smart Routing Response: $packetString" }
+                Log.i(TAG, "Smart Routing Response from ${sender.redactMac()}, type: ${device.state.value.connectedDevices.find { it.macAddress.value == sender }?.type}")
                 if (packetString.contains("SetOwnershipToFalse")) {
                     CoroutineScope(Dispatchers.IO).launch {
                         device.emitEvent(
@@ -678,7 +681,7 @@ class AACPManager(private val device: AppleDevice) {
                     val macAddress = packet.copyOfRange(6, 12).reversedArray().joinToString(":") { "%02X".format(it) }
                     val extra1 = packet[12]
                     val extra2 = packet[13]
-                    Log.i(TAG, "Received MAC address packet: $macAddress, extra1: ${extra1.toHexString()}, extra2: ${extra2.toHexString()}")
+                    Log.i(TAG, "Received MAC address packet: ${macAddress.toString().redactMac()}, extra1: ${extra1.toHexString()}, extra2: ${extra2.toHexString()}")
                     device.updateState {
                         it.copy(
                             aacpPackets = it.aacpPackets append AACPPacket.createUnknownPacket(
@@ -834,13 +837,13 @@ class AACPManager(private val device: AppleDevice) {
         ) {
             Log.w(
                 TAG,
-                "Invalid MAC address format, got: selfMacAddress=$selfMacAddress, targetMacAddress=$targetMacAddress"
+                "Invalid MAC address format"
             )
             return false
         }
 
-        Log.d(TAG, "SELFMAC: ${selfMacAddress}, TARGETMAC: $targetMacAddress")
-        Log.d(TAG, "Sending Media Information packet to $targetMacAddress")
+        Log.d(TAG, "SELFMAC: ${selfMacAddress.redactMac()}, TARGETMAC: ${targetMacAddress.redactMac()}")
+        Log.d(TAG, "Sending Media Information packet to ${targetMacAddress.redactMac()}")
 
         val buffer = ByteBuffer.allocate(116)
 
@@ -879,13 +882,13 @@ class AACPManager(private val device: AppleDevice) {
 
     fun sendHijackRequest(selfMacAddress: String): Boolean {
         if (selfMacAddress.length != 17 || !selfMacAddress.matches(Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"))) {
-            Log.w(TAG, "Invalid MAC address format, got: selfMacAddress=$selfMacAddress")
+            Log.w(TAG, "Invalid MAC address format")
             return false
         }
         var success = false
         for (connectedDevice in device.state.value.connectedDevices) {
             if (connectedDevice.macAddress.value != selfMacAddress) {
-                Log.d(TAG, "Sending Hijack Request packet to ${connectedDevice.macAddress}")
+                Log.d(TAG, "Sending Hijack Request packet to ${connectedDevice.macAddress.toRedactedString()}")
                 success = sendPacket(createHijackRequestPacket(connectedDevice.macAddress.value)) || success
             }
         }
@@ -926,10 +929,10 @@ class AACPManager(private val device: AppleDevice) {
     fun sendMediaInformataion(selfMacAddress: String, streamingState: Boolean = false): Boolean {
         if (selfMacAddress.length != 17 || !selfMacAddress.matches(Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"))) {
             // throw IllegalArgumentException("MAC address must be 6 bytes")
-            Log.d(TAG, "Invalid MAC address format, got: selfMacAddress=$selfMacAddress")
+            Log.d(TAG, "Invalid MAC address format")
             return false
         }
-        Log.d(TAG, "SELFMAC: $selfMacAddress")
+        Log.d(TAG, "SELFMAC: ${selfMacAddress.redactMac()}")
         val targetMac = device.state.value.connectedDevices.find { it.macAddress.value != selfMacAddress }?.macAddress
         if (targetMac == null) {
             Log.w(TAG, "Cannot send Media Information packet: No connected device found")
@@ -978,7 +981,7 @@ class AACPManager(private val device: AppleDevice) {
     fun sendSmartRoutingShowUI(selfMacAddress: String): Boolean {
         if (selfMacAddress.length != 17 || !selfMacAddress.matches(Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"))) {
             // throw IllegalArgumentException("MAC address must be 6 bytes")
-            Log.w(TAG, "Invalid MAC address format, got: selfMacAddress=$selfMacAddress")
+            Log.w(TAG, "Invalid MAC address format")
             return false
         }
 
@@ -1025,7 +1028,7 @@ class AACPManager(private val device: AppleDevice) {
         var success = false
         for (connectedDevice in device.state.value.connectedDevices) {
             if (connectedDevice.macAddress.value != selfMacAddress) {
-                Log.d(TAG, "Sending Hijack Reversed packet to ${connectedDevice.macAddress}")
+                Log.d(TAG, "Sending Hijack Reversed packet to ${connectedDevice.macAddress.toRedactedString()}")
                 success = sendPacket(createHijackReversedPacket(connectedDevice.macAddress.value)) || success
             }
         }
@@ -1066,11 +1069,11 @@ class AACPManager(private val device: AppleDevice) {
             // throw IllegalArgumentException("MAC address must be 6 bytes")
             Log.w(
                 TAG,
-                "Invalid MAC address format, got: selfMacAddress=$selfMacAddress, targetMacAddress=$targetMacAddress"
+                "Invalid MAC address format"
             )
             return false
         }
-        Log.d(TAG, "Sending Add TiPi Device packet to $targetMacAddress")
+        Log.d(TAG, "Sending Add TiPi Device packet to ${targetMacAddress.redactMac()}")
 
         val buffer = ByteBuffer.allocate(90)
         buffer.put(

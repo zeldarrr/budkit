@@ -18,6 +18,16 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
+import me.kavishdevar.librepods.presentation.screens.ConnectionActions
+import me.kavishdevar.librepods.presentation.components.apple.ConnectionChip
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
+import androidx.compose.ui.text.style.TextAlign
+import android.text.format.DateUtils
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -47,7 +57,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +92,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
+import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.devices.AirPodsSpec
 import me.kavishdevar.librepods.core.devices.AirPodsSpecs
@@ -100,6 +110,7 @@ import me.kavishdevar.librepods.presentation.components.apple.DeviceName
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveButton
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettings
+import me.kavishdevar.librepods.presentation.components.apple.ScenesRow
 import me.kavishdevar.librepods.presentation.components.apple.WearChip
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
@@ -131,12 +142,15 @@ fun AppleSettingsRoute(
     navigateToControls: () -> Unit,
     navigateToDeviceMore: () -> Unit,
     navigateToTools: () -> Unit,
+    navigateToFind: () -> Unit,
     navigateToHearing: () -> Unit,
     navigateToRecordingScreen: () -> Unit,
     navigateToDebugScreen: () -> Unit,
     navigateToHeartRateScreen: () -> Unit
 ) {
     val debugMode = LocalDebugMode.current
+    val connectionState by viewModel.connectionState.collectAsState()
+    val batteryTime = viewModel.uiState.collectMappedAsState { uiState -> uiState.state.battery.maxOfOrNull { it.timestamp } }
 
     // the state changes with every packet and every heartbeat, which this screen only shows in debug mode
     val uiState by viewModel.uiState.collectMappedAsState(key = debugMode) {
@@ -146,13 +160,18 @@ fun AppleSettingsRoute(
 
     AppleSettingsScreen(
         uiState = uiState,
+        connectionState = connectionState,
+        batteryTime = { batteryTime.value },
         heartRate = { heartRate.value },
 
         setControlCommandInt = { id, value -> viewModel.setControlCommand(id, value) },
         setListeningMode = { viewModel.setListeningMode(it) },
 
+        setScene = { if (it == null) viewModel.stopScene() else viewModel.startScene(it) },
+
         updateSettings = viewModel::updateSettings,
 
+        connect = viewModel::connect,
         disconnect = viewModel::disconnect,
 
         navigateBack = navigateBack,
@@ -161,6 +180,7 @@ fun AppleSettingsRoute(
         navigateToControls = navigateToControls,
         navigateToDeviceMore = navigateToDeviceMore,
         navigateToTools = navigateToTools,
+        navigateToFind = navigateToFind,
         navigateToHearing = navigateToHearing,
         navigateToRecordingScreen = navigateToRecordingScreen,
         navigateToHeartRateScreen = navigateToHeartRateScreen,
@@ -172,13 +192,17 @@ fun AppleSettingsRoute(
 @Composable
 fun AppleSettingsScreen(
     uiState: AppleUiState,
+    connectionState: ConnectionState,
+    batteryTime: () -> Long?,
     heartRate: () -> Int?,
 
     setControlCommandInt: (ControlCommandIdentifier, Int) -> Unit,
     setListeningMode: (Int) -> Unit,
+    setScene: (SceneKind?) -> Unit,
 
     updateSettings: (transform: (AppleSettings) -> AppleSettings) -> Unit,
 
+    connect: () -> Unit,
     disconnect: () -> Unit,
 
     navigateBack: (() -> Unit)?,
@@ -187,11 +211,13 @@ fun AppleSettingsScreen(
     navigateToControls: () -> Unit,
     navigateToDeviceMore: () -> Unit,
     navigateToTools: () -> Unit,
+    navigateToFind: () -> Unit,
     navigateToHearing: () -> Unit,
     navigateToRecordingScreen: () -> Unit,
     navigateToHeartRateScreen: () -> Unit,
     navigateToDebugScreen: () -> Unit
 ) {
+    val isConnected = connectionState == ConnectionState.CONNECTED
     val state = uiState.state
     val settings = uiState.settings
     val metadata = uiState.metadata
@@ -208,6 +234,8 @@ fun AppleSettingsScreen(
     StyledScaffold(
         // the name is already in big at the top of the page
         title = if (isNameVisible) "" else metadata.name,
+        // the first page of the app doesn't need one
+        showTopBar = navigateBack != null,
         navigateBack = navigateBack
     ) { topPadding, bottomPadding ->
         if (debugMode) {
@@ -264,7 +292,7 @@ fun AppleSettingsScreen(
             }
 
             fun listeningMode(spacing: Dp) {
-                if (!baseCapabilities.contains(BaseCapability.LISTENING_MODE)) return
+                if (!isConnected || !baseCapabilities.contains(BaseCapability.LISTENING_MODE)) return
 
                 section("listening_mode", spacing) {
                     NoiseControlSettings(
@@ -289,12 +317,12 @@ fun AppleSettingsScreen(
                 }
             }
 
-            val hasRecorder = metadata.version3.isNotBlank() && metadata.version3.first().digitToInt() >= 8
+            val hasRecorder = isConnected && metadata.version3.isNotBlank() && metadata.version3.first().digitToInt() >= 8
             val hasHeartRate = baseCapabilities.contains(BaseCapability.HRM)
-            val showAlertDisabledMessage = state.hrmState != BuddyState.ACTIVE && settings.hrmAlertEnabled
+            val showAlertDisabledMessage = isConnected && state.hrmState != BuddyState.ACTIVE && settings.hrmAlertEnabled
 
             fun tiles() {
-                if (hasRecorder || hasHeartRate) section("tiles", 24.dp) {
+                if (hasRecorder || hasHeartRate) section("tiles", 16.dp) {
                     DeviceTiles(
                         hasHeartRate = hasHeartRate,
                         heartRate = heartRate,
@@ -310,17 +338,20 @@ fun AppleSettingsScreen(
             fun categories(spacing: Dp) = section("categories", spacing) {
                 StyledList {
                     @Composable
-                    fun category(title: Int, summary: String?, icon: ImageVector, shape: RoundedPolygon, onClick: () -> Unit) = styledListItem(
+                    fun category(
+                        title: Int, summary: String?, icon: ImageVector, shape: RoundedPolygon, onClick: () -> Unit, isAvailable: Boolean = true
+                    ) = styledListItem(
                         contentText = stringResource(title),
-                        supportingText = summary,
+                        supportingText = if (isAvailable) summary else stringResource(R.string.once_connected),
+                        enabled = isAvailable,
                         onClick = onClick,
                         leadingContent = shapedLeadingIcon(icon, shape)
                     )
 
                     category(R.string.sound, stringResource(R.string.sound_summary), ExpressiveIcons.GraphicEq, MaterialShapes.Cookie6Sided, navigateToSound)
-                    category(R.string.controls, stringResource(R.string.controls_summary), ExpressiveIcons.TouchApp, MaterialShapes.Cookie9Sided, navigateToControls)
+                    category(R.string.controls, stringResource(R.string.controls_summary), ExpressiveIcons.TouchApp, MaterialShapes.Cookie9Sided, navigateToControls, isConnected)
                     if (hasHearingPage(baseCapabilities, uiState.vendorIdHook)) {
-                        category(R.string.hearing, stringResource(R.string.hearing_summary), ExpressiveIcons.Hearing, MaterialShapes.Sunny, navigateToHearing)
+                        category(R.string.hearing, stringResource(R.string.hearing_summary), ExpressiveIcons.Hearing, MaterialShapes.Sunny, navigateToHearing, isConnected)
                     }
                     category(R.string.tools, stringResource(R.string.tools_summary), ExpressiveIcons.Apps, MaterialShapes.Clover4Leaf, navigateToTools)
                     category(R.string.airpods, stringResource(R.string.airpods_summary), MaterialIcons.Headphones, MaterialShapes.Cookie7Sided, navigateToDeviceMore)
@@ -332,7 +363,7 @@ fun AppleSettingsScreen(
 
                 section("show_cached_battery") {
                     StyledToggle(
-                        label = "show cached battery",
+                        label = stringResource(R.string.keep_last_battery),
                         checked = settings.cacheDisconnectedComponentBattery,
                         onCheckedChange = { enabled ->
                             updateSettings { it.copy(cacheDisconnectedComponentBattery = enabled) }
@@ -341,7 +372,7 @@ fun AppleSettingsScreen(
                 }
                 section("debug_button", 0.dp) {
                     StyledListItem(
-                        contentText = "debug",
+                        contentText = stringResource(R.string.received_packets),
                         onClick = navigateToDebugScreen
                     )
                 }
@@ -352,28 +383,31 @@ fun AppleSettingsScreen(
                     name = metadata.name,
                     spec = spec,
                     battery = state.battery,
+                    batteryTime = batteryTime,
+                    connectionState = connectionState,
                     componentState = state.componentState,
+                    disconnect = disconnect,
                     navigateToRename = navigateToRename
                 )
             }
 
-            listeningMode(32.dp)
-            tiles()
-            categories(24.dp)
-
-            section("disconnect_button", 32.dp) {
-                ExpressiveButton(
-                    text = stringResource(R.string.disconnect),
-                    icon = ExpressiveIcons.LinkOff,
-                    onClick = disconnect,
-                    feel = Feel.CONFIRM,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+            if (!isConnected) section("connect", 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ConnectionActions(connectionState = connectionState, onConnect = connect)
+                    ExpressiveButton(
+                        text = stringResource(R.string.find),
+                        icon = ExpressiveIcons.MyLocation,
+                        onClick = navigateToFind,
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                )
+                }
             }
+
+            listeningMode(16.dp)
+            if (isConnected) section("scenes") { ScenesRow(active = settings.activeScene, onChanged = setScene) }
+            tiles()
+            categories(16.dp)
 
             debug()
 
@@ -388,14 +422,19 @@ private fun DeviceHeader(
     name: String,
     spec: AirPodsSpec,
     battery: Set<Battery>,
+    batteryTime: () -> Long?,
+    connectionState: ConnectionState,
     componentState: Set<DeviceComponentState>,
+    disconnect: () -> Unit,
     navigateToRename: () -> Unit
 ) {
+    val isConnected = connectionState == ConnectionState.CONNECTED
     val compact = isCompact()
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        DeviceArtwork(spec = spec, connectionState = ConnectionState.CONNECTED)
-        Spacer(modifier = Modifier.height(if (compact) 8.dp else 16.dp))
+        // what's under it is what the page is for
+        DeviceArtwork(spec = spec, connectionState = connectionState, isSmall = true)
+        Spacer(modifier = Modifier.height(8.dp))
         DeviceName(name = name, modifier = Modifier.semantics { heading() })
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -403,19 +442,15 @@ private fun DeviceHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            WearChip(componentState = componentState)
-            FilledTonalButton(
-                onClick = buzzing(onClick = navigateToRename),
-                shapes = ButtonDefaults.shapes(),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight, hasStartIcon = true)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.IconSize)
-                )
-                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                Text(text = stringResource(R.string.rename))
+            if (!isConnected) ConnectionChip(connectionState = connectionState)
+            else {
+                WearChip(componentState = componentState)
+                FilledTonalIconButton(onClick = buzzing(onClick = navigateToRename), shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Default.Edit, stringResource(R.string.rename), Modifier.size(20.dp))
+                }
+                FilledTonalIconButton(onClick = buzzing(Feel.CONFIRM, disconnect), shapes = IconButtonDefaults.shapes()) {
+                    Icon(ExpressiveIcons.LinkOff, stringResource(R.string.disconnect), Modifier.size(20.dp))
+                }
             }
         }
 
@@ -423,14 +458,39 @@ private fun DeviceHeader(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = if (compact) 12.dp else 24.dp),
+                    .padding(top = 12.dp),
                 shape = MaterialTheme.shapes.extraLargeIncreased,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
-                BatteryRings(battery = battery, spec = spec, modifier = Modifier.padding(if (compact) 12.dp else 20.dp))
+                Column(Modifier.padding(if (compact) 12.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    BatteryRings(battery = battery, spec = spec)
+                    if (!isConnected) batteryTime()?.let { LastSeen(it) }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun LastSeen(time: Long) {
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1.minutes)
+        }
+    }
+    if (time <= 0) return
+    Text(
+        text = if (now - time < DateUtils.MINUTE_IN_MILLIS) stringResource(R.string.last_seen_now) else stringResource(
+            R.string.last_seen,
+            // it starts with a capital in some languages
+            DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar(Char::lowercase)
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
 @Composable
@@ -537,13 +597,17 @@ fun AppleSettingsScreenPreview() {
     LibrePodsTheme {
         AppleSettingsScreen(
             uiState = AppleUiState(),
+            connectionState = ConnectionState.CONNECTED,
+            batteryTime = { null },
             heartRate = { 72 },
 
             setControlCommandInt = { _, _ -> },
             setListeningMode = {},
+            setScene = {},
 
             updateSettings = { _ -> },
 
+            connect = {},
             disconnect = {},
 
             navigateBack = null,
@@ -552,6 +616,7 @@ fun AppleSettingsScreenPreview() {
             navigateToControls = {},
             navigateToDeviceMore = {},
             navigateToTools = {},
+            navigateToFind = {},
             navigateToHearing = {},
             navigateToRecordingScreen = {},
             navigateToHeartRateScreen = {},

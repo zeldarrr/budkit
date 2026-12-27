@@ -116,7 +116,8 @@ private fun AudioManager.canSpatialize(channels: Int): Boolean {
     return spatializer.run { isAvailable && isEnabled && canBeSpatialized(attributes, format) }
 }
 
-private fun playbackChanges(audioManager: AudioManager): Flow<Unit> = callbackFlow {
+/** Also once at the start. */
+internal fun playbackChanges(audioManager: AudioManager): Flow<Unit> = callbackFlow {
     val callback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
             trySend(Unit)

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.bluetooth.aacp.AACPManager
 import me.kavishdevar.librepods.core.bluetooth.aacp.rtbuddy.proto.SensorServiceType
@@ -34,6 +35,7 @@ import me.kavishdevar.librepods.core.data.recording.Recording
 import me.kavishdevar.librepods.core.data.recording.RecordingState
 import me.kavishdevar.librepods.core.utils.GestureDetector
 import me.kavishdevar.librepods.core.utils.HeadTracking
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -224,6 +226,25 @@ class AppleDevice(
         return setControlCommand(ControlCommandIdentifier.LISTENING_MODE, mode)
     }
 
+    val listeningMode: NoiseControlMode?
+        get() = if (connectionState.value != ConnectionState.CONNECTED) null
+        else state.value.controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.let { NoiseControlMode.entries.getOrNull(it - 1) }
+
+    /** @param app the one that starts it, null for the user */
+    fun startScene(kind: SceneKind, app: String? = null) {
+        val mode = listeningMode
+        val modes = AirPodsSpecs.getSpec(metadata.value.model).listeningModes
+        updateSettings { it.startingScene(kind, app, mode, modes) }
+        settings.value.activeScene?.set?.listeningMode?.let { if (mode != null && it != mode) setListeningMode(it.ordinal + 1) }
+    }
+
+    fun stopScene() {
+        val mode = listeningMode
+        val previous = settings.value.stoppingScene(mode).second
+        updateSettings { it.stoppingScene(mode).first }
+        if (mode != null && previous != null && previous != mode) setListeningMode(previous.ordinal + 1)
+    }
+
     // always, what is known about it may come from a previous connection
     private fun allowOffListeningMode() {
         setControlCommand(ControlCommandIdentifier.ALLOW_OFF_OPTION, true)
@@ -353,9 +374,8 @@ class AppleDevice(
         }
     }
 
-    /** Set while something needs reports more often than [AppleSettings.headTrackingInterval], whoever starts them. */
-    @Volatile
-    var maxHeadTrackingInterval: Duration? = null
+    /** What needs the movements of the head now, with the longest interval between two reports that it accepts. */
+    private val headTrackingUsers = ConcurrentHashMap<Any, Duration>()
 
     private val firmware: Int
         get() = metadata.value.version3.firstOrNull()?.digitToIntOrNull() ?: 8
@@ -367,10 +387,20 @@ class AppleDevice(
             else -> if (firmware >= 8) SensorServiceType.DEVMOTION6 else SensorServiceType.ACTIVITY
         }
 
-    fun startHeadTracking() {
+    /**
+     * @param user the reports go on until each one stopped them
+     * @param maxInterval when [AppleSettings.headTrackingInterval] could be too long
+     */
+    fun startHeadTracking(user: Any, maxInterval: Duration = Duration.INFINITE) {
+        headTrackingUsers[user] = maxInterval
+        requestHeadReports()
+    }
+
+    private fun requestHeadReports() {
+        val maxInterval = headTrackingUsers.values.minOrNull() ?: return
         val success = aacp.setSensorServiceReportInterval(
             sensorServiceType = headTrackingService,
-            interval = settings.value.headTrackingInterval.coerceAtMost(maxHeadTrackingInterval ?: Duration.INFINITE)
+            interval = settings.value.headTrackingInterval.coerceAtMost(maxInterval)
         )
         if (success) _state.update {
             it.copy(
@@ -379,8 +409,10 @@ class AppleDevice(
         }
     }
 
-    fun stopHeadTracking() {
-        aacp.setSensorServiceReportInterval(
+    fun stopHeadTracking(user: Any) {
+        if (headTrackingUsers.remove(user) == null || headTrackingUsers.isNotEmpty()) return
+        // they stop by themselves when they disconnect
+        if (aacpReady.value) aacp.setSensorServiceReportInterval(
             sensorServiceType = headTrackingService,
             interval = Duration.ZERO
         )
@@ -389,22 +421,27 @@ class AppleDevice(
                 headTrackingState = BuddyState.INACTIVE,
             )
         }
-        gestureDetector.stopDetection()
     }
 
     /** Waits for the user to nod or to shake their head, for as long as it isn't cancelled. */
-    suspend fun awaitHeadGesture(): Boolean = try {
-        suspendCancellableCoroutine { continuation ->
+    suspend fun awaitHeadGesture(): Boolean {
+        val user = Any()
+        startHeadTracking(user)
+        return try {
+            suspendCancellableCoroutine { continuation ->
+                gestureDetector.stopDetection()
+                detectHeadGestures { if (continuation.isActive) continuation.resume(it) }
+            }
+        } finally {
             gestureDetector.stopDetection()
-            detectHeadGestures { if (continuation.isActive) continuation.resume(it) }
+            stopHeadTracking(user)
         }
-    } finally {
-        stopHeadTracking()
     }
 
-    // TODO: multiple callbacks
+    fun stopDetectingHeadGestures() = gestureDetector.stopDetection()
+
+    /** Only the last one that asks gets them. The reports have to be on. */
     fun detectHeadGestures(callback: (Boolean) -> Unit) {
-        if (state.value.headTrackingState != BuddyState.ACTIVE) startHeadTracking()
         val started = gestureDetector.startDetection(HeadTracking.motionReport, callback)
         if (!started) {
             Log.w(TAG, "Failed to start gesture detection, probably because already running.")
@@ -421,7 +458,7 @@ class AppleDevice(
         _settings.update {
             it.copy(headTrackingInterval = interval)
         }
-        startHeadTracking()
+        requestHeadReports()
     }
 
     fun setPostureAlertEnabled(enabled: Boolean) {

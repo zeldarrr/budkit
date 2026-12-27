@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import me.kavishdevar.librepods.core.utils.debugLog
 import me.kavishdevar.librepods.core.devices.Device
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
@@ -101,7 +102,7 @@ class ATTManager(
     }
 
     private fun BluetoothSocket.request(pdu: ByteArray, responseOpcode: Byte): ByteArray? {
-        Log.d(TAG, "sending: ${pdu.toHexString()}")
+        debugLog("ATTManager") { "sending: ${pdu.toHexString()}" }
         outputStream.write(pdu)
         outputStream.flush()
 
@@ -111,7 +112,7 @@ class ATTManager(
             if (length <= 0) return null
 
             val response = buffer.copyOf(length)
-            Log.d(TAG, "received: ${response.toHexString()}")
+            debugLog("ATTManager") { "received: ${response.toHexString()}" }
             when (response[0]) {
                 responseOpcode -> return response
                 ERROR_RESPONSE -> return null

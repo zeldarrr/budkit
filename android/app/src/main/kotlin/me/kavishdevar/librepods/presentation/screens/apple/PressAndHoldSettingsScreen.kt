@@ -237,6 +237,7 @@ private fun stemActionText(action: StemAction): Int =
         StemAction.SPATIAL_AUDIO -> R.string.shortcut_spatial_audio
         StemAction.EQUALIZER -> R.string.equalizer
         StemAction.FLASHLIGHT -> R.string.shortcut_flashlight
+        StemAction.NEXT_SCENE -> R.string.shortcut_next_scene
         StemAction.OPEN_APP -> R.string.shortcut_open_app
     }
 

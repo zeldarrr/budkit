@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.presentation.components.common.ShapeArtwork
 import me.kavishdevar.librepods.presentation.components.primitives.FittingColumn
@@ -98,8 +99,13 @@ fun OnboardingScreen(
     val sharedPreferences = remember(context) { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val isSupported = isSupported(sharedPreferences) || XposedState.bluetoothScopeEnabled
 
-    var page by rememberSaveable { mutableStateOf(OnboardingPage.Welcome) }
-    val previousPage = when (page) {
+    // someone who already knows the app only has to allow it to use Bluetooth again
+    val firstPage = remember {
+        val appState = (context.applicationContext as LibrePodsApplication).appDataRepository.state.value
+        if (appState.hasCompletedOnboarding) OnboardingPage.Permissions else OnboardingPage.Welcome
+    }
+    var page by rememberSaveable { mutableStateOf(firstPage) }
+    val previousPage = if (page == firstPage) null else when (page) {
         OnboardingPage.Welcome -> null
         OnboardingPage.PrivacyPolicy -> OnboardingPage.Welcome
         OnboardingPage.NotSupported -> OnboardingPage.PrivacyPolicy

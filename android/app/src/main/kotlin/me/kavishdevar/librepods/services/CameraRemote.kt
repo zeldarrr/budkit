@@ -65,7 +65,7 @@ class CameraRemote(private val context: Context, private val scope: CoroutineSco
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(device: AppleDevice) {
-        scope.launch {
+        scope.keepRunning {
             combine(device.aacpReady, device.settings) { ready, settings -> ready && settings.cameraAction != null }
                 .distinctUntilChanged()
                 .flatMapLatest { isEnabled -> if (isEnabled) isCameraOpen else flowOf(false) }

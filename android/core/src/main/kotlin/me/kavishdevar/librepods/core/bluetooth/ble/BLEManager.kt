@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,6 +28,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
@@ -47,7 +51,9 @@ import me.kavishdevar.librepods.core.devices.format
 import me.kavishdevar.librepods.core.devices.hasSameState
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 @SuppressLint("MissingPermission")
@@ -70,6 +76,9 @@ class BLEManager(
         private val LID_TIMEOUT = 6.seconds
         private val SCAN_RETRY_DELAY = 30.seconds
         private const val MAX_KNOWN_ADDRESSES = 50
+        private val MIN_TIMEOUT = 5.seconds
+        private val SCREEN_OFF_DELAY = 10.seconds
+        private val SLOW_SCAN_DURATION = 5.minutes
     }
 
     private val bluetoothAdapter: BluetoothAdapter? by lazy {
@@ -105,7 +114,12 @@ class BLEManager(
     // only used by the advertisement dispatcher
     private val lidJobs = mutableMapOf<MacAddress, Job>()
 
-    private val timeoutDuration = 5.seconds
+    @Volatile
+    private var timeoutDuration = MIN_TIMEOUT
+
+    /** Null while nothing is listened to: the silence is then the one of this phone. */
+    @Volatile
+    private var lidTimeout: Duration? = LID_TIMEOUT
 
     private val systemReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent) {
@@ -204,13 +218,61 @@ class BLEManager(
     private fun startScanning() {
         scanJob = scope.launch {
             // without a key, nothing in the advertisements can be read
-            combine(isBluetoothOn, encKeys, scanConfig) { isBluetoothOn, encKeys, scanConfig ->
-                scanConfig.takeIf { isBluetoothOn && encKeys.isNotEmpty() }
+            val canScan = combine(isBluetoothOn, encKeys) { isBluetoothOn, encKeys -> isBluetoothOn && encKeys.isNotEmpty() }
+            combine(canScan, scanConfig, scanPace().onEach(::updateLidTimeout)) { canScan, scanConfig, pace ->
+                timeoutDuration = MIN_TIMEOUT + pace.reportDelay
+                when {
+                    !canScan || pace == ScanPace.NONE -> null
+                    pace == ScanPace.FULL -> scanConfig
+                    else -> scanConfig.copy(
+                        scanMode = ScanSettings.SCAN_MODE_LOW_POWER, reportDelay = pace.reportDelay.inWholeMilliseconds
+                    )
+                }
             }.distinctUntilChanged().collectLatest { scanConfig ->
                 if (scanConfig != null) scan(scanConfig)
             }
         }
     }
+
+    /** Someone who turns the screen on wants to see how the AirPods are now. Otherwise, each result wakes up the phone. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun scanPace(): Flow<ScanPace> {
+        val areAllConnected = appleDevices().flatMapLatest { appleDevices ->
+            if (appleDevices.isEmpty()) flowOf(false)
+            else combine(appleDevices.map { it.connectionState }) { states -> states.all { it == ConnectionState.CONNECTED } }
+        }.distinctUntilChanged()
+        return combine(isScreenOn, areAllConnected) { isScreenOn, areAllConnected -> isScreenOn to areAllConnected }
+            .distinctUntilChanged()
+            .transformLatest { (isScreenOn, areAllConnected) ->
+                if (isScreenOn) return@transformLatest emit(ScanPace.FULL)
+                // it's often turned on again right away, and Android only lets apps start a few scans in a row
+                delay(SCREEN_OFF_DELAY)
+                // the connection tells everything
+                if (areAllConnected) return@transformLatest emit(ScanPace.NONE)
+                // they may have been left behind, or be about to be worn again
+                emit(ScanPace.SLOW)
+                delay(SLOW_SCAN_DURATION)
+                emit(ScanPace.RARE)
+            }
+            .onStart { emit(ScanPace.FULL) }
+            .distinctUntilChanged()
+    }
+
+    private fun updateLidTimeout(pace: ScanPace) {
+        lidTimeout = if (pace == ScanPace.NONE) null else LID_TIMEOUT + pace.reportDelay
+        // from now on, they have this long to say that it's still open
+        scope.launch(advertisementDispatcher) {
+            devices.value.values.filterIsInstance<AppleDevice>().forEach { closeLidWhenSilent(it, it.state.value.caseLidOpen == true) }
+        }
+    }
+
+    private enum class ScanPace(val reportDelay: Duration) {
+        FULL(Duration.ZERO), SLOW(10.seconds), RARE(1.minutes), NONE(Duration.ZERO)
+    }
+
+    private fun appleDevices(): Flow<List<AppleDevice>> = combine(encKeys, devices) { encKeys, devices ->
+        devices.values.filterIsInstance<AppleDevice>().filter { it.macAddress in encKeys }
+    }.distinctUntilChanged()
 
     private suspend fun scan(config: ScanConfig) {
         while (!startScan(config)) delay(5.seconds)
@@ -230,16 +292,14 @@ class BLEManager(
 
     /**
      * While all the buds are worn and connected to this phone, their state comes from the connection. The
-     * advertisements then only add the battery of the case, which is only seen when the screen is on.
+     * advertisements then only add the battery of the case, which can wait a few seconds.
      */
     private fun needsFastResults(): Flow<Boolean> {
-        val areAllWorn = combine(encKeys, devices) { encKeys, devices ->
-            devices.values.filterIsInstance<AppleDevice>().filter { it.macAddress in encKeys }
-        }.distinctUntilChanged().flatMapLatest { appleDevices ->
+        val areAllWorn = appleDevices().flatMapLatest { appleDevices ->
             if (appleDevices.isEmpty()) flowOf(true)
             else combine(appleDevices.map { it.isWornAndConnected() }) { flags -> flags.all { it } }
         }
-        return combine(areAllWorn, isScreenOn) { areAllWorn, isScreenOn -> isScreenOn || !areAllWorn }
+        return combine(areAllWorn, isScreenOn) { areAllWorn, isScreenOn -> isScreenOn && !areAllWorn }
     }
 
     private fun AppleDevice.isWornAndConnected(): Flow<Boolean> = combine(connectionState, state) { connectionState, state ->
@@ -559,9 +619,10 @@ class BLEManager(
      */
     private fun closeLidWhenSilent(device: AppleDevice, isOpen: Boolean) {
         lidJobs.remove(device.macAddress)?.cancel()
-        if (!isOpen) return
+        val timeout = lidTimeout
+        if (!isOpen || timeout == null) return
         lidJobs[device.macAddress] = scope.launch(advertisementDispatcher) {
-            delay(LID_TIMEOUT)
+            delay(timeout)
             Log.i(TAG, "case lid of ${device.macAddress.toRedactedString()}: nothing heard anymore, closed")
             device.updateState { it.copy(caseLidOpen = false) }
         }

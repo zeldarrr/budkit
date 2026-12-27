@@ -18,6 +18,8 @@
 
 package me.kavishdevar.librepods.presentation.screens.settings
 
+import me.kavishdevar.librepods.link.LinkScope
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
@@ -45,18 +47,36 @@ fun ExternalControlRoute(navigateBack: (() -> Unit)?) {
     val repository = remember(context) { (context.applicationContext as LibrePodsApplication).externalControlRepository }
     val settings by repository.settings.collectAsState()
 
+    val access = remember(context) { (context.applicationContext as LibrePodsApplication).linkAccess }
+    val grants by access.grants.collectAsState()
+
     ExternalControlScreen(
         settings = settings,
+        linkedApps = remember(grants) {
+            grants.map { (app, grant) ->
+                val label = try {
+                    context.packageManager.run { getApplicationLabel(getApplicationInfo(app, 0)).toString() }
+                } catch (_: PackageManager.NameNotFoundException) {
+                    app
+                }
+                LinkedApp(app, label, LinkScope.of(grant.scopes))
+            }.sortedBy { it.label }
+        },
+        onRevoked = access::revoke,
         onSettingsChanged = repository::update,
         isSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA,
         navigateBack = navigateBack
     )
 }
 
-/** What assistants and other apps can do through app functions. */
+class LinkedApp(val packageName: String, val label: String, val scopes: Set<LinkScope>)
+
+/** What assistants can do through app functions, and the apps that were let in one by one. */
 @Composable
 fun ExternalControlScreen(
     settings: ExternalControlSettings,
+    linkedApps: List<LinkedApp>,
+    onRevoked: (String) -> Unit,
     onSettingsChanged: (ExternalControlSettings) -> Unit,
     isSupported: Boolean,
     navigateBack: (() -> Unit)?
@@ -74,9 +94,20 @@ fun ExternalControlScreen(
             description = stringResource(R.string.external_control_toggle_description),
             checked = settings.isEnabled,
             onCheckedChange = { onSettingsChanged(settings.copy(isEnabled = it)) },
-            enabled = isSupported,
             header = true
         )
+
+        StyledList(title = stringResource(R.string.link_apps), description = stringResource(if (linkedApps.isEmpty()) R.string.link_apps_none else R.string.link_apps_description)) {
+            linkedApps.forEach { app ->
+                styledToggle(
+                    label = app.label,
+                    description = app.scopes.map { stringResource(it.label) }.joinToString(),
+                    checked = settings.isEnabled,
+                    enabled = settings.isEnabled,
+                    onCheckedChange = { onRevoked(app.packageName) }
+                )
+            }
+        }
 
         StyledList(
             title = stringResource(R.string.external_control_sensitive),

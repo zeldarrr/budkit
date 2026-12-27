@@ -18,6 +18,7 @@
 
 package me.kavishdevar.librepods.presentation.screens.music
 
+import androidx.compose.material3.contentColorFor
 import android.text.format.DateUtils
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -180,7 +181,9 @@ internal fun PlayButtons(tracks: List<Track>, modifier: Modifier = Modifier) {
 
 /** A cover with a name under it, for grids and rows. */
 @Composable
-internal fun CoverCard(track: Long?, title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier = Modifier, isRound: Boolean = false, icon: ImageVector? = null) {
+internal fun CoverCard(track: Long?, title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier = Modifier, isRound: Boolean = false, icon: ImageVector? = null,
+    container: Color = MaterialTheme.colorScheme.tertiaryContainer
+) {
     val haptics = LocalHapticFeedback.current
     Column(
         modifier
@@ -194,9 +197,9 @@ internal fun CoverCard(track: Long?, title: String, subtitle: String, onClick: (
     ) {
         val shape = if (isRound) CircleShape else RoundedCornerShape(24.dp)
         if (icon != null) Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(MaterialTheme.colorScheme.tertiaryContainer),
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(container),
             contentAlignment = Alignment.Center
-        ) { Icon(icon, null, Modifier.fillMaxSize(0.4f), tint = MaterialTheme.colorScheme.onTertiaryContainer) }
+        ) { Icon(icon, null, Modifier.fillMaxSize(0.4f), tint = contentColorFor(container)) }
         else Cover(track, Modifier.fillMaxWidth().aspectRatio(1f).clip(shape))
         Text(
             title, style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis,

@@ -42,13 +42,21 @@ fun NavigationRoot(
         }
     )
 
+    // also when what was open is restored, and Bluetooth isn't allowed anymore
+    LaunchedEffect(showOnboarding) {
+        if (!showOnboarding || Screen.Onboarding in backStack) return@LaunchedEffect
+        backStack.add(Screen.Onboarding)
+        backStack.removeAll { it != Screen.Onboarding }
+    }
+
     val connectedDevice = devices.values.firstOrNull { it.connectionState.collectAsState().value == ConnectionState.CONNECTED }
 
     LaunchedEffect(connectedDevice) {
         // another app asked for a page, which must not be covered by this one
         if (initialScreens.isNotEmpty()) return@LaunchedEffect
 
-        if (connectedDevice != null && !showReleaseNotes) {
+        // the first page is already about it when there's only one
+        if (connectedDevice != null && devices.size > 1 && !showReleaseNotes && Screen.Onboarding !in backStack) {
             val targetScreen = when (connectedDevice) {
                 is AppleDevice -> Screen.AppleScreen(connectedDevice.macAddress)
             }
@@ -58,6 +66,11 @@ fun NavigationRoot(
                 backStack.add(backStack.indexOfFirst { it.isSection }.takeIf { it >= 0 } ?: backStack.size, targetScreen)
             }
         }
+    }
+
+    // opened by another app before it was known how many there are
+    LaunchedEffect(devices.size) {
+        if (devices.size == 1 && Screen.DeviceList in backStack) backStack.removeAll { it is Screen.AppleScreen }
     }
 
     AppNavGraph(

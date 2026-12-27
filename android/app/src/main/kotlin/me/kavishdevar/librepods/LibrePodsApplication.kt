@@ -27,6 +27,7 @@ import me.kavishdevar.librepods.repository.HeartRateRepository
 import me.kavishdevar.librepods.repository.RecordingRepository
 import me.kavishdevar.librepods.repository.WidgetConfigRepository
 import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
+import me.kavishdevar.librepods.link.LinkAccess
 import me.kavishdevar.librepods.music.MusicLibrary
 import me.kavishdevar.librepods.music.MusicStore
 import me.kavishdevar.librepods.utils.XposedServiceHolder
@@ -44,6 +45,7 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
     val heartRateRepository by lazy { HeartRateRepository(database.heartRateDao()) }
 
     val externalControlRepository by lazy { ExternalControlRepository(applicationContext) }
+    val linkAccess by lazy { LinkAccess(applicationContext) }
     val lastPlaces by lazy { LastPlaces(applicationContext) }
     val musicLibrary by lazy { MusicLibrary(applicationContext) }
     val musicStore by lazy { MusicStore(applicationContext) }

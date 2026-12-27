@@ -32,7 +32,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
 import me.kavishdevar.librepods.core.data.StemAction
@@ -47,6 +49,7 @@ import me.kavishdevar.librepods.database.app.AppStateEntity
 import me.kavishdevar.librepods.database.heartrate.HeartRateBucket
 import me.kavishdevar.librepods.findmy.LastPlaces
 import me.kavishdevar.librepods.repository.AppDataRepository
+import me.kavishdevar.librepods.presentation.screens.commandScope
 import me.kavishdevar.librepods.repository.HeartRateRepository
 import me.kavishdevar.librepods.repository.RecordingRepository
 import me.kavishdevar.librepods.tools.HeadMouse
@@ -104,7 +107,9 @@ class AppleViewModel(
     private val _heartRateRange = MutableStateFlow(HeartRateRange.HOUR)
     val heartRateRange = _heartRateRange.asStateFlow()
 
-    val heartRateHistory: StateFlow<HeartRateHistory?> = _heartRateRange
+    private val heartRateErasures = MutableStateFlow(0)
+
+    val heartRateHistory: StateFlow<HeartRateHistory?> = combine(_heartRateRange, heartRateErasures) { range, _ -> range }
         .transformLatest { range ->
             while (true) {
                 emit(loadHeartRateHistory(range))
@@ -159,6 +164,11 @@ class AppleViewModel(
         )
     )
 
+    /** Goes on when the page is closed. */
+    fun connect() {
+        commandScope.launch { device.connect() }
+    }
+
     fun disconnect() = device.disconnect()
 
     val isPlayingFindSound = FindSoundPlayer.playing
@@ -197,6 +207,9 @@ class AppleViewModel(
     fun setControlCommand(identifier: ControlCommandIdentifier, value: Boolean): Boolean =
         device.setControlCommand(identifier, value)
 
+    fun startScene(kind: SceneKind, app: String? = null) = device.startScene(kind, app)
+    fun stopScene() = device.stopScene()
+
     fun setListeningMode(mode: Int): Boolean = device.setListeningMode(mode)
 
     fun writeATTCharacteristic(handle: ATTHandle, value: ByteArray) {
@@ -223,20 +236,22 @@ class AppleViewModel(
     fun renameDevice(newName: String) = device.renameDevice(newName)
 
 
-    fun startHeadTracking() = device.startHeadTracking()
-    suspend fun keepReportingHead() = try {
-        device.keepReportingHead()
-    } finally {
-        device.stopHeadTracking()
+    fun startHeadTracking() = device.startHeadTracking(user = this)
+    suspend fun keepReportingHead() = device.keepReportingHead()
+    fun stopHeadTracking() {
+        device.stopDetectingHeadGestures()
+        device.stopHeadTracking(user = this)
     }
-    fun stopHeadTracking() = device.stopHeadTracking()
 
     fun setHeadGesturesEnabled(enabled: Boolean) = device.setHeadGesturesEnabled(enabled)
 
     fun setCustomEqEnabled(enabled: Boolean) = device.setCustomEqEnabled(enabled)
     fun setCustomEq(low: Int, mid: Int, high: Int) = device.setCustomEq(low, mid, high)
 
-    fun detectHeadGestures(callback: (Boolean) -> Unit) = device.detectHeadGestures(callback)
+    fun detectHeadGestures(callback: (Boolean) -> Unit) {
+        startHeadTracking()
+        device.detectHeadGestures(callback)
+    }
     fun setHeadTrackingInterval(interval: Duration) = device.setHeadTrackingInterval(interval)
 
     fun setPostureAlertEnabled(enabled: Boolean) = device.setPostureAlertEnabled(enabled)
@@ -246,6 +261,13 @@ class AppleViewModel(
     fun stopHr() = device.stopHr()
     fun setHeartRateRange(range: HeartRateRange) {
         _heartRateRange.value = range
+    }
+
+    fun clearHeartRateHistory() {
+        viewModelScope.launch {
+            heartRateRepository.deleteAll()
+            heartRateErasures.update { it + 1 }
+        }
     }
 
     private suspend fun loadHeartRateHistory(range: HeartRateRange): HeartRateHistory {

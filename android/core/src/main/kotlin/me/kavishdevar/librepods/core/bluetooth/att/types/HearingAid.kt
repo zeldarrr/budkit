@@ -142,7 +142,6 @@ fun sendHearingAidSettings(
     // the original belongs to the device state
     val currentData = data.copyOf()
     try {
-        Log.d(TAG, "Current data before update: ${currentData.joinToString(" ") { String.format("%02X", it) }}")
         if (currentData.size < 104) {
             Log.w(TAG, "Current data size ${currentData.size} too small, cannot send settings")
             return
@@ -177,7 +176,6 @@ fun sendHearingAidSettings(
         // Own voice amplification
         buffer.putFloat(100, hearingAidSettings.ownVoiceAmplification)
 
-        Log.d(TAG, "Sending updated settings: ${currentData.joinToString(" ") { String.format("%02X", it) }}")
 
         sender(ATTHandle.HEARING_AID, currentData)
     } catch (e: IOException) {

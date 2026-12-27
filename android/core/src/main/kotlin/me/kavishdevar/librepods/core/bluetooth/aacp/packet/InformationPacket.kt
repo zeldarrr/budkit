@@ -41,7 +41,8 @@ data class InformationPacket(
                 strings.add(str)
             }
 
-            Log.i(TAG, "parse: strings: $strings")
+            // some of them are serial numbers
+            Log.i(TAG, "parsed ${strings.size} strings")
 
             strings.removeAt(0)
 

@@ -42,6 +42,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** What the player is doing, except for the position, which changes all the time. */
 @Immutable
@@ -226,11 +229,19 @@ class PlayerConnection(private val context: Context, scope: CoroutineScope, priv
     }
 
     companion object {
-        /** Plays a file of another app. The service gets the permission to read it from this app. */
-        fun play(context: Context, uri: Uri) {
-            val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        /** The other app may answer slowly, wrongly, or not let this one read it anymore. */
+        private fun nameOf(context: Context, uri: Uri): String? = try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0)?.substringBeforeLast('.') else null
-            } ?: uri.lastPathSegment.orEmpty()
+            }
+        } catch (e: RuntimeException) {
+            Log.w("PlayerConnection", "couldn't read the name of the file", e)
+            null
+        }
+
+        /** Plays a file of another app. The service gets the permission to read it from this app. */
+        suspend fun play(context: Context, uri: Uri) {
+            val name = withContext(Dispatchers.IO) { nameOf(context, uri) } ?: uri.lastPathSegment.orEmpty()
             val item = MediaItem.Builder().setUri(uri).setMediaId(name)
                 .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build())

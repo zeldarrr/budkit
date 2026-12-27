@@ -18,6 +18,22 @@
 
 package me.kavishdevar.librepods.presentation.screens.settings
 
+import me.kavishdevar.librepods.presentation.navigation.Screen
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
+import me.kavishdevar.librepods.presentation.components.primitives.StyledInputField
+import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
+import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
+import me.kavishdevar.librepods.core.devices.ConnectionState
+import me.kavishdevar.librepods.core.devices.AppleDevice
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.material3.Text
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,11 +50,13 @@ import me.kavishdevar.librepods.presentation.components.primitives.styledListIte
 import me.kavishdevar.librepods.presentation.icons.SettingsIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
 
-/** The app itself. What the AirPods do is on their own page. */
+/** Everything that can be changed: a shortcut to what the AirPods do, the app itself, and a search for the rest. */
 @Composable
 fun AppSettingsScreen(
     viewModel: AppSettingsViewModel = viewModel(),
     navigateBack: (() -> Unit)?,
+    device: AppleDevice?,
+    navigate: (Screen) -> Unit,
     navigateToAppearance: () -> Unit,
     navigateToHelp: () -> Unit,
     navigateToExternalControl: () -> Unit,
@@ -47,11 +65,60 @@ fun AppSettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
+    val isConnected = device != null && device.connectionState.collectAsState().value == ConnectionState.CONNECTED
+    val query = rememberTextFieldState()
+    val settings = rememberSettings(device?.macAddress, isConnected)
+    val results = remember(settings, query.text.toString()) { searchSettings(settings, query.text.toString()) }
+
     SettingsPage(
         title = stringResource(R.string.settings),
         navigateBack = navigateBack
     ) {
-        StyledList {
+        StyledInputField(inputState = query, focusRequester = remember { FocusRequester() }, placeholder = stringResource(R.string.search_settings))
+
+        if (query.text.isNotBlank()) {
+            if (results.isEmpty()) Text(
+                text = stringResource(R.string.no_settings_found),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(32.dp)
+            ) else StyledList {
+                results.forEach { result ->
+                    styledListItem(
+                        contentText = result.title,
+                        supportingText = if (result.isAvailable) result.description else stringResource(R.string.once_connected),
+                        enabled = result.isAvailable,
+                        onClick = { navigate(result.screen) }
+                    )
+                }
+            }
+            return@SettingsPage
+        }
+
+        if (device != null) StyledList(title = device.metadata.collectAsState().value.name) {
+            styledListItem(
+                contentText = stringResource(R.string.sound),
+                supportingText = stringResource(R.string.sound_summary),
+                onClick = { navigate(Screen.Sound(device.macAddress)) },
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq, MaterialShapes.Cookie6Sided)
+            )
+            styledListItem(
+                contentText = stringResource(R.string.controls),
+                supportingText = stringResource(if (isConnected) R.string.controls_summary else R.string.once_connected),
+                enabled = isConnected,
+                onClick = { navigate(Screen.Controls(device.macAddress)) },
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.TouchApp, MaterialShapes.Cookie9Sided)
+            )
+            styledListItem(
+                contentText = stringResource(R.string.connection_and_battery),
+                supportingText = stringResource(R.string.connection_and_battery_summary),
+                onClick = { navigate(Screen.Connection(device.macAddress)) },
+                leadingContent = shapedLeadingIcon(MaterialIcons.Bluetooth, MaterialShapes.Cookie7Sided)
+            )
+        }
+
+        StyledList(title = stringResource(R.string.the_app)) {
             if (state.state.hasConnectedToAACP) {
                 styledListItem(
                     contentText = stringResource(R.string.appearance),

@@ -52,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -77,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.sample
@@ -123,9 +123,10 @@ fun HeadTrackingScreen(
     val settings by viewModel.uiState.collectMappedAsState { it.settings }
     val isWorn by viewModel.uiState.collectMappedAsState { ui -> ui.state.componentState.any { it.status == ComponentStatus.IN_EAR } }
 
-    DisposableEffect(Unit) {
+    // not while nobody can see it
+    LifecycleStartEffect(Unit) {
         viewModel.startHeadTracking()
-        onDispose {
+        onStopOrDispose {
             viewModel.stopHeadTracking()
         }
     }

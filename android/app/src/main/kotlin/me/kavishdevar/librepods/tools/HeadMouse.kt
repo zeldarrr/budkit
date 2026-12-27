@@ -135,11 +135,10 @@ class HeadMouse(private val device: AppleDevice, private val host: BluetoothDevi
                 return stayOnError()
             }
 
-            device.maxHeadTrackingInterval = 20.milliseconds
             coroutineScope {
                 if (a2dp != null) launch { keepSoundHere(context, a2dp) }
                 launch { stayConnected(hid) }
-                launch { device.keepReportingHead() }
+                launch { device.keepReportingHead(20.milliseconds) }
                 launch { device.settings.map { it.headMouseSpeed }.collect { pointer.speed = it } }
                 launch { listen() }
                 launch { move(hid) }
@@ -160,8 +159,6 @@ class HeadMouse(private val device: AppleDevice, private val host: BluetoothDevi
                 }
             }
         } finally {
-            device.maxHeadTrackingInterval = null
-            device.stopHeadTracking()
             hid.sendReport(host, MouseReport.ID, MouseReport.of(0))
             hid.disconnect(host)
             hid.unregisterApp()

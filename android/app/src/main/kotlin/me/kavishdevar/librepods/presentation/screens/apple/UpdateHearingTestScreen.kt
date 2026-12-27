@@ -176,7 +176,6 @@ fun UpdateHearingTestScreen(
             .debounce(300.milliseconds)
             .collect { settings ->
                 hearingAidSettings.value = settings
-                Log.d(TAG, "Updated settings: $settings")
                 sendHearingAidSettings(state.hearingAidData, settings, setATTCharacteristicValue)
             }
     }
@@ -238,7 +237,6 @@ fun UpdateHearingTestScreen(
                                 val newArray = leftEQ.value.copyOf()
                                 newArray[index] = parsed
                                 leftEQ.value = newArray
-                                Log.d(TAG, "Left EQ updated at index $index to $parsed")
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -255,7 +253,6 @@ fun UpdateHearingTestScreen(
                                 val newArray = rightEQ.value.copyOf()
                                 newArray[index] = parsed
                                 rightEQ.value = newArray
-                                Log.d(TAG, "Right EQ updated at index $index to $parsed")
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

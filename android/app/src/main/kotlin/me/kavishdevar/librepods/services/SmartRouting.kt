@@ -45,7 +45,7 @@ class SmartRouting(
     private val localMac: String? by lazy { readLocalMac() }
 
     fun observe(device: AppleDevice) {
-        scope.launch {
+        scope.keepRunning {
             device.events.collect { event ->
                 if (!isEnabled) return@collect
                 when (event) {
@@ -61,7 +61,7 @@ class SmartRouting(
             }
         }
 
-        scope.launch {
+        scope.keepRunning {
             var previouslyOwned = device.state.value.owns
             device.state.map { it.owns }.distinctUntilChanged().collect { owns ->
                 if (previouslyOwned && !owns && isEnabled) onOwnershipLost(device)
@@ -69,7 +69,7 @@ class SmartRouting(
             }
         }
 
-        scope.launch {
+        scope.keepRunning {
             device.state.map { it.audioSource }.distinctUntilChanged().collect { source ->
                 if (source.type == AudioSourceType.NONE || !isEnabled) return@collect
                 val localMac = localMac ?: return@collect
@@ -80,7 +80,7 @@ class SmartRouting(
             }
         }
 
-        scope.launch {
+        scope.keepRunning {
             var knownHosts = emptySet<MacAddress>()
             device.state.map { state -> state.connectedDevices.map { it.macAddress }.toSet() }
                 .distinctUntilChanged()

@@ -26,33 +26,42 @@ import kotlinx.coroutines.flow.map
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.ComponentStatus
 import me.kavishdevar.librepods.core.utils.HeadTracking
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private const val MAX_ATTEMPTS = 6
 
-/** Makes AirPods report the movements of the head for as long as they are worn, until it's cancelled. */
-suspend fun AppleDevice.keepReportingHead() {
-    state.map { state -> state.componentState.any { it.status == ComponentStatus.IN_EAR } }
-        .distinctUntilChanged()
-        .collectLatest { isWorn ->
-            if (!isWorn) {
-                stopHeadTracking()
-                return@collectLatest
-            }
-
-            var failures = 0
-            while (failures < MAX_ATTEMPTS) {
-                startHeadTracking()
-                // Other features, like head gestures, stop the reports once they are done with them. Only checked from
-                // time to time, this runs for as long as the AirPods are worn.
-                while (true) {
-                    val last = HeadTracking.motionReport.value
-                    delay(1.seconds * (failures + 1))
-                    if (HeadTracking.motionReport.value === last) break
-                    failures = 0
+/**
+ * Makes AirPods report the movements of the head for as long as they are worn, until it's cancelled.
+ *
+ * @param maxInterval see [AppleDevice.startHeadTracking]
+ */
+suspend fun AppleDevice.keepReportingHead(maxInterval: Duration = Duration.INFINITE) {
+    val user = Any()
+    try {
+        state.map { state -> state.componentState.any { it.status == ComponentStatus.IN_EAR } }
+            .distinctUntilChanged()
+            .collectLatest { isWorn ->
+                if (!isWorn) {
+                    stopHeadTracking(user)
+                    return@collectLatest
                 }
-                failures++
+
+                var failures = 0
+                while (failures < MAX_ATTEMPTS) {
+                    startHeadTracking(user, maxInterval)
+                    // AirPods can stop by themselves. Only checked from time to time, this runs for as long as they are worn.
+                    while (true) {
+                        val last = HeadTracking.motionReport.value
+                        delay(1.seconds * (failures + 1))
+                        if (HeadTracking.motionReport.value === last) break
+                        failures = 0
+                    }
+                    failures++
+                }
+                Log.w("HeadReports", "AirPods aren't reporting head movements, giving up")
             }
-            Log.w("HeadReports", "AirPods aren't reporting head movements, giving up")
-        }
+    } finally {
+        stopHeadTracking(user)
+    }
 }

@@ -77,7 +77,7 @@ class VirtualMicrophoneController(
     }
 
     fun observe(device: AppleDevice) {
-        scope.launch {
+        scope.keepRunning {
             combine(device.aacpReady, device.settings) { ready, settings -> ready && settings.virtualMicrophoneEnabled }
                 .distinctUntilChanged()
                 .collectLatest { enabled ->

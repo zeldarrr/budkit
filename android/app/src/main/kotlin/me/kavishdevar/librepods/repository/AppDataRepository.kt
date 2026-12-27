@@ -1,5 +1,7 @@
 package me.kavishdevar.librepods.repository
 
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -7,7 +9,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.kavishdevar.librepods.database.app.AppSettingsDao
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.database.app.AppStateDao
@@ -33,37 +38,38 @@ class AppDataRepository(
 
     init {
         scope.launch {
-            _settings.value = settingsDao.get() ?: AppSettingsEntity()
-            _state.value = stateDao.get() ?: AppStateEntity()
+            _settings.value = read { settingsDao.get() } ?: AppSettingsEntity()
+            _state.value = read { stateDao.get() } ?: AppStateEntity()
             initialized.complete(Unit)
+
+            // one after the other, so that the last change is always the one that stays
+            launch { _settings.drop(1).collect { settingsDao.upsert(it) } }
+            launch { _state.drop(1).collect { stateDao.upsert(it) } }
         }
+    }
+
+    /** The app has to open even if what it saved can't be read anymore, for example by an older version. */
+    private suspend fun <T> read(block: suspend () -> T?): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e("AppDataRepository", "couldn't read what was saved, starting again from the default settings", e)
+        null
     }
 
     fun updateSettings(
         transform: (AppSettingsEntity) -> AppSettingsEntity
-    ) {
-        val newSettings = transform(_settings.value)
-
-        _settings.value = newSettings
-
-        scope.launch {
-            settingsDao.upsert(newSettings)
-        }
-    }
+    ) = _settings.update(transform)
 
     fun updateState(
         transform: (AppStateEntity) -> AppStateEntity
-    ) {
-        val newState = transform(_state.value)
+    ) = _state.update(transform)
 
-        _state.value = newState
-
-        scope.launch {
-            stateDao.upsert(newState)
-        }
-    }
-
-    fun resetAppSettings() {
-        updateSettings { AppSettingsEntity() }
+    /** Returns once it's saved: the app is closed right after. */
+    suspend fun resetAppSettings() {
+        val settings = AppSettingsEntity()
+        _settings.value = settings
+        withContext(Dispatchers.IO) { settingsDao.upsert(settings) }
     }
 }

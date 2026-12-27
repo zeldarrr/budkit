@@ -51,6 +51,9 @@ enum class StemAction {
     EQUALIZER,
     FLASHLIGHT,
 
+    /** The next one of [SceneKind], then none. */
+    NEXT_SCENE,
+
     /** The one of [me.kavishdevar.librepods.core.devices.AppleSettings.stemApp]. */
     OPEN_APP;
     companion object {

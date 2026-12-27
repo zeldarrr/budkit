@@ -81,6 +81,8 @@ class MediaSpatializer(
 
     private val speakerGuard = SpeakerGuard(pause = { thread(name = "pause-media") { PlayingMedia.pause() } })
 
+    private val alarm = PlaybackAlarm(appUid)
+
     private val renderer: Thread
 
     init {
@@ -122,6 +124,7 @@ class MediaSpatializer(
             check(track.state == AudioTrack.STATE_INITIALIZED) { "couldn't play" }
         } catch (e: Throwable) {
             policy.close()
+            alarm.close()
             throw e
         }
 
@@ -157,6 +160,7 @@ class MediaSpatializer(
     override fun close() {
         speakerGuard.onClose()
         closed = true
+        alarm.close()
         renderer.join()
         policy.close()
         record.release()
@@ -198,6 +202,15 @@ class MediaSpatializer(
                 if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
                     track.pause()
                     speakerGuard.onStop()
+                }
+                if (silentFrames > SLEEP_AFTER_FRAMES && !alarm.isRinging) {
+                    // Android keeps the phone awake for as long as something records, and the sound still comes here without it
+                    record.stop()
+                    alarm.await()
+                    if (closed) return
+                    silentFrames = SAMPLE_RATE
+                    head.restart()
+                    record.startRecording()
                 }
                 continue
             }
@@ -296,9 +309,12 @@ class MediaSpatializer(
 
         // The sound that is already in the buffer doesn't follow the head. So use as little of it as possible, and more only
         // if this phone can't keep up.
-        const val BUFFER_MS = 40
+        const val BUFFER_MS = 160
         const val MIN_BUFFER_FRAMES = 2 * READ_FRAMES
         const val BUFFER_STEP_FRAMES = READ_FRAMES
+
+        // starting again takes a moment, so not between two songs
+        const val SLEEP_AFTER_FRAMES = 10 * SAMPLE_RATE
 
         val HEADPHONES = setOf(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,

@@ -156,7 +156,7 @@ private fun TopBar(
                 val style = MaterialTheme.typography.titleLargeEmphasized
                 Text(
                     text = it,
-                    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.7f, maxFontSize = style.fontSize, stepSize = 1.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.55f, maxFontSize = style.fontSize, stepSize = 1.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = style,

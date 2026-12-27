@@ -12,7 +12,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -25,25 +24,18 @@
     <uses-permission
         android:name="android.permission.LOCAL_MAC_ADDRESS"
         tools:ignore="ProtectedPermissions" />
-    <uses-permission
-        android:name="android.permission.INTERACT_ACROSS_USERS"
-        tools:ignore="ProtectedPermissions" />
-    <uses-permission
-        android:name="android.permission.MODIFY_AUDIO_ROUTING"
-        tools:ignore="ProtectedPermissions" />
 
-    <uses-permission android:name="android.permission.BLUETOOTH" />
 
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation"
         tools:ignore="UnusedAttribute" />
 
-    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- to hear what the phone hears, from another room. Only asked for when it's used, and nothing is recorded -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -131,22 +123,14 @@
             android:targetActivity=".presentation.activities.MainActivity" />
 
         <activity
-            android:name=".presentation.activities.TestActivity"
-            android:exported="true"
-            android:theme="@style/Theme.LibrePods"
-            android:label="@string/test">
-        </activity>
-
-        <activity
             android:name=".presentation.activities.NoiseControlWidgetConfigurationActivity"
             android:exported="false" />
 
         <service
             android:name=".services.LibrePodsService"
             android:enabled="true"
-            android:exported="true"
-            android:foregroundServiceType="connectedDevice"
-            android:permission="android.permission.BLUETOOTH_CONNECT" />
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <service
             android:name=".tools.ToolService"
             android:exported="false"
@@ -171,7 +155,7 @@
             android:name=".services.AirPodsQSService"
             android:exported="true"
             android:icon="@drawable/ic_airpods"
-            android:label="ANC Mode"
+            android:label="@string/listening_mode"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -228,6 +212,24 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- For the other apps of the user. It's open to all of them, and checks by itself what the user allowed -->
+        <provider
+            android:name=".link.LinkProvider"
+            android:authorities="${applicationId}.link"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
+        <activity
+            android:name=".link.LinkRequestActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.LibrePods">
+            <intent-filter>
+                <action android:name="io.github.zeldarrr.budkit.action.REQUEST_ACCESS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

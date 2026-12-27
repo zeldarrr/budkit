@@ -156,7 +156,6 @@ fun HearingAidAdjustmentsScreen(
                     ownVoiceAmplification = ownVoice
                 )
 
-                Log.d(TAG, "Updated settings: ${hearingAidSettings.value}")
                 syncedValues.value = values
                 sendHearingAidSettings(currentData.value, hearingAidSettings.value, viewModel::writeATTCharacteristic)
             }

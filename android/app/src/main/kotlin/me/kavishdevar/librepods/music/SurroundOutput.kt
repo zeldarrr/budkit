@@ -29,6 +29,8 @@ import android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
 import android.media.AudioFormat
 import android.media.AudioTimestamp
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.Log
 import androidx.annotation.OptIn
@@ -56,14 +58,21 @@ private const val TAG = "SurroundOutput"
 class SurroundOutputProvider(private val context: Context) : ForwardingAudioOutputProvider(AudioTrackAudioOutputProvider.Builder(context).build()) {
     private val measuredEars by lazy { context.assets.open("hrtf.bin").use { it.readBytes() } }
 
+    // takes a while to compute for another rate than 48 kHz, and each seek makes a new output
+    private var ears: Pair<Int, Hrtf>? = null
+
+    @Synchronized
+    private fun earsFor(sampleRate: Int): Hrtf =
+        (ears?.takeIf { it.first == sampleRate } ?: (sampleRate to Hrtf(measuredEars, sampleRate)).also { ears = it }).second
+
     override fun getAudioOutput(config: AudioOutputProvider.OutputConfig): AudioOutput {
         val channels = Integer.bitCount(config.channelMask)
         val isSurround = PlayerSound.isSurround.value
         // With more than two, Android would place them by itself, and lose the direction whenever the phone moves
-        val isOurs = config.encoding == C.ENCODING_PCM_16BIT && !config.isOffload && channels <= 8 && (isSurround || channels > 2)
+        val isOurs = config.encoding == C.ENCODING_PCM_16BIT && !config.isOffload && channels <= 8 && (isSurround || channels > 2 || PlayerSound.equalizer.isNotEmpty())
         if (!isOurs) return super.getAudioOutput(config)
         return try {
-            SurroundOutput(config.sampleRate, channels, config.audioSessionId, measuredEars)
+            SurroundOutput(config.sampleRate, channels, config.audioSessionId, ::earsFor)
         } catch (e: RuntimeException) {
             Log.e(TAG, "couldn't start", e)
             super.getAudioOutput(config)
@@ -80,13 +89,13 @@ private class SurroundOutput(
     private val sampleRate: Int,
     private val channels: Int,
     sessionId: Int,
-    private val measuredEars: ByteArray
+    private val earsFor: (sampleRate: Int) -> Hrtf
 ) : AudioOutput {
     private val listeners = CopyOnWriteArraySet<AudioOutput.Listener>()
 
     private val blockFrames = sampleRate / 200
     private val readFrames = 2 * blockFrames
-    private val minBufferFrames = 2 * readFrames
+    private val minBufferFrames = readFrames * enoughBlocks
 
     private val track: AudioTrack = AudioTrack.Builder()
         .setAudioFormat(
@@ -106,9 +115,19 @@ private class SurroundOutput(
         )
         .apply { if (sessionId > 0) setSessionId(sessionId) }
         .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
-        .setBufferSizeInBytes(16 * readFrames * 4)
+        .setBufferSizeInBytes(MAX_BLOCKS * readFrames * 4)
         .build()
         .also { check(it.state == AudioTrack.STATE_INITIALIZED) { "no track" } }
+
+    /** It makes no sense on a speaker, which both ears hear. */
+    @Volatile
+    private var isOnHeadphones = true
+
+    init {
+        track.addOnRoutingChangedListener({ routing ->
+            isOnHeadphones = routing.routedDevice.let { it == null || it.type in HEADPHONES }
+        }, Handler(Looper.getMainLooper()))
+    }
 
     // Written by the player and read by the renderer. The counters are frames since the start.
     private val ring = ShortArray(sampleRate * channels)
@@ -192,7 +211,7 @@ private class SurroundOutput(
     private fun renderLoop() {
         var profile = PlayerSound.profile
         // stereo has no channels to place: what is made out of it is better with the model it was tuned for
-        val hrtf = if (channels > 2) Hrtf(measuredEars, sampleRate) else null
+        val hrtf = if (channels > 2) earsFor(sampleRate) else null
         var binaural = BinauralRenderer(sampleRate, profile, channels, hrtf)
         var bands = emptyList<EqBand>()
         val equalizer = EqProcessor()
@@ -231,7 +250,7 @@ private class SurroundOutput(
             read += frames
 
             // read each time: the switch works right away, even if this was made before it was turned on
-            val isSurround = PlayerSound.isSurround.value && isOnHeadphones()
+            val isSurround = PlayerSound.isSurround.value && isOnHeadphones
             if (isSurround != wasSurround) {
                 wasSurround = isSurround
                 Log.i(TAG, "$channels channels at $sampleRate Hz, surround: $isSurround")
@@ -249,15 +268,14 @@ private class SurroundOutput(
                 val time = System.nanoTime()
                 if (binaural.measuresLevels) PlayerSound.levels.add(time, binaural.levels)
                 binaural.measuresLevels = PlayerSound.levels.isWanted(time)
-
-                if (PlayerSound.equalizer !== bands) {
-                    bands = PlayerSound.equalizer
-                    equalizer.setBands(bands)
-                }
-                equalizer.process(output, 0, frames)
             } else {
                 mixDown(input, output, frames, channels)
             }
+            if (PlayerSound.equalizer !== bands) {
+                bands = PlayerSound.equalizer
+                equalizer.setBands(bands)
+            }
+            if (isOnHeadphones) equalizer.process(output, 0, frames)
 
             var done = 0
             while (done < frames && !isReleased) {
@@ -278,6 +296,7 @@ private class SurroundOutput(
                 underruns = newUnderruns
                 if (track.bufferSizeInFrames < track.bufferCapacityInFrames) {
                     val size = track.setBufferSizeInFrames(track.bufferSizeInFrames + readFrames)
+                    enoughBlocks = (size / readFrames).coerceIn(enoughBlocks, MAX_BLOCKS)
                     Log.w(TAG, "ran out of sound to play, the buffer is now ${size * 1000 / sampleRate} ms")
                 }
             }
@@ -299,9 +318,6 @@ private class SurroundOutput(
             (System.nanoTime() - renderTimestamp.nanoTime) / 1e9f
         if (latency > 0 && latency < 1) PlayerSound.latency = latency
     }
-
-    /** It makes no sense on a speaker, which both ears hear. */
-    private fun isOnHeadphones() = track.routedDevice.let { it == null || it.type in HEADPHONES }
 
     override fun getPositionUs(): Long {
         if (isPlaying) {
@@ -377,6 +393,12 @@ private class SurroundOutput(
     }
 
     private companion object {
+        const val MAX_BLOCKS = 16
+
+        /** How many blocks of 10 ms this phone needs ahead, which the next songs start with. */
+        @Volatile
+        var enoughBlocks = 4
+
         val HEADPHONES = setOf(TYPE_BLUETOOTH_A2DP, TYPE_BLE_HEADSET, TYPE_WIRED_HEADPHONES, TYPE_WIRED_HEADSET, TYPE_USB_HEADSET)
     }
 }

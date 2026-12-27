@@ -80,7 +80,7 @@ fun AdvancedSettingsScreen(
             )
         }
 
-        StyledList(description = stringResource(R.string.do_not_change)) {
+        StyledList(description = if (settings.debugMode) stringResource(R.string.do_not_change) else null) {
             if (XposedState.isAvailable && XposedState.bluetoothScopeEnabled) {
                 val restartBluetoothText =
                     stringResource(R.string.found_offset_restart_bluetooth)
@@ -118,7 +118,7 @@ fun AdvancedSettingsScreen(
                 )
             )
 
-            styledListItem(
+            if (settings.debugMode) styledListItem(
                 contentText = stringResource(R.string.ble_settings),
                 onClick = navigateToBleSettings,
                 leadingContent = leadingShapedIcon(
@@ -128,7 +128,7 @@ fun AdvancedSettingsScreen(
             )
         }
 
-        AppInfo()
+        if (settings.debugMode) AppInfo()
 
         StyledListItem(
             contentText = stringResource(R.string.reset_app_settings),

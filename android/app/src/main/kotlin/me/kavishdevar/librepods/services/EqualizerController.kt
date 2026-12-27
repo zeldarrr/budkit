@@ -57,7 +57,7 @@ private const val TAG = "EqualizerController"
  */
 class EqualizerController(private val context: Context, private val scope: CoroutineScope) {
     fun observe(device: AppleDevice) {
-        scope.launch(Dispatchers.Default) {
+        scope.keepRunning(Dispatchers.Default) {
             val isWanted = combine(device.connectionState, device.settings, MediaController.isSpatializerOn) { state, settings, isSpatial ->
                 state == ConnectionState.CONNECTED && settings.parametricEq.activeBands.isNotEmpty() && !isSpatial
             }.distinctUntilChanged()

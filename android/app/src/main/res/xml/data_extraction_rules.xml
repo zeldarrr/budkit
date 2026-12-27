@@ -1,19 +1,16 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- The database has the heart rate and the keys of the AirPods, the external storage has the recordings. What other apps are
+         allowed to do is asked again on another phone, and the player refers to the songs of this one. -->
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="external_control.xml" />
+        <exclude domain="file" path="music.cbor" />
+        <exclude domain="external" path="." />
     </cloud-backup>
-    <!--
+    <!-- from one phone to the next, without going through a server -->
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="external_control.xml" />
+        <exclude domain="file" path="music.cbor" />
     </device-transfer>
-    -->
 </data-extraction-rules>

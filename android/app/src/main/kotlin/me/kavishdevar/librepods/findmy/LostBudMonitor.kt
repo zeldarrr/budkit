@@ -37,6 +37,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.appfunctions.AppPage
 import me.kavishdevar.librepods.core.devices.AppleDevice
+import me.kavishdevar.librepods.services.keepRunning
 import kotlin.time.Duration.Companion.seconds
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 
@@ -50,7 +51,7 @@ class LostBudMonitor(
     private val lastPlaces: LastPlaces
 ) {
     fun observe(device: AppleDevice) {
-        scope.launch {
+        scope.keepRunning {
             combine(device.aacpReady, device.settings) { isReady, settings -> isReady && settings.lostBudAlertEnabled }
                 .distinctUntilChanged()
                 .collectLatest { if (it) watch(device) }

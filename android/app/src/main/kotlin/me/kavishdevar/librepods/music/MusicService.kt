@@ -19,6 +19,7 @@
 package me.kavishdevar.librepods.music
 
 import android.app.PendingIntent
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -41,11 +42,14 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -145,6 +149,7 @@ class MusicService : MediaSessionService() {
         saveQueue()
         scope.cancel()
         isRunning = false
+        _nowPlaying.value = null
         session?.release()
         session = null
         player.release()
@@ -163,7 +168,17 @@ class MusicService : MediaSessionService() {
     private inner class PlaybackListener : Player.Listener {
         private var counted: String? = null
 
+        private fun tell(player: Player) {
+            val song = player.mediaMetadata
+            _nowPlaying.value = if (player.mediaItemCount == 0) null else NowPlayingInfo(
+                title = song.title?.toString().orEmpty(), artist = song.artist?.toString().orEmpty(), album = song.albumTitle?.toString().orEmpty(),
+                isPlaying = player.isPlaying, duration = player.duration.takeIf { it != C.TIME_UNSET },
+                channels = PlayerSound.channels, isSurround = PlayerSound.isSurround.value
+            )
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
+            tell(player)
             // The user closed it. Stopping saved the queue once more, after the page had forgotten it.
             if (events.contains(Player.EVENT_TIMELINE_CHANGED) && player.mediaItemCount == 0) return store.saveQueue(SavedQueue())
             if (events.containsAny(
@@ -197,8 +212,9 @@ class MusicService : MediaSessionService() {
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>
         ): ListenableFuture<List<MediaItem>> = future {
             mediaItems.mapNotNull { item ->
-                val uri = item.localConfiguration?.uri ?: item.requestMetadata.mediaUri
-                    ?: item.mediaId.toLongOrNull()?.let { android.content.ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it) }
+                val song = item.mediaId.toLongOrNull()?.let { ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it) }
+                // others only get the songs of the library: they must not open files, or addresses, with the permissions of this app
+                val uri = if (controller.packageName != packageName) song else item.localConfiguration?.uri ?: item.requestMetadata.mediaUri ?: song
                 uri?.let { item.buildUpon().setUri(it).build() }
             }
         }
@@ -214,8 +230,10 @@ class MusicService : MediaSessionService() {
         scope.launch {
             try {
                 result.set(block())
-            } catch (e: UnsupportedOperationException) {
+            } catch (e: Exception) {
+                // whoever asked would wait forever, and the app would be closed
                 result.setException(e)
+                if (e is CancellationException) throw e
             }
         }
     }
@@ -234,8 +252,16 @@ class MusicService : MediaSessionService() {
 
         var isRunning = false
             private set
+
+        private val _nowPlaying = MutableStateFlow<NowPlayingInfo?>(null)
+        val nowPlaying = _nowPlaying.asStateFlow()
     }
 }
+
+/** What other apps are told, if the user lets them. */
+data class NowPlayingInfo(
+    val title: String, val artist: String, val album: String, val isPlaying: Boolean, val duration: Long?, val channels: Int, val isSurround: Boolean
+)
 
 /** Without the songs that were deleted since. Null when there's nothing left. */
 internal fun SavedQueue.itemsIn(library: Library): Pair<List<MediaItem>, Int>? {

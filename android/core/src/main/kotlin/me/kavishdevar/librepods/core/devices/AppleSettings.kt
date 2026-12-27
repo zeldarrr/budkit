@@ -2,7 +2,11 @@ package me.kavishdevar.librepods.core.devices
 
 import androidx.annotation.IntRange
 import kotlinx.serialization.Serializable
+import me.kavishdevar.librepods.core.data.ActiveScene
 import me.kavishdevar.librepods.core.data.ParametricEq
+import me.kavishdevar.librepods.core.data.Scene
+import me.kavishdevar.librepods.core.data.SceneKind
+import me.kavishdevar.librepods.core.data.SceneValues
 import me.kavishdevar.librepods.core.data.SpatialProfile
 import me.kavishdevar.librepods.core.data.StemAction
 import me.kavishdevar.librepods.core.data.StemPressBud
@@ -47,6 +51,9 @@ data class AppleSettings(
     val parametricEq: ParametricEq = ParametricEq(),
     val virtualMicrophoneEnabled: Boolean = false,
 
+    val scenes: List<Scene> = Scene.DEFAULTS,
+    val activeScene: ActiveScene? = null,
+
     val intercomBoost: Float = 32f, // dB
     val headMouseSpeed: Float = 1f,
 
@@ -90,6 +97,41 @@ data class AppleSettings(
             StemPressType.TRIPLE_PRESS -> if (isLeft) copy(leftTriplePressAction = action) else copy(rightTriplePressAction = action)
             StemPressType.LONG_PRESS -> if (isLeft) copy(leftLongPressAction = action) else copy(rightLongPressAction = action)
         }
+    }
+
+    fun scene(kind: SceneKind): Scene = scenes.find { it.kind == kind } ?: Scene.DEFAULTS.first { it.kind == kind }
+
+    /** An app can only start one scene. */
+    fun withScene(scene: Scene): AppleSettings = copy(
+        scenes = SceneKind.entries.map { kind -> if (kind == scene.kind) scene else scene(kind).run { copy(apps = apps - scene.apps) } }
+    )
+
+    fun sceneValues(listeningMode: NoiseControlMode?) = SceneValues(listeningMode, mediaSpatializerEnabled, parametricEq.isEnabled)
+
+    private fun with(values: SceneValues, scene: ActiveScene?) = copy(
+        mediaSpatializerEnabled = values.surround,
+        parametricEq = parametricEq.copy(isEnabled = values.equalizer),
+        activeScene = scene
+    )
+
+    /** @param listeningMode the one of now. @param modes the ones that these AirPods have */
+    fun startingScene(kind: SceneKind, app: String?, listeningMode: NoiseControlMode?, modes: List<NoiseControlMode>): AppleSettings {
+        val scene = scene(kind)
+        val now = sceneValues(listeningMode)
+        // not the values of the previous scene
+        val before = activeScene?.undo(now) ?: now
+        val set = SceneValues(
+            listeningMode = scene.listeningMode?.takeIf { it in modes } ?: before.listeningMode,
+            surround = scene.surround ?: before.surround,
+            equalizer = scene.equalizer ?: before.equalizer
+        )
+        return with(set, ActiveScene(kind, app, before, set))
+    }
+
+    /** With the listening mode to go back to. */
+    fun stoppingScene(listeningMode: NoiseControlMode?): Pair<AppleSettings, NoiseControlMode?> {
+        val values = activeScene?.undo(sceneValues(listeningMode)) ?: return this to null
+        return with(values, null) to values.listeningMode
     }
 
     /** The app that this press opens, if one was chosen. */

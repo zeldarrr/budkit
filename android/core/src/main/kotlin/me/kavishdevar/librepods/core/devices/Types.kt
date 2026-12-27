@@ -2,6 +2,7 @@ package me.kavishdevar.librepods.core.devices
 
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 // TODO: differentiate between bluetooth connected and oem-specific stuff connected. available is reserved for BLE based things, hence not used bluetooth connected
 enum class ConnectionState {
@@ -58,6 +59,7 @@ enum class BatterySource {
     BUDS_ADVERT
 }
 
+@Serializable
 @Parcelize
 data class Battery(
     val component: BatteryComponent,

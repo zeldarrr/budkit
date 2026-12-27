@@ -13,8 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import me.kavishdevar.librepods.presentation.design.LocalPageIsTight
 
+/**
+ * Inline, for a change of what [content] reads to always build the whole list again. By itself it would only add its items
+ * once more to those of the last time, and items that come and go would stay what they were on the screen.
+ */
 @Composable
-fun StyledList(
+internal inline fun StyledList(
     modifier: Modifier = Modifier,
     scrollEnabled: Boolean = false,
     title: String? = null,
@@ -26,7 +30,11 @@ fun StyledList(
     key(key) {
         scope.content()
     }
+    StyledListLayout(scope, modifier, scrollEnabled, title, description)
+}
 
+@Composable
+internal fun StyledListLayout(scope: StyledListScope, modifier: Modifier, scrollEnabled: Boolean, title: String?, description: String?) {
     Column {
         title?.let { StyledSectionTitle(it) }
         description?.let { StyledListDescription(it) }

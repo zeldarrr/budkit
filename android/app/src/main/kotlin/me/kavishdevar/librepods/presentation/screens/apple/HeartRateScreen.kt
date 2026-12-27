@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import me.kavishdevar.librepods.presentation.components.apple.HeartRateHistorySe
 import me.kavishdevar.librepods.presentation.components.apple.ShapedIcon
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
+import me.kavishdevar.librepods.presentation.components.primitives.StyledConfirmationDialog
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
@@ -70,7 +72,8 @@ fun HeartRateRoute(
         startHr = viewModel::startHr,
         stopHr = viewModel::stopHr,
         setHeartRateRange = viewModel::setHeartRateRange,
-        updateSettings = viewModel::updateSettings
+        updateSettings = viewModel::updateSettings,
+        clearHistory = viewModel::clearHeartRateHistory
     )
 }
 
@@ -87,6 +90,7 @@ fun HeartRateScreen(
     stopHr: () -> Unit,
     setHeartRateRange: (HeartRateRange) -> Unit,
     updateSettings: (transform: (AppleSettings) -> AppleSettings) -> Unit,
+    clearHistory: () -> Unit,
 ) {
     SettingsPage(
         title = stringResource(R.string.heart_rate),
@@ -118,7 +122,27 @@ fun HeartRateScreen(
             threshold = settings.hrmAlertThreshold,
             onThresholdChange = { threshold -> updateSettings { it.copy(hrmAlertThreshold = threshold) } }
         )
+
+        ClearHistory(onClear = clearHistory)
     }
+}
+
+@Composable
+private fun ClearHistory(onClear: () -> Unit) {
+    val isAsking = remember { mutableStateOf(false) }
+
+    StyledListItem(contentText = stringResource(R.string.clear_heart_rate), onClick = { isAsking.value = true })
+
+    StyledConfirmationDialog(
+        showDialog = isAsking,
+        title = stringResource(R.string.clear_heart_rate),
+        message = stringResource(R.string.clear_heart_rate_description),
+        confirmText = stringResource(R.string.erase),
+        onConfirm = {
+            isAsking.value = false
+            onClear()
+        }
+    )
 }
 
 @Composable

@@ -57,6 +57,7 @@ internal enum class StemPressAction(val action: StemAction) {
     SPATIAL_AUDIO(StemAction.SPATIAL_AUDIO),
     EQUALIZER(StemAction.EQUALIZER),
     FLASHLIGHT(StemAction.FLASHLIGHT),
+    NEXT_SCENE(StemAction.NEXT_SCENE),
 
     /** Only chosen in the app, which knows which one to open. */
     OPEN_APP(StemAction.OPEN_APP);

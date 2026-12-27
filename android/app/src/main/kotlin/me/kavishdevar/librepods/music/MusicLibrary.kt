@@ -79,6 +79,19 @@ data class Album(val id: Long, val title: String, val artist: String, val tracks
 @Immutable
 data class Artist(val name: String, val tracks: List<Track>)
 
+/** How the list of all the songs is sorted. */
+enum class TrackOrder {
+    TITLE, ARTIST, RECENT, LONGEST;
+
+    /** @param tracks by title, which is also the order of those that are equal */
+    fun sort(tracks: List<Track>): List<Track> = when (this) {
+        TITLE -> tracks
+        ARTIST -> tracks.sortedWith(compareBy(TitleOrder) { it.artist })
+        RECENT -> tracks.sortedByDescending { it.addedAt }
+        LONGEST -> tracks.sortedByDescending { it.duration }
+    }
+}
+
 /** The music on the phone. Null lists don't exist here: [isLoading] tells whether there may be more later. */
 @Immutable
 data class Library(val files: List<Track> = emptyList(), val isAllowed: Boolean = true, val isLoading: Boolean = true) {

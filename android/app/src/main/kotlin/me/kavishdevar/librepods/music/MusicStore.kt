@@ -61,7 +61,8 @@ data class MusicData(
     val favorites: List<Long> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
     val plays: Map<Long, Plays> = emptyMap(),
-    val queue: SavedQueue = SavedQueue()
+    val queue: SavedQueue = SavedQueue(),
+    val order: TrackOrder = TrackOrder.TITLE
 )
 
 /** What the user makes of their music. Songs are known by the number that Android gave them. */
@@ -77,6 +78,8 @@ class MusicStore(context: Context) {
         @OptIn(FlowPreview::class)
         scope.launch { _data.drop(1).debounce(1.seconds).collect(::write) }
     }
+
+    fun setOrder(order: TrackOrder) = _data.update { it.copy(order = order) }
 
     fun toggleFavorite(track: Long) = _data.update {
         it.copy(favorites = if (track in it.favorites) it.favorites - track else listOf(track) + it.favorites)

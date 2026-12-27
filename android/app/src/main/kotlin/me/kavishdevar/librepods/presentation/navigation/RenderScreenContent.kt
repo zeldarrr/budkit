@@ -35,6 +35,8 @@ import me.kavishdevar.librepods.presentation.screens.apple.PopupSettingsRoute
 import me.kavishdevar.librepods.presentation.screens.apple.PopupsMoreScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SoundGuideRoute
 import me.kavishdevar.librepods.presentation.screens.apple.SoundMoreScreen
+import me.kavishdevar.librepods.presentation.screens.apple.SceneScreen
+import me.kavishdevar.librepods.presentation.screens.apple.ScenesScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SoundSettingsScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SpatialSetupRoute
 import me.kavishdevar.librepods.presentation.screens.apple.SpatialViewRoute
@@ -117,6 +119,24 @@ fun RenderScreenContent(
     }
 
     @Composable
+    fun DevicePage(screen: Screen.AppleScreen, navigateBack: (() -> Unit)?) {
+        AppleSettingsRoute(
+            viewModel = appleViewModel(screen) ?: return,
+            navigateBack = navigateBack,
+            navigateToRename = { navigate(Screen.Rename(screen.macAddress)) },
+            navigateToSound = { navigate(Screen.Sound(screen.macAddress)) },
+            navigateToControls = { navigate(Screen.Controls(screen.macAddress)) },
+            navigateToHearing = { navigate(Screen.HearingProtection(screen.macAddress)) },
+            navigateToTools = { navigate(Screen.Tools(screen.macAddress)) },
+            navigateToFind = { navigate(Screen.Find(screen.macAddress)) },
+            navigateToDeviceMore = { navigate(Screen.DeviceMore(screen.macAddress)) },
+            navigateToRecordingScreen = { navigate(Screen.Recording(screen.macAddress)) },
+            navigateToHeartRateScreen = { navigate(Screen.HeartRate(screen.macAddress)) },
+            navigateToDebugScreen = { navigate(Screen.Debug(screen.macAddress)) }
+        )
+    }
+
+    @Composable
     fun appSettingsViewModel(): AppSettingsViewModel = viewModel(
         factory = viewModelFactory {
             initializer { AppSettingsViewModel(appDataRepository = appDataRepository) }
@@ -140,7 +160,8 @@ fun RenderScreenContent(
             }
         }
 
-        Screen.DeviceList -> {
+        // no list for a single device: everything about it is already there
+        Screen.DeviceList -> devices.keys.singleOrNull()?.let { DevicePage(Screen.AppleScreen(it), null) } ?: run {
             DeviceListScreen(
                 devices = devices,
                 navigateToDevice = { macAddress ->
@@ -159,21 +180,7 @@ fun RenderScreenContent(
         }
 
         is Screen.AppleScreen -> {
-            val appleViewModel = appleViewModel(screen) ?: return
-
-            AppleSettingsRoute(
-                viewModel = appleViewModel,
-                navigateBack = navigateBack,
-                navigateToRename = { navigate(Screen.Rename(screen.macAddress)) },
-                navigateToSound = { navigate(Screen.Sound(screen.macAddress)) },
-                navigateToControls = { navigate(Screen.Controls(screen.macAddress)) },
-                navigateToHearing = { navigate(Screen.HearingProtection(screen.macAddress)) },
-                navigateToTools = { navigate(Screen.Tools(screen.macAddress)) },
-                navigateToDeviceMore = { navigate(Screen.DeviceMore(screen.macAddress)) },
-                navigateToRecordingScreen = { navigate(Screen.Recording(screen.macAddress)) },
-                navigateToHeartRateScreen = { navigate(Screen.HeartRate(screen.macAddress)) },
-                navigateToDebugScreen = { navigate(Screen.Debug(screen.macAddress)) }
-            )
+            DevicePage(screen, navigateBack)
         }
 
         is Screen.Rename -> {
@@ -188,6 +195,10 @@ fun RenderScreenContent(
             AppSettingsScreen(
                 viewModel = appSettingsViewModel(),
                 navigateBack = null,
+                device = devices.values.filterIsInstance<AppleDevice>().let { all ->
+                    all.find { it.connectionState.collectAsState().value == ConnectionState.CONNECTED } ?: all.firstOrNull()
+                },
+                navigate = navigate,
                 navigateToAppearance = { navigate(Screen.AppAppearance) },
                 navigateToHelp = { navigate(Screen.Help) },
                 navigateToExternalControl = { navigate(Screen.ExternalControl) },
@@ -228,7 +239,24 @@ fun RenderScreenContent(
                 navigateBack = navigateBack,
                 navigateToSurround = { navigate(Screen.SpatialView(screen.macAddress)) },
                 navigateToEqualizer = { navigate(Screen.ParametricEqualizer(screen.macAddress)) },
+                navigateToScenes = { navigate(Screen.Scenes(screen.macAddress)) },
                 navigateToMoreOptions = { navigate(Screen.SoundMore(screen.macAddress)) }
+            )
+        }
+
+        is Screen.Scenes -> {
+            ScenesScreen(
+                viewModel = appleViewModel(screen) ?: return,
+                navigateBack = navigateBack,
+                navigateToScene = { navigate(Screen.SceneSettings(screen.macAddress, it)) }
+            )
+        }
+
+        is Screen.SceneSettings -> {
+            SceneScreen(
+                viewModel = appleViewModel(screen) ?: return,
+                kind = screen.kind,
+                navigateBack = navigateBack
             )
         }
 

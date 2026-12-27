@@ -44,12 +44,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
@@ -61,6 +63,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -90,6 +94,8 @@ import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.core.devices.AppleState
+import me.kavishdevar.librepods.core.devices.Battery
+import kotlin.time.Duration
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatteryStatus
 import me.kavishdevar.librepods.core.devices.ComponentStatus
@@ -115,6 +121,8 @@ import me.kavishdevar.librepods.presentation.overlays.IslandInfo
 import me.kavishdevar.librepods.presentation.overlays.IslandType
 import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.ProximityCardWindow
+import me.kavishdevar.librepods.link.LinkPublisher
+import me.kavishdevar.librepods.scenes.SceneAutomation
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidgetContent
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidgetLevel
@@ -134,6 +142,11 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.runningFold
+import me.kavishdevar.librepods.utils.delayEvenAsleep
 
 private const val TAG = "LibrePodsService"
 private val NOT_WEARING_DELAY = 10.seconds
@@ -144,6 +157,10 @@ private const val HRM_ALERT_NOTIFICATION_ID = 999
 private const val LEFT_BEHIND_NOTIFICATION_TAG = "left_behind"
 private const val SLEEP_NOTIFICATION_TAG = "sleep"
 private val LEFT_BEHIND_ALERT_DELAY = 90.seconds
+
+private val BATTERY_SAVE_INTERVAL = 10.minutes
+
+private fun Set<Battery>.newest(): Duration = (maxOfOrNull { it.timestamp } ?: 0L).milliseconds
 private val END_OF_SPEECH_DELAY = 6.seconds
 private val SLEEP_PAUSE_COOLDOWN = 5.minutes
 private val SLEEP_PAUSE_DELAY = 2.seconds
@@ -165,20 +182,7 @@ class LibrePodsService: Service() {
         Dispatchers.IO + SupervisorJob() + CoroutineExceptionHandler { _, e -> Log.e(TAG, "unexpected error", e) }
     )
 
-    /** For what has to go on for as long as the service runs: it starts again when it fails. */
-    private fun keepRunning(block: suspend CoroutineScope.() -> Unit) = serviceCoroutineScope.launch {
-        while (true) {
-            try {
-                coroutineScope(block)
-                return@launch
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "unexpected error, starting again", e)
-                delay(1.seconds)
-            }
-        }
-    }
+    private fun keepRunning(block: suspend CoroutineScope.() -> Unit) = serviceCoroutineScope.keepRunning(block)
 
     val irkMap = ConcurrentHashMap<MacAddress, ByteArray>()
     val encKeyMap = ConcurrentHashMap<MacAddress, ByteArray>()
@@ -241,6 +245,8 @@ class LibrePodsService: Service() {
         (application as LibrePodsApplication).proximityCardWindow
     }
 
+    private val sceneAutomation by lazy { SceneAutomation(this, serviceCoroutineScope) }
+
     private val lostBudMonitor by lazy {
         LostBudMonitor(this, serviceCoroutineScope, (application as LibrePodsApplication).lastPlaces)
     }
@@ -277,6 +283,19 @@ class LibrePodsService: Service() {
     private val connectedAppleDevice: AppleDevice?
         get() = devices.value.values.filterIsInstance<AppleDevice>()
             .firstOrNull { it.connectionState.value == ConnectionState.CONNECTED }
+
+    /** The ones that are connected, or that were last. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val activeDevice: Flow<AppleDevice> by lazy {
+        devices.flatMapLatest { devices ->
+            val appleDevices = devices.values.filterIsInstance<AppleDevice>()
+            if (appleDevices.isEmpty()) flowOf(null)
+            else combine(appleDevices.map { it.connectionState }) { states ->
+                appleDevices.getOrNull(states.indexOf(ConnectionState.CONNECTED))
+                    ?: appleDevices.maxBy { it.state.value.lastDisconnected }
+            }
+        }.filterNotNull().distinctUntilChanged()
+    }
 
     private var ringing: Job? = null
     private var isObservingCalls = false
@@ -398,6 +417,8 @@ class LibrePodsService: Service() {
         registerBluetoothReceivers()
 
         loadDevices()
+        spatialAudioController.observeActive(activeDevice)
+        LinkPublisher(this, serviceCoroutineScope).observe(devices.map { it.values.filterIsInstance<AppleDevice>() }.distinctUntilChanged())
 
         bleManager.start()
 
@@ -415,6 +436,15 @@ class LibrePodsService: Service() {
         observeCalls()
 
         followMapApps()
+
+        keepRunning {
+            while (true) {
+                // not while the app starts
+                delay(1.minutes)
+                heartRateRepository.compact(Clock.System.now())
+                delay(1.days)
+            }
+        }
     }
 
     /** Starts the sound guide when a map app does, see [NavigationListener]. */
@@ -517,8 +547,13 @@ class LibrePodsService: Service() {
         )
     }
 
-    private fun onDeviceDisconnected(mac: MacAddress) {
+    private suspend fun onDeviceDisconnected(mac: MacAddress) {
         val device = devices.value[mac]?: return
+        // this can come late, once it's connected again
+        if (device.isLinkUp) {
+            delay(1.seconds)
+            if (device.isLinkUp) return
+        }
         Log.i(TAG, "Device disconnected: ${mac.toRedactedString()}")
         if (device is AppleDevice) {
             scheduleLeftBehindAlert(device)
@@ -574,11 +609,22 @@ class LibrePodsService: Service() {
         var attempts = device.connectionNumber.value
         var wasConnected = false
 
+        // someone who takes them out of the case, or puts them in their ears, doesn't want to wait for the next attempt
+        val timesTaken = device.state.map { state -> state.componentState.filter { it.status != ComponentStatus.IN_CASE }.toSet() }
+            .distinctUntilChanged()
+            .runningFold(emptySet<DeviceComponentState>() to 0) { (previous, times), places ->
+                places to if ((places - previous).isEmpty()) times else times + 1
+            }
+            .map { (_, times) -> times }
+            .distinctUntilChanged()
+            .onEach { if (device.connectionState.value != ConnectionState.CONNECTED) schedule.reset() }
+
         combine(
             device.connectionState,
             device.connectionNumber,
-            device.state.map { it.state }.distinctUntilChanged()
-        ) { state, number, _ -> state to number }.collectLatest { (state, number) ->
+            device.state.map { it.state }.distinctUntilChanged(),
+            timesTaken
+        ) { state, number, _, _ -> state to number }.collectLatest { (state, number) ->
             val isNewAttempt = number != attempts
             attempts = number
             when (state) {
@@ -628,7 +674,7 @@ class LibrePodsService: Service() {
 
         val disconnectedAt = SystemClock.elapsedRealtime()
         leftBehindJobs[device.macAddress] = serviceCoroutineScope.launch {
-            delay(LEFT_BEHIND_ALERT_DELAY)
+            delayEvenAsleep(LEFT_BEHIND_ALERT_DELAY)
 
             if (device.connectionState.value == ConnectionState.CONNECTED || !bleManager.canDetect(device.macAddress)) return@launch
 
@@ -822,24 +868,21 @@ class LibrePodsService: Service() {
                     val cache = entity.cache
                     Log.i(
                         TAG,
-                        "Loaded cached state for device ${device.macAddress.toRedactedString()}: $cache"
+                        "Loaded cached state for device ${device.macAddress.toRedactedString()}"
                     )
                     val settings = entity.settings
                     Log.i(
                         TAG,
-                        "Loaded settings for device ${device.macAddress.toRedactedString()}: $settings"
+                        "Loaded settings for device ${device.macAddress.toRedactedString()}"
                     )
                     val metadata = entity.metadata
-                    Log.i(
-                        TAG,
-                        "Loaded metadata for device ${device.macAddress.toRedactedString()}: $metadata"
-                    )
 
                     device.loadInitialState(
                         state = AppleState().copy(
                             capabilities = cache.capabilities,
                             magicKeys = cache.magicKeys,
                             controlStates = cache.controlStates,
+                            battery = cache.battery,
                         ),
                         settings = settings,
                         metadata = metadata.copy(name = metadata.name.ifBlank { device.metadata.value.name })
@@ -861,6 +904,7 @@ class LibrePodsService: Service() {
                 lostBudMonitor.observe(device)
                 spatialAudioController.observe(device)
                 equalizerController.observe(device)
+                sceneAutomation.observe(device)
                 cameraRemote.observe(device)
                 virtualMicrophoneController.observe(device)
                 observeConnectionState(device)
@@ -1154,14 +1198,20 @@ class LibrePodsService: Service() {
     private fun observeAppleCache(device: AppleDevice) {
         keepRunning {
             var controlStates = device.state.value.controlStates
+            var battery = device.state.value.battery
 
             device.state.map { state ->
                 // cleared when disconnecting
                 if (state.controlStates.isNotEmpty()) controlStates = state.controlStates
+                // not each time that they say the same thing again
+                if (state.battery.isNotEmpty() && (!state.battery.hasSameState(battery) || state.battery.newest() - battery.newest() > BATTERY_SAVE_INTERVAL)) {
+                    battery = state.battery
+                }
                 AppleCache(
                     capabilities = state.capabilities,
                     magicKeys = state.magicKeys,
-                    controlStates = controlStates
+                    controlStates = controlStates,
+                    battery = battery
                 )
             }.distinctUntilChanged()
                 .filter { it.capabilities.isNotEmpty() || it.controlStates.isNotEmpty() }
@@ -1344,6 +1394,7 @@ class LibrePodsService: Service() {
             StemAction.SPATIAL_AUDIO -> serviceCoroutineScope.launch { stemShortcuts.toggleSpatialAudio(device) }
             StemAction.EQUALIZER -> serviceCoroutineScope.launch { stemShortcuts.toggleEqualizer(device) }
             StemAction.FLASHLIGHT -> serviceCoroutineScope.launch { stemShortcuts.toggleFlashlight() }
+            StemAction.NEXT_SCENE -> serviceCoroutineScope.launch { stemShortcuts.nextScene(device) }
             StemAction.OPEN_APP -> serviceCoroutineScope.launch {
                 stemShortcuts.openApp(settings.stemApp(press.bud, press.pressType))
             }
@@ -1382,8 +1433,6 @@ class LibrePodsService: Service() {
             device.settings.collect { settings ->
                 if (settings != previousSettings) {
                     Log.i(TAG, "settings changed for device ${device.macAddress.toRedactedString()}")
-                    Log.d(TAG, "settings: $settings")
-
                     appleRepository.saveSettings(device.macAddress, settings)
                 }
                 previousSettings = settings
@@ -1398,8 +1447,6 @@ class LibrePodsService: Service() {
             device.metadata.collect { metadata ->
                 if (metadata != previousMetadata) {
                     Log.i(TAG, "metadata changed for device ${device.macAddress.toRedactedString()}")
-                    Log.d(TAG, "metadata: $metadata")
-
                     appleRepository.saveMetadata(device.macAddress, metadata)
 
                     setAppleBluetoothMetadata(device)
@@ -1658,8 +1705,10 @@ class LibrePodsService: Service() {
 
         try {
             startForeground(1, notification)
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (e: SecurityException) {
+            // Without the permission to use Bluetooth, there's nothing to do. Android would close the app if this stayed
+            Log.e(TAG, "couldn't start", e)
+            stopSelf()
         }
     }
 
@@ -1810,7 +1859,7 @@ class LibrePodsService: Service() {
     private fun disconnectSoon(device: Device<*, *, *>) {
         pendingDisconnection?.cancel()
         pendingDisconnection = serviceCoroutineScope.launch {
-            delay(NOT_WEARING_DELAY)
+            delayEvenAsleep(NOT_WEARING_DELAY)
             Log.d(TAG, "disconnecting the audio of ${device.macAddress.toRedactedString()}, it isn't worn")
             device.disableAudio()
             device.disconnectAudio()

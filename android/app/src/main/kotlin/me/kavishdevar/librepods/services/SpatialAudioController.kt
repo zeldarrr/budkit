@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -48,6 +49,7 @@ import me.kavishdevar.librepods.tools.keepReportingHead
 import me.kavishdevar.librepods.utils.HeadPose
 import me.kavishdevar.librepods.utils.HeadPoseTracker
 import me.kavishdevar.librepods.utils.MediaController
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -63,17 +65,36 @@ class SpatialAudioController(private val context: Context, private val scope: Co
     /** In the player of BudKit. A short pause doesn't change anything, switching takes a moment. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val isPlayerOn = PlayerSound.isSurround.flatMapLatest { isSurround ->
-        if (!isSurround) flowOf(false) else PlayerSound.isPlaying.transformLatest { isPlaying ->
-            if (!isPlaying) delay(10.seconds)
-            emit(isPlaying)
-        }.onStart { emit(PlayerSound.isPlaying.value) }
+        if (!isSurround) flowOf(false)
+        else PlayerSound.isPlaying.lastingFor(SHORT_PAUSE).onStart { emit(PlayerSound.isPlaying.value) }
+    }
+
+    /** In any app. */
+    private val isMediaPlaying = context.isMediaPlaying().lastingFor(SHORT_PAUSE).distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun Flow<Boolean>.lastingFor(duration: Duration) = transformLatest {
+        if (!it) delay(duration)
+        emit(it)
+    }
+
+    /** @param device the AirPods in use, or the last ones that were */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeActive(device: Flow<AppleDevice>) {
+        scope.keepRunning {
+            device.flatMapLatest { it.settings }.map { it.mediaSpatializerEnabled }.distinctUntilChanged()
+                .collect { PlayerSound.isSurround.value = it }
+        }
+        scope.keepRunning {
+            // the effect for all apps is off then, and the player doesn't go through the spatial audio of the other ones
+            combine(device.flatMapLatest { it.settings }, MediaController.isSpatializerOn) { settings, isSpatializerOn ->
+                if (isSpatializerOn) settings.parametricEq.activeBands else emptyList()
+            }.distinctUntilChanged().collect { PlayerSound.equalizer = it }
+        }
     }
 
     fun observe(device: AppleDevice) {
-        scope.launch {
-            device.settings.map { it.mediaSpatializerEnabled }.distinctUntilChanged().collect { PlayerSound.isSurround.value = it }
-        }
-        scope.launch {
+        scope.keepRunning {
             combine(device.aacpReady, device.settings, isPlayerOn) { ready, settings, isPlayerOn ->
                 when {
                     !ready -> null
@@ -125,14 +146,10 @@ class SpatialAudioController(private val context: Context, private val scope: Co
         Log.i(TAG, "following the head for the player")
         // the player applies it by itself
         MediaController.isSpatializerOn.value = true
-        device.maxHeadTrackingInterval = MAX_REPORT_INTERVAL
         try {
             coroutineScope {
                 launch { device.settings.map { it.spatialProfile }.distinctUntilChanged().collect { PlayerSound.profile = it } }
-                launch {
-                    device.settings.map { it.parametricEq.activeBands }.distinctUntilChanged().collect { PlayerSound.equalizer = it }
-                }
-                launch { device.keepReportingHead() }
+                launch { device.keepReportingHead(MAX_REPORT_INTERVAL) }
                 launch(Dispatchers.Unconfined) {
                     var last = 0
                     collectPoses { pose, discontinuityCount ->
@@ -146,9 +163,6 @@ class SpatialAudioController(private val context: Context, private val scope: Co
         } finally {
             Log.i(TAG, "no longer following the head for the player")
             MediaController.isSpatializerOn.value = false
-            PlayerSound.equalizer = emptyList()
-            device.maxHeadTrackingInterval = null
-            if (device.aacpReady.value) device.stopHeadTracking()
         }
     }
 
@@ -174,8 +188,8 @@ class SpatialAudioController(private val context: Context, private val scope: Co
                 if (output != Output.ANDROID) launch { sendEqualizer(device, service) }
                 if (output == Output.EQUALIZER) return@coroutineScope
 
-                device.maxHeadTrackingInterval = MAX_REPORT_INTERVAL
-                launch { device.keepReportingHead() }
+                // nobody hears where the silence comes from
+                launch { isMediaPlaying.collectLatest { if (it) device.keepReportingHead(MAX_REPORT_INTERVAL) } }
                 launch {
                     device.settings.map { it.spatialProfile }.distinctUntilChanged().collect {
                         service.setSpatialProfile(it.headSize, it.earNotch, it.room)
@@ -197,10 +211,6 @@ class SpatialAudioController(private val context: Context, private val scope: Co
             Log.i(TAG, "stopped for ${device.macAddress.toRedactedString()}")
             MediaController.isSpatializerOn.value = false
             isAndroidInCharge.value = false
-            if (output != Output.EQUALIZER) {
-                device.maxHeadTrackingInterval = null
-                if (device.aacpReady.value) device.stopHeadTracking()
-            }
             try {
                 when (output) {
                     Output.ANDROID -> service.stopHeadTracker()
@@ -244,6 +254,8 @@ class SpatialAudioController(private val context: Context, private val scope: Co
 
         // Android requires at least 50 Hz
         private val MAX_REPORT_INTERVAL = 20.milliseconds
+
+        private val SHORT_PAUSE = 10.seconds
 
         // Android stops using poses older than 120 ms
         private val MAX_REPORT_GAP = 120.milliseconds

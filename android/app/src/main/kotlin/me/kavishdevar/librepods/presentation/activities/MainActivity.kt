@@ -19,15 +19,16 @@
 package me.kavishdevar.librepods.presentation.activities
 
 //import dagger.hilt.android.AndroidEntryPoint
+import android.Manifest
 import android.app.Activity
-import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.IBinder
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -40,11 +41,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.google.android.play.core.review.ReviewManagerFactory
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.appfunctions.AppPage
@@ -56,15 +59,9 @@ import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
 import me.kavishdevar.librepods.repository.AppDataRepository
 import me.kavishdevar.librepods.services.LibrePodsService
 import me.kavishdevar.librepods.utils.XposedState
-import android.content.ContentResolver
-import androidx.compose.runtime.setValue
 import me.kavishdevar.librepods.music.MusicService
 import me.kavishdevar.librepods.music.PlayerConnection
 import kotlin.time.Duration.Companion.hours
-
-private lateinit var serviceConnection: ServiceConnection
-private lateinit var connectionStatusReceiver: BroadcastReceiver
-//lateinit var testReviewReceiver: BroadcastReceiver
 
 class MainActivity: ComponentActivity() {
     companion object {
@@ -90,7 +87,7 @@ class MainActivity: ComponentActivity() {
             MusicService.ACTION_SHOW_PLAYER -> isPlayerWanted = true
             Intent.ACTION_VIEW -> {
                 val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT } ?: return
-                PlayerConnection.play(this, uri)
+                lifecycleScope.launch { PlayerConnection.play(this@MainActivity, uri) }
                 isPlayerWanted = true
             }
         }
@@ -144,21 +141,6 @@ class MainActivity: ComponentActivity() {
         }
     }
 
-    override fun onDestroy() {
-        if (::serviceConnection.isInitialized) try {
-            unbindService(serviceConnection)
-            Log.d("MainActivity", "Unbound service")
-        } catch (e: Exception) {
-            Log.e("MainActivity", "Error while unbinding service: $e")
-        }
-        if (::connectionStatusReceiver.isInitialized) try {
-            unregisterReceiver(connectionStatusReceiver)
-            Log.d("MainActivity", "Unregistered receiver")
-        } catch (e: Exception) {
-            Log.e("MainActivity", "Error while unregistering receiver: $e")
-        }
-        super.onDestroy()
-    }
 }
 
 @Composable
@@ -183,7 +165,7 @@ fun Main(initialScreens: List<Screen> = emptyList(), isPlayerWanted: Boolean = f
                 !alreadyPrompted &&
                 (now - firstConn) > oneDay
             ) {
-                triggerReviewFlow(context as? Activity ?: return@LaunchedEffect)
+                askForReview(context as? Activity ?: return@LaunchedEffect)
 
                 appDataRepository.updateState {
                     it.copy(reviewPrompted = true)
@@ -192,7 +174,9 @@ fun Main(initialScreens: List<Screen> = emptyList(), isPlayerWanted: Boolean = f
         }
     }
 
-    val onboardingComplete = appState.hasCompletedOnboarding
+    // Android lets the user take it back at any time. The service can't even start without it
+    var hasPermission by remember { mutableStateOf(context.canUseBluetooth()) }
+    val onboardingComplete = appState.hasCompletedOnboarding && hasPermission
 
     val currentVersion = BuildConfig.VERSION_NAME.removeSuffix("-debug").removeSuffix("-play")
     val lastVersionShown = appState.lastVersionShown
@@ -226,35 +210,8 @@ fun Main(initialScreens: List<Screen> = emptyList(), isPlayerWanted: Boolean = f
                 Context.BIND_AUTO_CREATE
             )
 
-            onDispose {
-                try {
-                    context.unbindService(connection)
-                } catch(e: Exception) {
-                    Log.w("Main", "Error while unbinding service: $e")
-                }
-            }
+            onDispose { context.unbindService(connection) }
         }
-    }
-
-    fun bindService() {
-        context.startForegroundService(Intent(context, LibrePodsService::class.java))
-        serviceConnection = object: ServiceConnection {
-            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-                val binder = service as LibrePodsService.LocalBinder
-                val service = binder.getService()
-                librepodsService.value = service
-            }
-
-            override fun onServiceDisconnected(name: ComponentName?) {
-                librepodsService.value = null
-            }
-        }
-
-        context.bindService(
-            Intent(context, LibrePodsService::class.java),
-            serviceConnection,
-            Context.BIND_AUTO_CREATE
-        )
     }
 
     NavigationRoot(
@@ -269,7 +226,7 @@ fun Main(initialScreens: List<Screen> = emptyList(), isPlayerWanted: Boolean = f
             appDataRepository.updateState {
                 it.copy(hasCompletedOnboarding = true)
             }
-            bindService()
+            hasPermission = context.canUseBluetooth()
         },
         devicesState = devicesState,
         initialScreens = initialScreens,
@@ -278,13 +235,5 @@ fun Main(initialScreens: List<Screen> = emptyList(), isPlayerWanted: Boolean = f
     )
 }
 
-private fun triggerReviewFlow(activity: Activity) {
-    val manager = ReviewManagerFactory.create(activity)
-    val request = manager.requestReviewFlow()
-    request.addOnCompleteListener { task ->
-        if (task.isSuccessful) {
-            val reviewInfo = task.result
-            manager.launchReviewFlow(activity, reviewInfo)
-        }
-    }
-}
+private fun Context.canUseBluetooth() = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+    .all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }

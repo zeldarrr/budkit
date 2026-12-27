@@ -80,7 +80,7 @@ fun AppNavGraph(
 
                     while (
                         backStack.size > 1 &&
-                        backStack.lastOrNull() is DeviceScreen
+                        (backStack.lastOrNull() as? DeviceScreen)?.worksWithoutConnection == false
                     ) {
                         val completed = CompletableDeferred<Unit>()
                         backRequests.send(completed)

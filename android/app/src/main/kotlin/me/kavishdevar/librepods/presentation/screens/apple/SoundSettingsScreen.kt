@@ -18,6 +18,8 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
+import me.kavishdevar.librepods.core.devices.ConnectionState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,12 +58,15 @@ fun SoundSettingsScreen(
     navigateBack: (() -> Unit)?,
     navigateToSurround: () -> Unit,
     navigateToEqualizer: () -> Unit,
+    navigateToScenes: () -> Unit,
     navigateToMoreOptions: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
     val state = uiState.state
     val settings = uiState.settings
     val capabilities = AirPodsSpecs.getSpec(uiState.metadata.model).baseCapabilities
+    // what the phone does can be changed without them, unlike what they do by themselves
+    val isConnected = viewModel.connectionState.collectAsState().value == ConnectionState.CONNECTED
 
     SettingsPage(
         title = stringResource(R.string.sound),
@@ -93,18 +98,26 @@ fun SoundSettingsScreen(
                 onClick = navigateToEqualizer,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq)
             )
+            styledListItem(
+                contentText = stringResource(R.string.scenes),
+                supportingText = stringResource(R.string.scenes_summary),
+                onClick = navigateToScenes,
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.Movie, MaterialShapes.Cookie4Sided)
+            )
             if (BaseCapability.CONVERSATION_AWARENESS in capabilities) {
                 val id = ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG
                 styledToggle(
                     label = stringResource(R.string.conversation_awareness),
-                    description = stringResource(R.string.conversation_awareness_description),
+                    description = stringResource(if (isConnected) R.string.conversation_awareness_description else R.string.once_connected),
                     checked = state.controlStates[id]?.getOrNull(0)?.toInt() == 1,
+                    enabled = isConnected,
                     onCheckedChange = { viewModel.setControlCommand(id, it) }
                 )
             }
             styledListItem(
                 contentText = stringResource(R.string.more_options),
-                supportingText = stringResource(R.string.sound_more_summary),
+                supportingText = stringResource(if (isConnected) R.string.sound_more_summary else R.string.once_connected),
+                enabled = isConnected,
                 onClick = navigateToMoreOptions,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.Tune, MaterialShapes.Cookie6Sided)
             )

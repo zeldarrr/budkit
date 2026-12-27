@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.audio.Aim
 import me.kavishdevar.librepods.audio.AimPhase
@@ -82,9 +83,9 @@ fun SpatialSetupRoute(
     val profile by viewModel.uiState.collectMappedAsState { it.settings.spatialProfile }
 
     // they stop when nobody wears them
-    DisposableEffect(areBothWorn) {
+    LifecycleStartEffect(areBothWorn) {
         if (areBothWorn) viewModel.startHeadTracking()
-        onDispose { viewModel.stopHeadTracking() }
+        onStopOrDispose { viewModel.stopHeadTracking() }
     }
 
     // half of the test doesn't tell anything, so it starts again if they are taken out

@@ -2,6 +2,7 @@ package me.kavishdevar.librepods.presentation.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
+import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 
 @Serializable
@@ -68,6 +69,17 @@ sealed interface Screen: NavKey {
     @Serializable
     data class Sound(
         override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class Scenes(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class SceneSettings(
+        override val macAddress: MacAddress,
+        val kind: SceneKind
     ): DeviceScreen
 
     @Serializable
@@ -233,6 +245,14 @@ sealed interface Screen: NavKey {
 @Serializable
 sealed interface DeviceScreen : Screen {
     val macAddress: MacAddress
+}
+
+/** Whether there's something to do on it while the AirPods are away. The others only make sense with them. */
+val DeviceScreen.worksWithoutConnection get() = when (this) {
+    is Screen.AppleScreen, is Screen.Sound, is Screen.ParametricEqualizer, is Screen.SpatialView, is Screen.HeartRate, is Screen.Tools,
+    is Screen.Find, is Screen.DeviceMore, is Screen.Connection, is Screen.ProxConnectSettings, is Screen.Popups, is Screen.PopupsMore,
+    is Screen.About, is Screen.Scenes, is Screen.SceneSettings -> true
+    else -> false
 }
 
 enum class CollectionKind { ALBUM, ARTIST, PLAYLIST, FAVORITES, MOST_PLAYED }
