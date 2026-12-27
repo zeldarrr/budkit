@@ -25,19 +25,12 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -57,18 +50,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.data.StemPressType
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
-import me.kavishdevar.librepods.presentation.components.apple.SetupNotice
+import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
-import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
 import me.kavishdevar.librepods.shizuku.SHIZUKU_PACKAGE
@@ -126,105 +116,85 @@ fun CameraControlScreen(
     openAccessibilitySettings: () -> Unit,
     fixShizuku: () -> Unit
 ) {
-    val material = LocalDesign.current.system == DesignSystem.Material
-    val scrollState = rememberScrollState()
     // so that turning it off and on again keeps the gesture
     var lastAction by rememberSaveable { mutableStateOf(StemPressType.SINGLE_PRESS) }
 
-    StyledScaffold(
+    SettingsPage(
         title = stringResource(R.string.camera_remote),
         navigateBack = navigateBack
-    ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(topPadding))
+    ) {
+        StyledToggle(
+            label = stringResource(R.string.camera_remote_toggle),
+            description = stringResource(R.string.camera_remote_toggle_description),
+            checked = cameraAction != null,
+            onCheckedChange = { isEnabled ->
+                if (cameraAction != null) lastAction = cameraAction
+                onCameraActionChanged(if (isEnabled) lastAction else null)
+            },
+            header = true
+        )
 
-            StyledToggle(
-                label = stringResource(R.string.camera_remote_toggle),
-                description = stringResource(R.string.camera_remote_toggle_description),
-                checked = cameraAction != null,
-                onCheckedChange = { isEnabled ->
-                    if (cameraAction != null) lastAction = cameraAction
-                    onCameraActionChanged(if (isEnabled) lastAction else null)
-                },
-                header = true
-            )
-
-            if (cameraAction != null) {
-                if (shizukuStatus != ShizukuStatus.READY) {
-                    SetupNotice(
-                        title = stringResource(R.string.camera_control_shizuku_needed),
-                        text = stringResource(
-                            if (shizukuStatus == ShizukuStatus.PERMISSION_NEEDED) R.string.shizuku_permission_needed else R.string.shizuku_not_running
-                        ),
-                        important = true,
-                        actionLabel = stringResource(
-                            if (shizukuStatus == ShizukuStatus.PERMISSION_NEEDED) R.string.allow else R.string.open_shizuku
-                        ),
-                        onAction = fixShizuku
-                    )
-                }
-
-                StyledList(title = stringResource(R.string.camera_remote_how)) {
-                    listOf(
-                        R.string.camera_remote_step_open,
-                        pressInstruction(cameraAction),
-                        R.string.camera_remote_step_done
-                    ).forEachIndexed { index, step ->
-                        styledListItem(
-                            contentText = stringResource(step),
-                            leadingContent = { StepNumber(index + 1) }
-                        )
-                    }
-                }
-
-                if (material) {
-                    Button(
-                        onClick = openCamera,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    ) {
-                        Icon(
-                            imageVector = ExpressiveIcons.PhotoCamera,
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 8.dp).size(20.dp)
-                        )
-                        Text(text = stringResource(R.string.camera_remote_open), style = MaterialTheme.typography.titleMedium)
-                    }
-                } else {
-                    StyledButton(onClick = openCamera, modifier = Modifier.fillMaxWidth()) {
-                        Text(text = stringResource(R.string.camera_remote_open), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-
-                StyledChoiceGroup(
-                    title = stringResource(R.string.camera_remote_gesture),
-                    description = stringResource(R.string.camera_remote_gesture_description),
-                    choices = listOf(
-                        StyledChoice(StemPressType.SINGLE_PRESS, stringResource(R.string.one_press)),
-                        StyledChoice(StemPressType.LONG_PRESS, stringResource(R.string.long_press))
+        if (cameraAction != null) {
+            if (shizukuStatus != ShizukuStatus.READY) {
+                NoticeCard(
+                    title = stringResource(R.string.camera_control_shizuku_needed),
+                    text = stringResource(
+                        if (shizukuStatus == ShizukuStatus.PERMISSION_NEEDED) R.string.shizuku_permission_needed else R.string.shizuku_not_running
                     ),
-                    selected = cameraAction,
-                    onSelected = { onCameraActionChanged(it) }
+                    important = true,
+                    actionLabel = stringResource(
+                        if (shizukuStatus == ShizukuStatus.PERMISSION_NEEDED) R.string.allow else R.string.open_shizuku
+                    ),
+                    onAction = fixShizuku
                 )
+            }
 
-                if (!accessibilityServiceEnabled) {
-                    SetupNotice(
-                        title = stringResource(R.string.accessibility_service),
-                        text = stringResource(R.string.camera_control_accessibility_service_needed),
-                        important = false,
-                        actionLabel = stringResource(R.string.open_settings),
-                        onAction = openAccessibilitySettings
+            StyledList(title = stringResource(R.string.camera_remote_how)) {
+                listOf(
+                    R.string.camera_remote_step_open,
+                    pressInstruction(cameraAction),
+                    R.string.camera_remote_step_done
+                ).forEachIndexed { index, step ->
+                    styledListItem(
+                        contentText = stringResource(step),
+                        leadingContent = { StepNumber(index + 1) }
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(bottomPadding))
+            Button(
+                onClick = openCamera,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            ) {
+                Icon(
+                    imageVector = ExpressiveIcons.PhotoCamera,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp).size(20.dp)
+                )
+                Text(text = stringResource(R.string.camera_remote_open), style = MaterialTheme.typography.titleMedium)
+            }
+
+            StyledChoiceGroup(
+                title = stringResource(R.string.camera_remote_gesture),
+                description = stringResource(R.string.camera_remote_gesture_description),
+                choices = listOf(
+                    StyledChoice(StemPressType.SINGLE_PRESS, stringResource(R.string.one_press)),
+                    StyledChoice(StemPressType.LONG_PRESS, stringResource(R.string.long_press))
+                ),
+                selected = cameraAction,
+                onSelected = { onCameraActionChanged(it) }
+            )
+
+            if (!accessibilityServiceEnabled) {
+                NoticeCard(
+                    title = stringResource(R.string.accessibility_service),
+                    text = stringResource(R.string.camera_control_accessibility_service_needed),
+                    important = false,
+                    actionLabel = stringResource(R.string.open_settings),
+                    onAction = openAccessibilitySettings
+                )
+            }
         }
     }
 }

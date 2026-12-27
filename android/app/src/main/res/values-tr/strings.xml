@@ -1,13 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_description">AirPods\'unuzu Apple\'ın ekosisteminden kurtarın</string>
     <string name="app_widget_description">Ana ekranınızdan doğrudan AirPods pil durumunuzu görün!</string>
-    <string name="accessibility">Erişilebilirlik</string>
     <string name="tone_volume">Ton Seviyesi</string>
     <string name="tone_volume_description">AirPods tarafından çalınan ses efektlerinin ton seviyesini ayarlayın.</string>
     <string name="adaptive_audio">Uyarlanabilir Ses</string>
-    <string name="customize_adaptive_audio">Uyarlanabilir Sesi Özelleştir</string>
     <string name="adaptive_audio_description">Uyarlanabilir ses, ortamınıza dinamik olarak tepki verir ve dış gürültüyü engeller veya geçirir. Uyarlanabilir Sesi daha fazla veya daha az gürültü geçirecek şekilde özelleştirebilirsiniz.</string>
-    <string name="buds">Kulaklıklar</string>
     <string name="case_alt">Kılıf</string>
     <string name="name">İsim</string>
     <string name="listening_mode">Dinleme Modu</string>

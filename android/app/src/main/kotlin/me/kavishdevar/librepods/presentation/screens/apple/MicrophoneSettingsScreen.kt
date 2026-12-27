@@ -1,28 +1,17 @@
 package me.kavishdevar.librepods.presentation.screens.apple
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.ShizukuToggle
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.PageHero
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 
 @Composable
@@ -56,55 +45,37 @@ fun MicrophoneSettingsScreen(
     virtualMicrophoneEnabled: Boolean,
     onVirtualMicrophoneEnabledChanged: (Boolean) -> Unit
 ) {
-    val scrollState = rememberScrollState()
-
-    StyledScaffold(
+    SettingsPage(
         title = stringResource(R.string.microphone),
         navigateBack = navigateBack
-    ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(top = 8.dp)
-                .padding(horizontal = 16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(topPadding))
+    ) {
+        PageHero(icon = ExpressiveIcons.Mic)
 
-            if (LocalDesign.current.system == DesignSystem.Material) {
-                PageHero(icon = ExpressiveIcons.Mic)
-            }
-
-            StyledList(title = stringResource(R.string.microphone_mode)) {
-                styledListItem(
-                    contentText = stringResource(R.string.microphone_automatic),
-                    selected = selectedMode == 0,
-                    onClick = { onMicrophoneSettingsChanged(0) }
-                )
-
-                styledListItem(
-                    contentText = stringResource(R.string.microphone_always_right),
-                    selected = selectedMode == 1,
-                    onClick = { onMicrophoneSettingsChanged(1) }
-                )
-
-                styledListItem(
-                    contentText = stringResource(R.string.microphone_always_left),
-                    selected = selectedMode == 2,
-                    onClick = { onMicrophoneSettingsChanged(2) }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            ShizukuToggle(
-                label = stringResource(R.string.virtual_microphone),
-                description = stringResource(R.string.virtual_microphone_description),
-                checked = virtualMicrophoneEnabled,
-                onCheckedChange = onVirtualMicrophoneEnabledChanged
+        StyledList(title = stringResource(R.string.microphone_mode)) {
+            styledListItem(
+                contentText = stringResource(R.string.microphone_automatic),
+                selected = selectedMode == 0,
+                onClick = { onMicrophoneSettingsChanged(0) }
             )
 
-            Spacer(modifier = Modifier.height(bottomPadding))
+            styledListItem(
+                contentText = stringResource(R.string.microphone_always_right),
+                selected = selectedMode == 1,
+                onClick = { onMicrophoneSettingsChanged(1) }
+            )
+
+            styledListItem(
+                contentText = stringResource(R.string.microphone_always_left),
+                selected = selectedMode == 2,
+                onClick = { onMicrophoneSettingsChanged(2) }
+            )
         }
+
+        ShizukuToggle(
+            label = stringResource(R.string.virtual_microphone),
+            description = stringResource(R.string.virtual_microphone_description),
+            checked = virtualMicrophoneEnabled,
+            onCheckedChange = onVirtualMicrophoneEnabledChanged
+        )
     }
 }

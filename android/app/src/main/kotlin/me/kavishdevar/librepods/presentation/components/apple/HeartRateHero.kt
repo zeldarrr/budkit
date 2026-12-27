@@ -53,7 +53,9 @@ import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.data.heartrate.HeartRateSample
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.design.rememberReducedMotion
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.navigation.LocalIsCurrentEntry
 import java.time.Instant
 import java.time.ZoneId
@@ -73,6 +75,9 @@ internal fun HeartRateHero(
     onStop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val compact = isCompact()
+    val blobSize = if (compact) 168.dp else 280.dp
+
     val active = hrmState == BuddyState.ACTIVE
     val beat = rememberHeartbeat(active = active, bpm = { heartRate()?.bpm })
 
@@ -85,7 +90,7 @@ internal fun HeartRateHero(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(328.dp),
+                .height(if (compact) 200.dp else 328.dp),
             contentAlignment = Alignment.Center
         ) {
             val shapes = when (hrmState) {
@@ -101,7 +106,7 @@ internal fun HeartRateHero(
                     color = colors.primary,
                     animated = false,
                     modifier = Modifier
-                        .size(280.dp)
+                        .size(blobSize)
                         .graphicsLayer {
                             val scale = 1f + 0.16f * beat.value
                             scaleX = scale
@@ -118,7 +123,7 @@ internal fun HeartRateHero(
                 interval = Duration.ZERO,
                 rotationStep = 90f,
                 modifier = Modifier
-                    .size(280.dp)
+                    .size(blobSize)
                     .graphicsLayer {
                         val scale = 1f + 0.07f * beat.value
                         scaleX = scale
@@ -135,24 +140,24 @@ internal fun HeartRateHero(
             ) { state ->
                 when (state) {
                     BuddyState.INACTIVE -> Icon(
-                        imageVector = LocalIcons.current.VitalSigns,
+                        imageVector = MaterialIcons.VitalSigns,
                         contentDescription = null,
-                        modifier = Modifier.size(96.dp),
+                        modifier = Modifier.size(if (compact) 60.dp else 96.dp),
                         tint = colors.onSurface
                     )
 
                     BuddyState.WAITING -> Text(
                         text = stringResource(if (worn) R.string.waiting_ellipsis else R.string.heart_rate_not_worn),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        style = if (compact) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleLargeEmphasized,
                         color = colors.onPrimaryContainer,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(max = 200.dp)
+                        modifier = Modifier.widthIn(max = if (compact) 128.dp else 200.dp)
                     )
 
                     BuddyState.ACTIVE -> LiveHeartRate(
                         heartRate = heartRate,
                         // the widest part of the heart is above its center
-                        modifier = Modifier.offset(y = (-16).dp)
+                        modifier = Modifier.offset(y = if (compact) (-10).dp else (-16).dp)
                     )
                 }
             }
@@ -162,7 +167,7 @@ internal fun HeartRateHero(
 
         ExpressiveButton(
             text = stringResource(if (hrmState == BuddyState.INACTIVE) R.string.heart_rate_start else R.string.heart_rate_stop),
-            icon = if (hrmState == BuddyState.INACTIVE) LocalIcons.current.Play else ExpressiveIcons.Stop,
+            icon = if (hrmState == BuddyState.INACTIVE) MaterialIcons.Play else ExpressiveIcons.Stop,
             onClick = if (hrmState == BuddyState.INACTIVE) onStart else onStop,
             colors = if (hrmState == BuddyState.INACTIVE) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()
         )
@@ -173,9 +178,10 @@ internal fun HeartRateHero(
 private fun LiveHeartRate(heartRate: () -> HeartRateSample?, modifier: Modifier = Modifier) {
     val sample = heartRate()
     val color = MaterialTheme.colorScheme.onPrimaryContainer
+    val compact = isCompact()
 
     // it's already huge, so it doesn't follow the font size: it wouldn't fit in the heart anymore
-    val numberSize = with(LocalDensity.current) { 104.dp.toSp() }
+    val numberSize = with(LocalDensity.current) { (if (compact) 60.dp else 104.dp).toSp() }
 
     val locale = LocalLocale.current.platformLocale
     val timeFormatter = remember(locale) {
@@ -191,7 +197,7 @@ private fun LiveHeartRate(heartRate: () -> HeartRateSample?, modifier: Modifier 
             )
             Text(
                 text = "bpm",
-                style = MaterialTheme.typography.titleLargeEmphasized,
+                style = if (compact) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.titleLargeEmphasized,
                 modifier = Modifier.clearAndSetSemantics {}
             )
             if (sample != null) {
@@ -242,7 +248,7 @@ internal fun RollingNumber(
 private fun rememberHeartbeat(active: Boolean, bpm: () -> Int?): Animatable<Float, *> {
     val beat = remember { Animatable(0f) }
     val currentBpm by rememberUpdatedState(bpm)
-    val beating = active && LocalIsCurrentEntry.current
+    val beating = active && LocalIsCurrentEntry.current && !rememberReducedMotion()
 
     LaunchedEffect(beating) {
         while (beating && !animationsRemoved()) {

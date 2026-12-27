@@ -1,13 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_description">Libere seus AirPods do ecossistema da Apple.</string>
     <string name="app_widget_description">Veja o status da bateria dos seus AirPods diretamente na tela inicial!</string>
-    <string name="accessibility">Acessibilidade</string>
     <string name="tone_volume">Volume do Tom</string>
     <string name="tone_volume_description">Ajuste o volume do tom dos efeitos sonoros reproduzidos pelos AirPods.</string>
     <string name="adaptive_audio">Áudio Adaptativo</string>
-    <string name="customize_adaptive_audio">Personalizar Áudio Adaptativo</string>
     <string name="adaptive_audio_description">O áudio adaptativo responde dinamicamente ao seu ambiente e cancela ou permite ruídos externos. Você pode personalizar o Áudio Adaptativo para permitir mais ou menos ruído.</string>
-    <string name="buds">Fones</string>
     <string name="case_alt">Estojo</string>
     <string name="name">Nome</string>
     <string name="listening_mode">Modo de Escuta</string>

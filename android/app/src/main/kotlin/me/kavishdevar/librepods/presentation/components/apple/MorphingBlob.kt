@@ -26,6 +26,8 @@ import androidx.graphics.shapes.RoundedPolygon
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import me.kavishdevar.librepods.presentation.design.LocalLook
+import me.kavishdevar.librepods.presentation.design.rememberReducedMotion
 import me.kavishdevar.librepods.presentation.navigation.LocalIsCurrentEntry
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -66,7 +68,8 @@ internal suspend fun animationsRemoved(): Boolean =
 
 /**
  * A shape that goes to the next one of [shapes] every [interval] while [animated], and springs to the first one
- * when they change. It rests in between, so that a screen that stays open doesn't draw every frame.
+ * when they change. It rests in between, so that a screen that stays open doesn't draw every frame. The user can turn
+ * this off, except for a short [interval], which tells that something is going on.
  *
  * The morph and the color are only read while drawing and the rotation only by the layer: nothing recomposes.
  */
@@ -81,15 +84,16 @@ internal fun MorphingBlob(
     animationSpec: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
 ) {
     val state = remember { BlobState(shapes.first()) }
+    val cycles = animated && !rememberReducedMotion() && (LocalLook.current.animatedShapes || interval < 1.seconds)
     val animatedColor = animateColorAsState(color, MaterialTheme.motionScheme.slowEffectsSpec(), label = "blobColor")
 
-    LaunchedEffect(shapes, animated, interval) {
+    LaunchedEffect(shapes, cycles, interval) {
         var index = 0
         // a shape that stays has to be upright
         if (shapes.size == 1) launch { state.rotation.animateTo((state.rotation.value / 360f).roundToInt() * 360f, animationSpec) }
         state.morphTo(shapes[index], animationSpec)
 
-        while (animated && shapes.size > 1 && !animationsRemoved()) {
+        while (cycles && shapes.size > 1 && !animationsRemoved()) {
             delay(interval)
             index = (index + 1) % shapes.size
             launch { state.rotation.animateTo(state.rotation.targetValue + rotationStep, animationSpec) }

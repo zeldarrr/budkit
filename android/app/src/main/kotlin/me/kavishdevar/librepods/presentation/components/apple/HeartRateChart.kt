@@ -56,10 +56,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.database.heartrate.HeartRateBucket
-import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.design.sectionHeader
+import me.kavishdevar.librepods.presentation.components.primitives.StyledSectionTitle
+import me.kavishdevar.librepods.presentation.design.corner
+import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.design.roundedShape
 import me.kavishdevar.librepods.presentation.viewmodel.HeartRateHistory
 import me.kavishdevar.librepods.presentation.viewmodel.HeartRateRange
 import java.time.ZoneId
@@ -78,18 +79,10 @@ fun HeartRateHistorySection(
     onRangeChange: (HeartRateRange) -> Unit,
     history: HeartRateHistory?
 ) {
-    val design = LocalDesign.current
-    val m3eEnabled = design.system == DesignSystem.Material
+    val compact = isCompact()
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.heart_rate_history),
-            color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-            style = MaterialTheme.typography.labelMediumEmphasized,
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = if (m3eEnabled) 12.dp else 4.dp)
-        )
+        StyledSectionTitle(text = stringResource(R.string.heart_rate_history))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -133,12 +126,12 @@ fun HeartRateHistorySection(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ),
-            shape = RoundedCornerShape(28.dp)
+            shape = roundedShape(28.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 320.dp)
+                    .heightIn(min = if (compact) 240.dp else 320.dp)
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -194,13 +187,11 @@ private fun HeartRateChart(history: HeartRateHistory) {
         maxBpm
     )
 
-    val material = LocalDesign.current.system == DesignSystem.Material
-
     Column(modifier = Modifier.fillMaxWidth()) {
         // of the bucket under the finger, or of everything
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(if (material) 4.dp else 0.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             HeartRateStat(
                 label = stringResource(R.string.minimum),
@@ -226,7 +217,7 @@ private fun HeartRateChart(history: HeartRateHistory) {
             text = periodText,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = if (material) 12.dp else 4.dp, bottom = 12.dp)
+            modifier = Modifier.padding(vertical = 12.dp)
         )
 
         HeartRatePlot(
@@ -239,7 +230,7 @@ private fun HeartRateChart(history: HeartRateHistory) {
             locale = locale,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(216.dp)
+                .height(if (isCompact()) 144.dp else 216.dp)
                 .semantics { contentDescription = chartDescription }
         )
 
@@ -261,33 +252,20 @@ private fun HeartRateStat(
     position: StatPosition,
     modifier: Modifier = Modifier
 ) {
-    if (LocalDesign.current.system != DesignSystem.Material) {
-        Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = stringResource(R.string.heart_rate_bpm, bpm),
-                style = MaterialTheme.typography.titleMediumEmphasized
-            )
-        }
-        return
-    }
-
     val average = position == StatPosition.MIDDLE
     val contentColor = if (average) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
     val description = stringResource(R.string.heart_rate_bpm, bpm)
+    val outerCorner = corner(20.dp)
+    val innerCorner = corner(6.dp)
 
     Column(
         modifier = modifier
             .background(
                 color = if (average) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
                 shape = when (position) {
-                    StatPosition.START -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-                    StatPosition.MIDDLE -> RoundedCornerShape(6.dp)
-                    StatPosition.END -> RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
+                    StatPosition.START -> RoundedCornerShape(topStart = outerCorner, bottomStart = outerCorner, topEnd = innerCorner, bottomEnd = innerCorner)
+                    StatPosition.MIDDLE -> RoundedCornerShape(innerCorner)
+                    StatPosition.END -> RoundedCornerShape(topStart = innerCorner, bottomStart = innerCorner, topEnd = outerCorner, bottomEnd = outerCorner)
                 }
             )
             .padding(horizontal = 12.dp, vertical = 12.dp)

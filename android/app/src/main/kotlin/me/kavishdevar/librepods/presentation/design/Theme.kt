@@ -19,11 +19,11 @@
 package me.kavishdevar.librepods.presentation.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Typography
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -35,72 +35,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.materialkolor.material3.rememberDynamicColorScheme
-import dev.chrisbanes.haze.HazePerformanceMode
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.LocalHazePerformanceMode
-import dev.chrisbanes.haze.blur.HazeBlurDefaults
-import dev.chrisbanes.haze.blur.LocalHazeBlurStyle
-import dev.chrisbanes.haze.blur.materials.HazeMaterials
-import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
-import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
-import me.kavishdevar.librepods.data.app.AccessibilitySettings
 import me.kavishdevar.librepods.data.app.ColorStyle
-import me.kavishdevar.librepods.data.app.Design
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.data.app.FontFamilyOption
-import me.kavishdevar.librepods.data.app.FontSettings
-import me.kavishdevar.librepods.data.app.IconStyle
-import me.kavishdevar.librepods.data.app.LibrePodsHazeBlurStyle
-import me.kavishdevar.librepods.presentation.design.typography.InterTypography
-import me.kavishdevar.librepods.presentation.design.typography.RobotoFlexExpressiveTypography
-import me.kavishdevar.librepods.presentation.design.typography.RobotoFlexTypography
-import me.kavishdevar.librepods.presentation.icons.AppleIcons
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
-import me.kavishdevar.librepods.presentation.icons.MaterialIcons
+import me.kavishdevar.librepods.data.app.Corners
+import me.kavishdevar.librepods.data.app.MotionStyle
+import me.kavishdevar.librepods.database.app.AppSettingsEntity
 
 val ColorScheme.sectionHeader: Color
     get() = onBackground.copy(alpha = 0.6f)
-
-internal val AppleDarkColorScheme = darkColorScheme(
-    background = Color(0xFF000000),
-    onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF000000),
-    surfaceContainer = Color(0xFF000000),
-    onSurface = Color(0xFFFFFFFF),
-    surfaceDim = Color(0x40888888),
-    primary = Color(0xFF0091FF),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF003258),
-    onPrimaryContainer = Color(0xFFB3D9FF),
-    secondaryContainer = Color(0xFF366AA8),
-    onSecondaryContainer = Color(0xFFF2F0E8),
-    tertiary = Color(0xFFEA7B00),
-    scrim = Color(0x8C000000),
-    surfaceContainerLow = Color(0xFF2C2C2E),
-    surfaceContainerHigh = Color(0xFF1C1C1E),
-    surfaceContainerHighest = Color(0xFF545454)
-)
-
-private val AppleLightColorScheme = lightColorScheme(
-    background = Color(0xFFF2F2F7),
-    onBackground = Color(0xFF000000),
-    surface = Color(0xFFF2F2F7),
-    surfaceContainer = Color(0xFFF2F2F7),
-    onSurface = Color(0xFF000000),
-    surfaceDim = Color(0x40D9D9D9),
-    primary = Color(0xFF0088FF),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFB3D9FF),
-    onPrimaryContainer = Color(0xFF003258),
-    secondaryContainer = Color(0xFF6BC0FF),
-    onSecondaryContainer = Color(0xFF183B56),
-    tertiary = Color(0xFFEA7B00),
-    scrim = Color(0xD9F2F2F7),
-    surfaceContainerLow = Color(0xFFE7E7E7),
-    surfaceContainerHigh = Color(0xFFFFFFFF),
-    surfaceContainerHighest = Color(0xFF8D8D8D)
-)
 
 // Tonal palettes generated from the brand blue (0xFF007AFF) with the "vibrant" Material variant
 private val DefaultDarkColorScheme = darkColorScheme(
@@ -217,24 +161,17 @@ private fun ColorScheme.withBlackBackground(): ColorScheme = copy(
     surfaceContainerHighest = lerp(surfaceContainerHighest, Color.Black, 0.3f),
 )
 
-private val SystemTypography = Typography()
-
 @Composable
-private fun rememberColorScheme(design: Design, darkTheme: Boolean): ColorScheme {
-    val colorScheme = when (design.colorStyle) {
+private fun rememberColorScheme(settings: AppSettingsEntity, darkTheme: Boolean): ColorScheme {
+    val colorScheme = when (settings.colorStyle) {
         ColorStyle.Custom -> rememberDynamicColorScheme(
-            seedColor = design.overrideMaterialColor,
+            seedColor = settings.overrideMaterialColor,
             isDark = darkTheme,
-            contrastLevel = design.contrastLevel,
+            contrastLevel = settings.contrastLevel,
             isAmoled = false,
-            style = design.paletteStyle,
+            style = settings.paletteStyle,
         )
-
-        ColorStyle.Default -> when (design.system) {
-            DesignSystem.Apple -> if (darkTheme) AppleDarkColorScheme else AppleLightColorScheme
-            DesignSystem.Material -> if (darkTheme) DefaultDarkColorScheme else DefaultLightColorScheme
-        }
-
+        ColorStyle.Default -> if (darkTheme) DefaultDarkColorScheme else DefaultLightColorScheme
         ColorStyle.Wallpaper -> {
             val context = LocalContext.current
             // the system colors are resources, so they are read again when the configuration changes
@@ -244,71 +181,53 @@ private fun rememberColorScheme(design: Design, darkTheme: Boolean): ColorScheme
             }
         }
     }
+    val blackBackground = darkTheme && settings.amoledMode
 
-    val blackBackground = darkTheme && design.amoledMode
     return remember(colorScheme, blackBackground) {
         if (blackBackground) colorScheme.withBlackBackground() else colorScheme
     }
 }
 
+private fun shapes(corners: Corners): Shapes {
+    fun shape(size: Dp) = RoundedCornerShape(size * corners.scale)
+    return Shapes(
+        extraSmall = shape(4.dp),
+        small = shape(8.dp),
+        medium = shape(12.dp),
+        large = shape(16.dp),
+        largeIncreased = shape(20.dp),
+        extraLarge = shape(28.dp),
+        extraLargeIncreased = shape(32.dp),
+        extraExtraLarge = shape(48.dp)
+    )
+}
+
 @Composable
 fun LibrePodsTheme(
+    settings: AppSettingsEntity = AppSettingsEntity(),
     darkTheme: Boolean = isSystemInDarkTheme(),
-    design: Design = Design(),
-    accessibilitySettings: AccessibilitySettings = AccessibilitySettings(),
-    fontSettings: FontSettings = FontSettings(),
     content: @Composable () -> Unit
 ) {
-    val typography = when(fontSettings.fontFamilyOption) {
-        FontFamilyOption.SystemDefault -> SystemTypography
-        FontFamilyOption.RobotoFlex -> RobotoFlexTypography
-        FontFamilyOption.RobotoFlexExpressive -> RobotoFlexExpressiveTypography
-        FontFamilyOption.Inter -> InterTypography
-    }
+    val look = settings.look
+    val isMotionReduced = rememberReducedMotion(look)
 
     CompositionLocalProvider(
-        LocalDesign provides design,
-        LocalAccessibilitySettings provides accessibilitySettings,
-        LocalIcons provides when (design.iconStyle) {
-            IconStyle.Material -> MaterialIcons
-            IconStyle.Apple -> AppleIcons
-        },
-        LocalGlassAccessibilitySettings provides GlassAccessibilitySettings(
-            reduceTransparency = accessibilitySettings.reduceTransparency,
-            increaseContrast = accessibilitySettings.increaseContrast,
-            showBorders = accessibilitySettings.showBorders,
-        ),
-        LocalHazePerformanceMode provides HazePerformanceMode.Fixed(design.hazePerformanceMode),
+        LocalLook provides look,
+        LocalAccessibilitySettings provides settings.accessibilitySettings
     ) {
         MaterialExpressiveTheme(
-            colorScheme = rememberColorScheme(design, darkTheme),
-            motionScheme = MotionScheme.expressive(),
-            typography = typography
-        ) {
-            val containerColor = MaterialTheme.colorScheme.surface.copy(0.3f)
-
-            val baseBlurStyle = when(design.hazeBlurStyle) {
-                LibrePodsHazeBlurStyle.UltraThin -> HazeMaterials.ultraThin(containerColor)
-                LibrePodsHazeBlurStyle.Thin -> HazeMaterials.thin(containerColor)
-                LibrePodsHazeBlurStyle.Regular -> HazeMaterials.regular(containerColor)
-                LibrePodsHazeBlurStyle.Thick -> HazeMaterials.thick(containerColor)
-                LibrePodsHazeBlurStyle.UltraThick -> HazeMaterials.ultraThick(containerColor)
-                LibrePodsHazeBlurStyle.Custom -> HazeBlurDefaults.style.then {
-                    backgroundColor(containerColor)
-                    blurRadius(design.hazeBlurRadius)
-                    noiseFactor(design.hazeNoiseFactor)
-                    alpha(design.alpha)
-                }
-            }
-            val hazeBlurStyle = baseBlurStyle.then {
-                progressive(if (design.progressiveBlurEnabled) HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0f) else null)
-            }
-
-            CompositionLocalProvider(
-                LocalHazeBlurStyle provides hazeBlurStyle,
-            ) {
-                content()
-            }
-        }
+            colorScheme = rememberColorScheme(settings, darkTheme),
+            motionScheme = when {
+                isMotionReduced -> ReducedMotionScheme
+                look.motion == MotionStyle.Expressive -> MotionScheme.expressive()
+                else -> MotionScheme.standard()
+            },
+            shapes = remember(look.corners) { shapes(look.corners) },
+            // only what changes the text matters
+            typography = remember(look.font, look.fontRoundness, look.fontWidth, look.titleWeight, look.textScale) {
+                typography(look)
+            },
+            content = content
+        )
     }
 }

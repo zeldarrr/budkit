@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -41,13 +42,33 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.design.corner
+import me.kavishdevar.librepods.presentation.design.isCompact
 
 private const val DISABLED_ALPHA = 0.38f
 
-/** Rounded corners that spring to [radius]. Only the layer reads them, so that nothing is composed or laid out again. */
+private val tileHeight: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = if (isCompact()) 104.dp else 128.dp
+
+private val tilePadding: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = if (isCompact()) 12.dp else 16.dp
+
+private val tileSpacing: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = if (isCompact()) 8.dp else 12.dp
+
+/**
+ * Rounded corners that spring to [radius], as round as the user wants them. Only the layer reads them, so that nothing is
+ * composed or laid out again.
+ */
 @Composable
 internal fun Modifier.springyCorners(radius: Dp): Modifier {
-    val animated = animateDpAsState(radius, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corners")
+    val animated = animateDpAsState(corner(radius), MaterialTheme.motionScheme.fastSpatialSpec(), label = "corners")
     return graphicsLayer {
         clip = true
         shape = RoundedCornerShape(animated.value.coerceAtLeast(0.dp))
@@ -69,7 +90,7 @@ internal fun ActionTile(
 
     Box(
         modifier = modifier
-            .heightIn(min = 128.dp)
+            .heightIn(min = tileHeight)
             .springyCorners(if (pressed) 16.dp else 28.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
@@ -78,7 +99,7 @@ internal fun ActionTile(
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(16.dp)
+            .padding(tilePadding)
     ) {
         Column {
             ShapedIcon(
@@ -89,7 +110,7 @@ internal fun ActionTile(
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(tileSpacing))
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmallEmphasized,
@@ -126,7 +147,7 @@ internal fun ToggleTile(
 
     Box(
         modifier = modifier
-            .heightIn(min = 128.dp)
+            .heightIn(min = tileHeight)
             .springyCorners(
                 when {
                     pressed -> 16.dp
@@ -146,7 +167,7 @@ internal fun ToggleTile(
                     onCheckedChange(it)
                 }
             )
-            .padding(16.dp)
+            .padding(tilePadding)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
     ) {
         Column {
@@ -158,7 +179,7 @@ internal fun ToggleTile(
                 containerColor = if (checked) colors.primary else colors.secondaryContainer,
                 contentColor = if (checked) colors.onPrimary else colors.onSecondaryContainer
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(tileSpacing))
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmallEmphasized,

@@ -49,14 +49,13 @@ import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.findmy.LastPlace
 import me.kavishdevar.librepods.findmy.LocationAccess
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
-import me.kavishdevar.librepods.presentation.components.apple.SetupNotice
+import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.SignalRadar
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
@@ -227,7 +226,6 @@ fun FindScreen(
             styledListItem(
                 contentText = stringResource(if (isPlaying) R.string.stop_sound else R.string.play_sound),
                 supportingText = if (isAvailable) stringResource(R.string.play_sound_description) else null,
-                orientation = StyledListItemOrientation.Vertical,
                 enabled = isAvailable,
                 onClick = toggleSound,
                 leadingContent = shapedLeadingIcon(
@@ -246,22 +244,29 @@ fun FindScreen(
                         DateUtils.getRelativeTimeSpanString(lastPlace.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
                         lastPlace.accuracy.roundToInt()
                     ),
-                    orientation = StyledListItemOrientation.Vertical,
                     onClick = { openMap(lastPlace) },
                     leadingContent = shapedLeadingIcon(icon = ExpressiveIcons.MyLocation, shape = MaterialShapes.Cookie6Sided)
                 )
             }
         }
 
-        StyledToggle(
-            label = stringResource(R.string.lost_bud_alert),
-            description = stringResource(R.string.lost_bud_alert_description),
-            checked = lostBudAlertEnabled,
-            onCheckedChange = onLostBudAlertChanged
-        )
+        StyledList {
+            styledToggle(
+                label = stringResource(R.string.lost_bud_alert),
+                description = stringResource(R.string.lost_bud_alert_description),
+                checked = lostBudAlertEnabled,
+                onCheckedChange = onLostBudAlertChanged
+            )
+            styledToggle(
+                label = stringResource(R.string.left_behind_alert),
+                description = stringResource(R.string.left_behind_alert_description),
+                checked = leftBehindAlertEnabled,
+                onCheckedChange = onLeftBehindAlertChanged
+            )
+        }
 
         if (lostBudAlertEnabled && locationAccess != LocationAccess.GRANTED && locationAccess != LocationAccess.UNSUPPORTED) {
-            SetupNotice(
+            NoticeCard(
                 title = stringResource(R.string.lost_bud_location),
                 text = stringResource(
                     when (locationAccess) {
@@ -277,12 +282,5 @@ fun FindScreen(
                 onAction = onGiveLocation
             )
         }
-
-        StyledToggle(
-            label = stringResource(R.string.left_behind_alert),
-            description = stringResource(R.string.left_behind_alert_description),
-            checked = leftBehindAlertEnabled,
-            onCheckedChange = onLeftBehindAlertChanged
-        )
     }
 }

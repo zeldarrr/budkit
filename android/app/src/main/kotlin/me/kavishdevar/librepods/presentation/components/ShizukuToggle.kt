@@ -28,10 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 
@@ -45,7 +43,6 @@ fun ShizukuToggle(
     enabled: Boolean = true
 ) {
     val status by ShizukuManager.status.collectAsState()
-    val material = LocalDesign.current.system == DesignSystem.Material
 
     val problem = when (status) {
         ShizukuStatus.NOT_RUNNING -> stringResource(R.string.shizuku_not_running)
@@ -56,7 +53,7 @@ fun ShizukuToggle(
     Column {
         StyledToggle(
             label = label,
-            description = if (problem != null && !material) "$description\n\n$problem" else description,
+            description = description,
             checked = checked,
             onCheckedChange = {
                 if (it) ShizukuManager.requestPermission()
@@ -65,17 +62,15 @@ fun ShizukuToggle(
             enabled = enabled || checked
         )
 
-        if (material) {
-            AnimatedVisibility(visible = problem != null && (enabled || checked)) {
-                NoticeCard(
-                    text = problem.orEmpty(),
-                    // it only matters once the feature is on
-                    important = checked,
-                    actionLabel = if (status == ShizukuStatus.PERMISSION_NEEDED) stringResource(R.string.allow) else null,
-                    onAction = ShizukuManager::requestPermission,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-                )
-            }
+        AnimatedVisibility(visible = problem != null && (enabled || checked)) {
+            NoticeCard(
+                text = problem.orEmpty(),
+                // it only matters once the feature is on
+                important = checked,
+                actionLabel = if (status == ShizukuStatus.PERMISSION_NEEDED) stringResource(R.string.allow) else null,
+                onAction = ShizukuManager::requestPermission,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
     }
 }

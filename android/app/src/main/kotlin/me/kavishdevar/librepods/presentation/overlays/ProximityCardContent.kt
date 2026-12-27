@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -56,7 +55,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -86,14 +84,13 @@ import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
 import me.kavishdevar.librepods.core.devices.ConnectionState
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.ConnectionChip
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveButton
 import me.kavishdevar.librepods.presentation.components.apple.LOW_BATTERY
 import me.kavishdevar.librepods.presentation.components.apple.ShapedIcon
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
-import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.design.roundedShape
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
 /** What the card shows. */
 @Immutable
@@ -160,7 +157,7 @@ fun ProximityCardContent(
                     scope.launch { drag.snapTo(next) }
                 }
             },
-        shape = RoundedCornerShape(40.dp),
+        shape = roundedShape(40.dp),
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
         shadowElevation = 6.dp
@@ -175,7 +172,7 @@ fun ProximityCardContent(
                     .size(36.dp)
             ) {
                 Icon(
-                    imageVector = LocalIcons.current.Close,
+                    imageVector = MaterialIcons.Close,
                     contentDescription = stringResource(R.string.close),
                     modifier = Modifier.size(16.dp)
                 )
@@ -236,7 +233,7 @@ private fun ConnectButton(connectionState: ConnectionState, onConnect: () -> Uni
                     else -> R.string.connect
                 }
             ),
-            icon = LocalIcons.current.Check.takeIf { isConnected },
+            icon = MaterialIcons.Check.takeIf { isConnected },
             onClick = onConnect,
             enabled = state == ConnectionState.AVAILABLE || state == ConnectionState.DISCONNECTED,
             colors = if (isConnected) {
@@ -318,7 +315,6 @@ private fun Component(
     isShown: Boolean
 ) {
     val colors = MaterialTheme.colorScheme
-    val isApple = LocalDesign.current.system == DesignSystem.Apple
     val level = stringResource(R.string.battery_percentage, battery.level)
     val charging = stringResource(R.string.battery_charging).takeIf { battery.isCharging }
 
@@ -345,12 +341,11 @@ private fun Component(
         OverlayBatteryRing(
             battery = battery,
             color = when {
-                isApple -> appleBatteryColor(battery)
                 battery.isCharging -> colors.tertiary
                 battery.level <= LOW_BATTERY -> colors.error
                 else -> colors.primary
             },
-            trackColor = if (isApple) colors.onSurface.copy(alpha = 0.1f) else colors.secondaryContainer,
+            trackColor = colors.secondaryContainer,
             strokeWidth = 7.dp,
             modifier = Modifier.size(size)
         ) {
@@ -362,9 +357,9 @@ private fun Component(
             )
             if (battery.isCharging) {
                 ShapedIcon(
-                    icon = LocalIcons.current.Bolt,
-                    containerColor = if (isApple) appleBatteryColor(battery) else colors.tertiary,
-                    contentColor = if (isApple) Color.White else colors.onTertiary,
+                    icon = MaterialIcons.Bolt,
+                    containerColor = colors.tertiary,
+                    contentColor = colors.onTertiary,
                     size = 30.dp,
                     iconSize = 18.dp,
                     modifier = Modifier.align(Alignment.BottomEnd)

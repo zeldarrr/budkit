@@ -24,13 +24,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -44,11 +47,11 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -57,25 +60,57 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.design.sectionHeader
+import me.kavishdevar.librepods.data.app.ListStyle
+import me.kavishdevar.librepods.presentation.design.LocalLook
+import me.kavishdevar.librepods.presentation.design.corner
+import me.kavishdevar.librepods.presentation.design.iconPolygon
+import me.kavishdevar.librepods.presentation.design.isCompact
 
-/** Shapes, sizes and colors of the grouped lists in the Material rendering. */
+/** Shapes, sizes and colors of the grouped lists. They follow the look that the user chose. */
 internal object GroupedListDefaults {
-    val OuterCorner = 28.dp
-    val InnerCorner = 6.dp
-    val Gap = 2.dp
-    val MinItemHeight = 68.dp
+    val OuterCorner: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = corner(28.dp)
 
-    private val FullShape = RoundedCornerShape(OuterCorner)
+    /** The corners between two items of a group. */
+    val InnerCorner: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = when (LocalLook.current.listStyle) {
+            ListStyle.Segmented -> corner(6.dp)
+            ListStyle.Card -> 0.dp
+            ListStyle.Separate -> OuterCorner
+        }
 
+    val Gap: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = when (LocalLook.current.listStyle) {
+            ListStyle.Segmented -> 2.dp
+            ListStyle.Card -> 0.dp
+            ListStyle.Separate -> 8.dp
+        }
+
+    val MinItemHeight: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = if (isCompact()) 56.dp else 68.dp
+
+    val ContentPadding: PaddingValues
+        @Composable
+        @ReadOnlyComposable
+        get() = if (isCompact()) CompactContentPadding else ListItemDefaults.ContentPadding
+
+    private val CompactContentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+
+    @Composable
+    @ReadOnlyComposable
     fun shape(index: Int, count: Int): RoundedCornerShape {
         val top = if (index == 0) OuterCorner else InnerCorner
         val bottom = if (index == count - 1) OuterCorner else InnerCorner
@@ -84,25 +119,42 @@ internal object GroupedListDefaults {
 
     /**
      * Large corners on the outside of the group, small ones inside. An item morphs to large corners
-     * on every side while it is pressed, and stays that way while it is selected.
+     * on every side while it is pressed, and stays that way while it is selected. In a card, the
+     * items keep their shape.
      */
     @Composable
     fun shapes(index: Int, count: Int, morphWhenSelected: Boolean = true): ListItemShapes {
         val defaults = ListItemDefaults.shapes()
-        return remember(defaults, index, count, morphWhenSelected) {
-            val shape = shape(index, count)
+        val shape = shape(index, count)
+        val activeShape = if (LocalLook.current.listStyle == ListStyle.Card) shape else RoundedCornerShape(OuterCorner)
+        return remember(defaults, shape, activeShape, morphWhenSelected) {
             defaults.copy(
                 shape = shape,
-                selectedShape = if (morphWhenSelected) FullShape else shape,
-                pressedShape = FullShape,
-                focusedShape = FullShape,
-                hoveredShape = FullShape,
+                selectedShape = if (morphWhenSelected) activeShape else shape,
+                pressedShape = activeShape,
+                focusedShape = activeShape,
+                hoveredShape = activeShape,
             )
         }
     }
 }
 
-/** Default colors of a list item. Only the container color is used in the Apple rendering. */
+/** What is between two items of a group: a line if they are in one card, else a gap. */
+@Composable
+internal fun GroupedItemSeparator(containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    if (LocalLook.current.listStyle == ListStyle.Card) {
+        HorizontalDivider(
+            modifier = Modifier
+                .background(containerColor)
+                .padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+    } else {
+        Spacer(modifier = Modifier.height(GroupedListDefaults.Gap))
+    }
+}
+
+/** Default colors of a list item. */
 @Composable
 internal fun styledListItemColors(): ListItemColors {
     val defaults = ListItemDefaults.segmentedColors()
@@ -141,31 +193,23 @@ internal fun styledToggleColors(header: Boolean = false): ListItemColors {
 @Composable
 internal fun StyledSectionTitle(
     text: String,
-    appleStyle: TextStyle,
-    modifier: Modifier = Modifier,
-    appleBackground: Color = MaterialTheme.colorScheme.surface
+    modifier: Modifier = Modifier
 ) {
-    val m3eEnabled = LocalDesign.current.system == DesignSystem.Material
-
-    Box(
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelLargeEmphasized,
         modifier = modifier
-            .then(if (m3eEnabled) Modifier else Modifier.background(appleBackground))
             .padding(horizontal = 16.dp)
-            .padding(top = 4.dp, bottom = if (m3eEnabled) 10.dp else 4.dp)
+            .padding(
+                top = if (isCompact()) 0.dp else 4.dp,
+                bottom = if (isCompact()) 6.dp else 10.dp
+            )
             .semantics { heading() }
-    ) {
-        Text(
-            text = text,
-            color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-            style = if (m3eEnabled) MaterialTheme.typography.labelLargeEmphasized else appleStyle
-        )
-    }
+    )
 }
 
-/**
- * An icon inside a tonal container with one of the Material shapes, to be used as leading content
- * in the Material rendering.
- */
+/** An icon inside a tonal container with one of the Material shapes, to be used as leading content. */
 @Composable
 fun ShapedIcon(
     imageVector: ImageVector,
@@ -173,34 +217,13 @@ fun ShapedIcon(
     polygon: RoundedPolygon = MaterialShapes.Cookie9Sided,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     contentColor: Color = contentColorFor(containerColor),
-    size: Dp = 44.dp,
+    size: Dp = if (isCompact()) 38.dp else 44.dp,
     contentDescription: String? = null
-) {
-    ShapedIcon(
-        imageVector = imageVector,
-        shape = polygon.toShape(),
-        modifier = modifier,
-        containerColor = containerColor,
-        contentColor = contentColor,
-        size = size,
-        contentDescription = contentDescription
-    )
-}
-
-@Composable
-private fun ShapedIcon(
-    imageVector: ImageVector,
-    shape: Shape,
-    modifier: Modifier,
-    containerColor: Color,
-    contentColor: Color,
-    size: Dp,
-    contentDescription: String?
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .background(containerColor, shape),
+            .background(containerColor, iconPolygon(polygon).toShape()),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -212,18 +235,14 @@ private fun ShapedIcon(
     }
 }
 
-/**
- * Leading content for a list item: a [ShapedIcon] in the Material rendering, nothing in the Apple
- * rendering, where items don't have an icon.
- */
+/** A [ShapedIcon] as the leading content of a list item. */
 @Composable
 fun leadingShapedIcon(
     imageVector: ImageVector,
     polygon: RoundedPolygon = MaterialShapes.Cookie9Sided,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer
-): (@Composable () -> Unit)? {
-    if (LocalDesign.current.system != DesignSystem.Material) return null
-    return { ShapedIcon(imageVector = imageVector, polygon = polygon, containerColor = containerColor) }
+): @Composable () -> Unit = {
+    ShapedIcon(imageVector = imageVector, polygon = polygon, containerColor = containerColor)
 }
 
 @Immutable
@@ -236,8 +255,8 @@ data class StyledChoice<T>(
 /**
  * Lets the user pick one of a few short options.
  *
- * This is a connected button group in the Material rendering. It falls back to a list in the Apple
- * rendering, and when the text is too large for the options to fit next to each other.
+ * This is a connected button group. It falls back to a list when the text is too large for the
+ * options to fit next to each other.
  */
 @Composable
 fun <T> StyledChoiceGroup(
@@ -248,9 +267,7 @@ fun <T> StyledChoiceGroup(
     title: String? = null,
     description: String? = null
 ) {
-    val m3eEnabled = LocalDesign.current.system == DesignSystem.Material
-
-    if (!m3eEnabled || LocalDensity.current.fontScale > 1.3f) {
+    if (LocalDensity.current.fontScale * LocalLook.current.textScale > 1.3f) {
         StyledList(modifier = modifier, title = title, description = description) {
             choices.forEach { choice ->
                 styledListItem(
@@ -264,11 +281,10 @@ fun <T> StyledChoiceGroup(
     }
 
     val haptics = LocalHapticFeedback.current
+    val compact = isCompact()
 
     Column(modifier = modifier.fillMaxWidth()) {
-        title?.let {
-            StyledSectionTitle(text = it, appleStyle = MaterialTheme.typography.labelMediumEmphasized)
-        }
+        title?.let { StyledSectionTitle(it) }
         description?.let { StyledListDescription(it) }
         Row(
             modifier = Modifier
@@ -288,7 +304,7 @@ fun <T> StyledChoiceGroup(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 56.dp)
+                        .heightIn(min = if (compact) 48.dp else 56.dp)
                         .semantics { role = Role.RadioButton },
                     shapes = when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -299,7 +315,7 @@ fun <T> StyledChoiceGroup(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
-                    contentPadding = ChoicePadding,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = if (compact) 4.dp else 8.dp),
                     icon = choice.icon?.let { icon ->
                         { Icon(imageVector = icon, contentDescription = null) }
                     }
@@ -317,9 +333,7 @@ fun <T> StyledChoiceGroup(
     }
 }
 
-private val ChoicePadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-
-/** Explanation shown between the title and the items of a group in the Material rendering. */
+/** Explanation shown between the title and the items of a group. */
 @Composable
 internal fun StyledListDescription(text: String) {
     Text(
@@ -328,6 +342,6 @@ internal fun StyledListDescription(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp)
+            .padding(bottom = if (isCompact()) 8.dp else 12.dp)
     )
 }

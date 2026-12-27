@@ -34,9 +34,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 
 /** A centered explanation. It's read aloud when it changes. */
 @Composable
@@ -69,18 +66,11 @@ internal fun PageText(text: String, title: String? = null) {
 /** The buttons that matter the most in a page, as wide as it is. */
 @Composable
 internal fun PageButton(text: String, onClick: () -> Unit, enabled: Boolean = true, isMain: Boolean = true) {
-    if (LocalDesign.current.system == DesignSystem.Material) {
-        ExpressiveButton(
-            text = text,
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            colors = if (isMain) ButtonDefaults.buttonColors()
-            else ButtonDefaults.filledTonalButtonColors()
-        )
-    } else {
-        StyledButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
-            Text(text = text, style = MaterialTheme.typography.labelMedium)
-        }
-    }
+    ExpressiveButton(
+        text = text,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        colors = if (isMain) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()
+    )
 }

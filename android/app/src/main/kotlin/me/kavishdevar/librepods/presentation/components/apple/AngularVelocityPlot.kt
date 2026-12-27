@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -44,9 +44,9 @@ import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.data.apple.AppleMotionReport
 import me.kavishdevar.librepods.core.utils.HeadTracking
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.design.sectionHeader
+import me.kavishdevar.librepods.presentation.components.primitives.StyledSectionTitle
+import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.design.roundedShape
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -124,7 +124,6 @@ internal fun rememberMotionHistory(): MotionHistory {
 /** How fast the head turns, with the speed that a gesture needs. */
 @Composable
 internal fun AngularVelocityPlot(history: MotionHistory, modifier: Modifier = Modifier) {
-    val material = LocalDesign.current.system == DesignSystem.Material
     val colors = MaterialTheme.colorScheme
 
     val pitchColor = colors.primary
@@ -136,18 +135,11 @@ internal fun AngularVelocityPlot(history: MotionHistory, modifier: Modifier = Mo
     val title = stringResource(R.string.angular_velocity)
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            color = if (material) colors.primary else colors.sectionHeader,
-            style = MaterialTheme.typography.labelMediumEmphasized,
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = if (material) 12.dp else 4.dp)
-        )
+        StyledSectionTitle(text = title)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.surfaceContainerHigh, RoundedCornerShape(28.dp))
+                .background(colors.surfaceContainerHigh, roundedShape(28.dp))
                 .padding(16.dp)
         ) {
             Legend(history = history, pitchColor = pitchColor, yawColor = yawColor)
@@ -158,8 +150,10 @@ internal fun AngularVelocityPlot(history: MotionHistory, modifier: Modifier = Mo
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(176.dp)
+                        .height(if (isCompact()) 112.dp else 176.dp)
                         .semantics { contentDescription = title }
+                        // its own layer, so that nothing else is drawn again with each report
+                        .graphicsLayer()
                         .drawWithCache {
                             val zeroY = size.height / 2f
                             val xScale = size.width / (MAX_POINTS - 1)

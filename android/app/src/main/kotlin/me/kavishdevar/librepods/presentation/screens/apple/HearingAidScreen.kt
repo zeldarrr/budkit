@@ -20,29 +20,12 @@ package me.kavishdevar.librepods.presentation.screens.apple
 
 import android.annotation.SuppressLint
 import android.util.Log
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,19 +33,16 @@ import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.att.types.parseTransparencySettingsResponse
 import me.kavishdevar.librepods.core.bluetooth.att.types.sendTransparencySettings
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.PageHero
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledConfirmationDialog
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
-import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 
 private const val TAG = "HearingAidScreen"
@@ -75,10 +55,6 @@ fun HearingAidScreen(
     navigateToHearingAidAdjustments: () -> Unit,
     navigateToHearingTest: () -> Unit
 ) {
-    val material = LocalDesign.current.system == DesignSystem.Material
-    val verticalScrollState  = rememberScrollState()
-    val backdrop = rememberLayerBackdrop()
-
     val showDialog = remember { mutableStateOf(false) }
     val initialLoad = remember { mutableStateOf(true) }
 
@@ -92,34 +68,24 @@ fun HearingAidScreen(
         mutableStateOf((aidStatus?.getOrNull(1) == 0x01.toByte()) && (assistStatus?.getOrNull(0) == 0x01.toByte()))
     }
 
-    StyledScaffold(
+    LaunchedEffect(hearingAidEnabled.value) {
+        if (hearingAidEnabled.value && !initialLoad.value) {
+            showDialog.value = true
+        } else if (!hearingAidEnabled.value && !initialLoad.value) {
+            viewModel.setControlCommand(ControlCommandIdentifier.HEARING_AID, byteArrayOf(0x01, 0x02))
+            viewModel.setControlCommand(ControlCommandIdentifier.HEARING_ASSIST_CONFIG, 0x02.toByte())
+            hearingAidEnabled.value = false
+        }
+        initialLoad.value = false
+    }
+
+    SettingsPage(
         title = stringResource(R.string.hearing_aid),
         navigateBack = navigateBack
-    ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .layerBackdrop(backdrop)
-                .fillMaxSize()
-                .verticalScroll(verticalScrollState)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Spacer(modifier = Modifier.height(topPadding))
-
+    ) {
 //            val mediaAssistEnabled = remember { mutableStateOf(false) }
 //            val adjustMediaEnabled = remember { mutableStateOf(false) }
 //            val adjustPhoneEnabled = remember { mutableStateOf(false) }
-
-            LaunchedEffect(hearingAidEnabled.value) {
-                if (hearingAidEnabled.value && !initialLoad.value) {
-                    showDialog.value = true
-                } else if (!hearingAidEnabled.value && !initialLoad.value) {
-                    viewModel.setControlCommand(ControlCommandIdentifier.HEARING_AID, byteArrayOf(0x01, 0x02))
-                    viewModel.setControlCommand(ControlCommandIdentifier.HEARING_ASSIST_CONFIG, 0x02.toByte())
-                    hearingAidEnabled.value = false
-                }
-                initialLoad.value = false
-            }
 
 //            fun onAdjustPhoneChange(value: Boolean) {
 //                // TODO
@@ -129,79 +95,65 @@ fun HearingAidScreen(
 //                // TODO
 //            }
 
-            if (material) {
-                PageHero(
-                    icon = ExpressiveIcons.Hearing,
-                    description = stringResource(R.string.hearing_aid_description)
-                )
-            }
+        PageHero(
+            icon = ExpressiveIcons.Hearing,
+            description = stringResource(R.string.hearing_aid_description)
+        )
 
-            StyledList (title = stringResource(R.string.hearing_aid)) {
-                styledToggle(
-                    label = stringResource(R.string.hearing_aid),
-                    checked = hearingAidEnabled.value,
-                    onCheckedChange = { hearingAidEnabled.value = it },
-                )
-                styledListItem(
-                    contentText = stringResource(R.string.adjustments),
-                    onClick = navigateToHearingAidAdjustments,
-                )
-            }
-
-            if (!material) {
-                Text(
-                    text = stringResource(R.string.hearing_aid_description),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Light),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            StyledListItem(
-                contentText = stringResource(R.string.update_hearing_test),
-                onClick = navigateToHearingTest,
+        StyledList {
+            styledToggle(
+                label = stringResource(R.string.hearing_aid),
+                checked = hearingAidEnabled.value,
+                onCheckedChange = { hearingAidEnabled.value = it },
             )
-
-            // not implemented yet
-
-            // StyledToggle(
-            //     titleRes = stringResource(R.string.media_assist),
-            //     label = stringResource(R.string.media_assist),
-            //     checkedState = mediaAssistEnabled,
-            //     independent = true,
-            //     descriptionRes = stringResource(R.string.media_assist_description)
-            // )
-
-            // Spacer(modifier = Modifier.height(8.dp))
-
-            // Column (
-            //     modifier = Modifier
-            //         .fillMaxWidth()
-            //         .background(backgroundColor, RoundedCornerShape(28.dp))
-            // ) {
-            //     StyledToggle(
-            //         label = stringResource(R.string.adjust_media),
-            //         checkedState = adjustMediaEnabled,
-            //         onCheckedChange = { onAdjustMediaChange(it) },
-            //         independent = false
-            //     )
-            //     HorizontalDivider(
-            //         thickness = 1.dp,
-            //         color = Color(0x40888888),
-            //         modifier = Modifier
-            //             .padding(horizontal = 12.dp)
-            //     )
-
-            //     StyledToggle(
-            //         label = stringResource(R.string.adjust_calls),
-            //         checkedState = adjustPhoneEnabled,
-            //         onCheckedChange = { onAdjustPhoneChange(it) },
-            //         independent = false
-            //     )
-            // }
-            Spacer(modifier = Modifier.height(bottomPadding))
+            styledListItem(
+                contentText = stringResource(R.string.adjustments),
+                onClick = navigateToHearingAidAdjustments,
+            )
         }
+
+        StyledListItem(
+            contentText = stringResource(R.string.update_hearing_test),
+            onClick = navigateToHearingTest,
+        )
+
+        // not implemented yet
+
+        // StyledToggle(
+        //     titleRes = stringResource(R.string.media_assist),
+        //     label = stringResource(R.string.media_assist),
+        //     checkedState = mediaAssistEnabled,
+        //     independent = true,
+        //     descriptionRes = stringResource(R.string.media_assist_description)
+        // )
+
+        // Spacer(modifier = Modifier.height(8.dp))
+
+        // Column (
+        //     modifier = Modifier
+        //         .fillMaxWidth()
+        //         .background(backgroundColor, RoundedCornerShape(28.dp))
+        // ) {
+        //     StyledToggle(
+        //         label = stringResource(R.string.adjust_media),
+        //         checkedState = adjustMediaEnabled,
+        //         onCheckedChange = { onAdjustMediaChange(it) },
+        //         independent = false
+        //     )
+        //     HorizontalDivider(
+        //         thickness = 1.dp,
+        //         color = Color(0x40888888),
+        //         modifier = Modifier
+        //             .padding(horizontal = 12.dp)
+        //     )
+
+        //     StyledToggle(
+        //         label = stringResource(R.string.adjust_calls),
+        //         checkedState = adjustPhoneEnabled,
+        //         onCheckedChange = { onAdjustPhoneChange(it) },
+        //         independent = false
+        //     )
+        // }
     }
 
     StyledConfirmationDialog(
@@ -241,7 +193,6 @@ fun HearingAidScreen(
         onDismiss = {
             hearingAidEnabled.value = false
             showDialog.value = false
-        },
-         backdrop = backdrop
+        }
     )
 }

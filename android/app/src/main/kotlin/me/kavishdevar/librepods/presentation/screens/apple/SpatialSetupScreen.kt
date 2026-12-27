@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -54,7 +53,6 @@ import me.kavishdevar.librepods.audio.SetupStep
 import me.kavishdevar.librepods.audio.SpatialSetup
 import me.kavishdevar.librepods.core.data.SpatialProfile
 import me.kavishdevar.librepods.core.devices.ComponentStatus
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.PageButton
 import me.kavishdevar.librepods.presentation.components.apple.PageHero
@@ -63,7 +61,7 @@ import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsSta
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
-import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import kotlin.math.PI
 import kotlin.math.cos
@@ -138,7 +136,7 @@ fun SpatialSetupScreen(
     ) {
         when (step) {
             SetupStep.Intro -> {
-                if (LocalDesign.current.system == DesignSystem.Material) PageHero(icon = ExpressiveIcons.Hearing)
+                PageHero(icon = ExpressiveIcons.Hearing)
                 PageText(
                     title = stringResource(if (isDone) R.string.spatial_setup_done else R.string.spatial_setup_intro_title),
                     text = stringResource(R.string.spatial_setup_intro)
@@ -220,12 +218,10 @@ private fun Progress(done: Int, rounds: Int, part: Int) {
     val progress by animateFloatAsState(
         (part + done.toFloat() / rounds) / 3, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "progress"
     )
-    val modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-    if (LocalDesign.current.system == DesignSystem.Material) {
-        LinearWavyProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier)
-    } else {
-        LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = modifier)
-    }
+    LinearWavyProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth().padding(vertical = if (isCompact()) 0.dp else 8.dp)
+    )
 }
 
 /**
@@ -239,7 +235,7 @@ private fun HeadDial(aims: List<Aim>, phase: AimPhase? = null, pointed: () -> Fl
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Spacer(
             modifier = Modifier
-                .widthIn(max = 320.dp)
+                .widthIn(max = if (isCompact()) 200.dp else 320.dp)
                 .fillMaxWidth()
                 .aspectRatio(1.5f)
                 .drawBehind {

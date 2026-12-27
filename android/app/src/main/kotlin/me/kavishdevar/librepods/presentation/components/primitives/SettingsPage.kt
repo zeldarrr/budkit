@@ -18,48 +18,89 @@
 
 package me.kavishdevar.librepods.presentation.components.primitives
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.LocalPageIsTight
+import me.kavishdevar.librepods.presentation.design.isCompact
 
-/** A page of settings: groups under each other, that scroll together. The Apple dialogs blur what is in [backdrop]. */
+/**
+ * A page of settings: groups under each other, that scroll together.
+ *
+ * Having to scroll for the last few centimeters is annoying, so when the content is only a bit too tall, everything gets
+ * closer until it fits: see [PageFit].
+ *
+ * @param fitKey when this changes, the page becomes a different one, and finds again how to fit
+ */
 @Composable
 fun SettingsPage(
     title: String,
     navigateBack: (() -> Unit)?,
-    backdrop: LayerBackdrop? = null,
+    modifier: Modifier = Modifier,
+    showTopBar: Boolean = true,
+    actionButtons: List<@Composable () -> Unit> = emptyList(),
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    fitKey: Any = Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isApple = LocalDesign.current.system == DesignSystem.Apple
+    val fit = rememberPageFit(title, fitKey)
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(fit, spec) { fit.apply(spec) }
 
     StyledScaffold(
+        modifier = modifier,
+        showTopBar = showTopBar,
         title = title,
-        navigateBack = navigateBack
+        navigateBack = navigateBack,
+        actionButtons = actionButtons,
+        snackbarHostState = snackbarHostState,
+        collapsingTopBar = true,
+        fit = fit
     ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (isApple && backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(topPadding))
-            content()
-            Spacer(modifier = Modifier.height(bottomPadding))
+        val scrollState = rememberScrollState()
+        val canScroll by remember(scrollState) { derivedStateOf { scrollState.maxValue > 0 } }
+        val gap = if (isCompact()) 12.dp else 16.dp
+
+        CompositionLocalProvider(LocalPageIsTight provides fit.isTight) {
+            FittingColumn(
+                fit = fit,
+                topPadding = topPadding,
+                bottomPadding = bottomPadding,
+                gap = gap,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(fit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent(PointerEventPass.Initial)
+                                fit.onTouch()
+                            }
+                        }
+                    }
+                    .layout { measurable, constraints ->
+                        fit.pageHeight = constraints.maxHeight
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    }
+                    .verticalScroll(scrollState, enabled = canScroll)
+                    .padding(horizontal = 16.dp),
+                content = content
+            )
         }
     }
 }

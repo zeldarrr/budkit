@@ -37,7 +37,6 @@ import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
@@ -142,7 +141,6 @@ fun ControlsSettingsScreen(
         StyledListItem(
             contentText = stringResource(R.string.gesture_speed),
             supportingText = stringResource(R.string.gesture_speed_summary),
-            orientation = StyledListItemOrientation.Vertical,
             onClick = navigateToGestureSpeed
         )
     }

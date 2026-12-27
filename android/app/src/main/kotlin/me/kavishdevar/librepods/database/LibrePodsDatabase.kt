@@ -3,7 +3,9 @@ package me.kavishdevar.librepods.database
 import androidx.room3.AutoMigration
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
+import androidx.room3.DeleteColumn
 import androidx.room3.RoomDatabase
+import androidx.room3.migration.AutoMigrationSpec
 import me.kavishdevar.librepods.database.app.AppSettingsDao
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.database.app.AppStateDao
@@ -24,11 +26,12 @@ import me.kavishdevar.librepods.database.widget.WidgetConfigEntity
         WidgetConfigEntity::class,
         HeartRateSampleEntity::class
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5, spec = OnlyMaterialLook::class),
     ]
 )
 abstract class LibrePodsDatabase: RoomDatabase() {
@@ -41,3 +44,12 @@ abstract class LibrePodsDatabase: RoomDatabase() {
 
     abstract fun heartRateDao(): HeartRateDao
 }
+
+@DeleteColumn(tableName = "AppSettingsEntity", columnName = "designSystem")
+@DeleteColumn(tableName = "AppSettingsEntity", columnName = "iconStyle")
+@DeleteColumn(tableName = "AppSettingsEntity", columnName = "blurTopBarInMaterial")
+@DeleteColumn(tableName = "AppSettingsEntity", columnName = "progressiveBlurTopBar")
+@DeleteColumn(tableName = "AppSettingsEntity", columnName = "hazePerformanceMode")
+@DeleteColumn(tableName = "AppSettingsEntity", columnName = "hazeBlurStyle")
+@DeleteColumn(tableName = "AppSettingsEntity", columnName = "fontSettings")
+internal class OnlyMaterialLook : AutoMigrationSpec

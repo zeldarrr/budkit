@@ -1,13 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_description">让你的 AirPods 摆脱苹果的生态系统。</string>
     <string name="app_widget_description">在主屏幕上即可查看 AirPods 的电池状态！</string>
-    <string name="accessibility">辅助功能</string>
     <string name="tone_volume">提示声音量</string>
     <string name="tone_volume_description">调整 AirPods 播放声音效果的提示声音量。</string>
     <string name="adaptive_audio">自适应音频</string>
-    <string name="customize_adaptive_audio">自定义自适应音频</string>
     <string name="adaptive_audio_description">自适应音频会动态响应所处环境，降低或允许外部噪声。你可以自定义自适应音频以允许较多或较少噪声。</string>
-    <string name="buds">耳机</string>
     <string name="case_alt">充电盒</string>
     <string name="name">名称</string>
     <string name="listening_mode">聆听模式</string>
@@ -215,8 +212,7 @@
     <string name="custom">自定义</string>
     <string name="recommended">推荐</string>
     <string name="appearance">外观</string>
-    <string name="material3e">Material 3 Expressive</string>
-    <string name="update_m3e_description">BudKit 现已支持基于 Material 3 Expressive 的全新外观，包括更新的字体排版和自适应配色方案。\n你可以在应用设置中切换回 Apple 外观。</string>
+    <string name="update_m3e_description">BudKit 现已支持基于 Material 3 Expressive 的全新外观，包括更新的字体排版和自适应配色方案。</string>
     <string name="update_equalizer_description">仅在最新的 AirPods Beta 固件上可用。安装 Beta 固件需要一台运行 OS 27 版本的 Apple 设备。</string>
     <string name="what_s_new">新功能</string>
     <string name="reconnecting">正在重新连接</string>
@@ -231,9 +227,7 @@
     <string name="system">跟随系统</string>
     <string name="light">浅色</string>
     <string name="dark">深色</string>
-    <string name="design_system">设计风格</string>
     <string name="apple_design">Apple</string>
-    <string name="apple">Apple</string>
     <string name="connecting">正在连接</string>
     <string name="devices">设备</string>
     <string name="configure_widget">配置小组件</string>

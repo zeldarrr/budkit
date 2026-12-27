@@ -1,3 +1,5 @@
+@file:Suppress("PropertyName")
+
 package me.kavishdevar.librepods.presentation.icons
 
 import androidx.compose.ui.graphics.Color
@@ -11,17 +13,38 @@ import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.presentation.icons.common.CircleDotted
 import me.kavishdevar.librepods.presentation.icons.common.LeftCircleFill
 import me.kavishdevar.librepods.presentation.icons.common.RightCircleFill
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPods
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPods3
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPods4
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPods4Case
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPods4CaseFill
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPods4Left
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPods4Right
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsCase
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsCaseFill
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsMax
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro1
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro1Case
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro1CaseFill
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro1Left
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro1Right
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro3
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro3Case
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro3CaseFill
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro3Left
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsPro3Right
+import me.kavishdevar.librepods.presentation.icons.common.airpods.AirPodsWirelessCase
 
-object MaterialIcons: IconSet {
-    // Material Icons don't scale like Apple's. so we need to scale up all but Apple's
-    fun isAppleIcon(name: String): Boolean {
+object MaterialIcons {
+    /** Material icons have some empty space around them, these ones don't. */
+    fun hasNoMargin(name: String): Boolean {
         return when (name) {
             "CircleDotted", "LeftCircleFill", "RightCircleFill" -> true
             else -> name.startsWith("AirPods")
         }
     }
 
-    override val Notifications: ImageVector
+    val Notifications: ImageVector
         get() {
             if (_notifications != null) {
                 return _notifications!!
@@ -92,7 +115,7 @@ object MaterialIcons: IconSet {
     private var _notifications: ImageVector? = null
 
 
-    override val Headphones: ImageVector
+    val Headphones: ImageVector
         get() {
             if (_headphones != null) {
                 return _headphones!!
@@ -173,10 +196,10 @@ object MaterialIcons: IconSet {
 
     private var _headphones: ImageVector? = null
 
-    override val Play: ImageVector
+    val Play: ImageVector
         get() = PlayArrow
 
-    override val Pause: ImageVector
+    val Pause: ImageVector
         get() {
             if (_pause != null) {
                 return _pause!!
@@ -241,7 +264,7 @@ object MaterialIcons: IconSet {
 
     private var _pause: ImageVector? = null
 
-    override val Bluetooth: ImageVector
+    val Bluetooth: ImageVector
         get() {
             if (_bluetooth != null) {
                 return _bluetooth!!
@@ -299,7 +322,7 @@ object MaterialIcons: IconSet {
         }
 
     private var _bluetooth: ImageVector? = null
-    override val Call: ImageVector
+    val Call: ImageVector
         get() {
             if (_call != null) {
                 return _call!!
@@ -378,7 +401,7 @@ object MaterialIcons: IconSet {
 
     private var _call: ImageVector? = null
 
-    override val Overlay: ImageVector
+    val Overlay: ImageVector
         get() = Stack
 
     val Stack: ImageVector
@@ -454,70 +477,13 @@ object MaterialIcons: IconSet {
 
     private var _stack: ImageVector? = null
 
-    override val ArrowBack: ImageVector
-        get() {
-            if (_arrow_back != null) {
-                return _arrow_back!!
-            }
-            _arrow_back =
-                ImageVector.Builder(
-                    name = "arrow_back",
-                    defaultWidth = 24.dp,
-                    defaultHeight = 24.dp,
-                    viewportWidth = 24f,
-                    viewportHeight = 24f,
-                )
-                    .apply {
-                        path(
-                            fill = SolidColor(Color.Black),
-                            fillAlpha = 1f,
-                            stroke = null,
-                            strokeAlpha = 1f,
-                            strokeLineWidth = 1f,
-                            strokeLineCap = StrokeCap.Butt,
-                            strokeLineJoin = StrokeJoin.Bevel,
-                            strokeLineMiter = 1f,
-                            pathFillType = PathFillType.NonZero,
-                        ) {
-                            moveTo(7.83f, 13f)
-                            lineToRelative(4.9f, 4.9f)
-                            quadToRelative(0.3f, 0.3f, 0.29f, 0.7f)
-                            reflectiveQuadTo(12.7f, 19.3f)
-                            quadTo(12.4f, 19.58f, 12f, 19.59f)
-                            reflectiveQuadTo(11.3f, 19.3f)
-                            lineTo(4.7f, 12.7f)
-                            quadTo(4.55f, 12.55f, 4.49f, 12.38f)
-                            reflectiveQuadTo(4.43f, 12f)
-                            reflectiveQuadTo(4.49f, 11.63f)
-                            reflectiveQuadTo(4.7f, 11.3f)
-                            lineTo(11.3f, 4.7f)
-                            quadTo(11.58f, 4.42f, 11.99f, 4.42f)
-                            reflectiveQuadTo(12.7f, 4.7f)
-                            quadTo(13f, 5f, 13f, 5.41f)
-                            reflectiveQuadTo(12.7f, 6.13f)
-                            lineTo(7.83f, 11f)
-                            horizontalLineTo(19f)
-                            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-                            reflectiveQuadTo(20f, 12f)
-                            reflectiveQuadToRelative(-0.29f, 0.71f)
-                            reflectiveQuadTo(19f, 13f)
-                            horizontalLineTo(7.83f)
-                            close()
-                        }
-                    }
-                    .build()
-            return _arrow_back!!
-        }
-
-    private var _arrow_back: ImageVector? = null
-
-    override val LeftCircleFill: ImageVector
+    val LeftCircleFill: ImageVector
         get() = CommonIcons.LeftCircleFill
 
-    override val RightCircleFill: ImageVector
+    val RightCircleFill: ImageVector
         get() = CommonIcons.RightCircleFill
 
-    override val Settings: ImageVector
+    val Settings: ImageVector
         get() {
             if (_settings != null) {
                 return _settings!!
@@ -715,7 +681,7 @@ object MaterialIcons: IconSet {
 
     private var _play_arrow: ImageVector? = null
 
-    override val Send: ImageVector
+    val Send: ImageVector
         get() {
             if (_send != null) {
                 return _send!!
@@ -774,7 +740,7 @@ object MaterialIcons: IconSet {
 
     private var _send: ImageVector? = null
 
-    override val Close: ImageVector
+    val Close: ImageVector
         get() {
             if (_close != null) {
                 return _close!!
@@ -833,13 +799,10 @@ object MaterialIcons: IconSet {
 
     private var _close: ImageVector? = null
 
-    override val CloseCircle: ImageVector
-        get() = Cancel
-
-    override val SpeakerMin: ImageVector
+    val SpeakerMin: ImageVector
         get() = VolumeMute
 
-    override val SpeakerMax: ImageVector
+    val SpeakerMax: ImageVector
         get() = VolumeUp
 
     val VolumeMute: ImageVector
@@ -989,7 +952,7 @@ object MaterialIcons: IconSet {
 
     private var _volumeUp: ImageVector? = null
 
-    override val Bolt: ImageVector
+    val Bolt: ImageVector
         get() {
             if (_bolt != null) {
                 return _bolt!!
@@ -1052,96 +1015,7 @@ object MaterialIcons: IconSet {
 
     private var _bolt: ImageVector? = null
 
-    val Cancel: ImageVector
-        get() {
-            if (_cancel != null) {
-                return _cancel!!
-            }
-            _cancel =
-                ImageVector.Builder(
-                    name = "cancel",
-                    defaultWidth = 24.dp,
-                    defaultHeight = 24.dp,
-                    viewportWidth = 24f,
-                    viewportHeight = 24f,
-                )
-                    .apply {
-                        path(
-                            fill = SolidColor(Color.Black),
-                            fillAlpha = 1f,
-                            stroke = null,
-                            strokeAlpha = 1f,
-                            strokeLineWidth = 1f,
-                            strokeLineCap = StrokeCap.Butt,
-                            strokeLineJoin = StrokeJoin.Bevel,
-                            strokeLineMiter = 1f,
-                            pathFillType = PathFillType.NonZero,
-                        ) {
-                            moveTo(12f, 13.4f)
-                            lineToRelative(2.9f, 2.9f)
-                            quadToRelative(0.28f, 0.27f, 0.7f, 0.27f)
-                            reflectiveQuadTo(16.3f, 16.3f)
-                            quadToRelative(0.27f, -0.28f, 0.27f, -0.7f)
-                            reflectiveQuadTo(16.3f, 14.9f)
-                            lineTo(13.4f, 12f)
-                            lineTo(16.3f, 9.1f)
-                            quadTo(16.58f, 8.82f, 16.58f, 8.4f)
-                            reflectiveQuadTo(16.3f, 7.7f)
-                            reflectiveQuadTo(15.6f, 7.43f)
-                            reflectiveQuadTo(14.9f, 7.7f)
-                            lineTo(12f, 10.6f)
-                            lineTo(9.1f, 7.7f)
-                            quadTo(8.83f, 7.43f, 8.4f, 7.43f)
-                            reflectiveQuadTo(7.7f, 7.7f)
-                            reflectiveQuadTo(7.43f, 8.4f)
-                            reflectiveQuadTo(7.7f, 9.1f)
-                            lineTo(10.6f, 12f)
-                            lineTo(7.7f, 14.9f)
-                            quadTo(7.43f, 15.18f, 7.43f, 15.6f)
-                            reflectiveQuadTo(7.7f, 16.3f)
-                            reflectiveQuadToRelative(0.7f, 0.27f)
-                            quadToRelative(0.43f, 0f, 0.7f, -0.27f)
-                            lineTo(12f, 13.4f)
-                            close()
-                            moveTo(12f, 22f)
-                            quadTo(9.93f, 22f, 8.1f, 21.21f)
-                            quadTo(6.28f, 20.43f, 4.93f, 19.08f)
-                            quadTo(3.58f, 17.73f, 2.79f, 15.9f)
-                            reflectiveQuadTo(2f, 12f)
-                            quadTo(2f, 9.92f, 2.79f, 8.1f)
-                            quadTo(3.58f, 6.27f, 4.93f, 4.93f)
-                            quadTo(6.28f, 3.57f, 8.1f, 2.79f)
-                            quadTo(9.93f, 2f, 12f, 2f)
-                            reflectiveQuadToRelative(3.9f, 0.79f)
-                            reflectiveQuadToRelative(3.17f, 2.14f)
-                            quadToRelative(1.35f, 1.35f, 2.14f, 3.17f)
-                            quadTo(22f, 9.92f, 22f, 12f)
-                            reflectiveQuadToRelative(-0.79f, 3.9f)
-                            reflectiveQuadToRelative(-2.14f, 3.17f)
-                            quadToRelative(-1.35f, 1.35f, -3.17f, 2.14f)
-                            reflectiveQuadTo(12f, 22f)
-                            close()
-                            moveToRelative(0f, -2f)
-                            quadToRelative(3.35f, 0f, 5.68f, -2.32f)
-                            reflectiveQuadTo(20f, 12f)
-                            reflectiveQuadTo(17.68f, 6.32f)
-                            reflectiveQuadTo(12f, 4f)
-                            reflectiveQuadTo(6.33f, 6.32f)
-                            reflectiveQuadTo(4f, 12f)
-                            reflectiveQuadToRelative(2.33f, 5.68f)
-                            reflectiveQuadTo(12f, 20f)
-                            close()
-                            moveToRelative(0f, -8f)
-                            close()
-                        }
-                    }
-                    .build()
-            return _cancel!!
-        }
-
-    private var _cancel: ImageVector? = null
-
-    override val Check: ImageVector
+    val Check: ImageVector
         get() {
             if (_check != null) {
                 return _check!!
@@ -1190,7 +1064,7 @@ object MaterialIcons: IconSet {
 
     private var _check: ImageVector? = null
 
-    override val ChevronRight: ImageVector
+    val ChevronRight: ImageVector
         get() {
             if (_chevron_right != null) {
                 return _chevron_right!!
@@ -1241,144 +1115,7 @@ object MaterialIcons: IconSet {
 
     private var _chevron_right: ImageVector? = null
 
-    override val ChevronLeft: ImageVector
-        get() {
-            if (_chevron_left != null) {
-                return _chevron_left!!
-            }
-            _chevron_left =
-                ImageVector.Builder(
-                    name = "chevron_left",
-                    defaultWidth = 24.dp,
-                    defaultHeight = 24.dp,
-                    viewportWidth = 24f,
-                    viewportHeight = 24f,
-                )
-                    .apply {
-                        path(
-                            fill = SolidColor(Color.Black),
-                            fillAlpha = 1f,
-                            stroke = null,
-                            strokeAlpha = 1f,
-                            strokeLineWidth = 1f,
-                            strokeLineCap = StrokeCap.Butt,
-                            strokeLineJoin = StrokeJoin.Bevel,
-                            strokeLineMiter = 1f,
-                            pathFillType = PathFillType.Companion.NonZero,
-                        ) {
-                            moveTo(10.8f, 12f)
-                            lineToRelative(3.9f, 3.9f)
-                            quadToRelative(0.28f, 0.28f, 0.28f, 0.7f)
-                            quadToRelative(0f, 0.42f, -0.28f, 0.7f)
-                            reflectiveQuadTo(14f, 17.58f)
-                            reflectiveQuadTo(13.3f, 17.3f)
-                            lineTo(8.7f, 12.7f)
-                            quadTo(8.55f, 12.55f, 8.49f, 12.38f)
-                            reflectiveQuadTo(8.43f, 12f)
-                            reflectiveQuadTo(8.49f, 11.63f)
-                            reflectiveQuadTo(8.7f, 11.3f)
-                            lineTo(13.3f, 6.7f)
-                            quadTo(13.58f, 6.43f, 14f, 6.43f)
-                            reflectiveQuadTo(14.7f, 6.7f)
-                            reflectiveQuadToRelative(0.28f, 0.7f)
-                            reflectiveQuadTo(14.7f, 8.1f)
-                            lineTo(10.8f, 12f)
-                            close()
-                        }
-                    }
-                    .build()
-            return _chevron_left!!
-        }
-
-    private var _chevron_left: ImageVector? = null
-
-    override val Save: ImageVector
-        get() {
-            if (_save != null) {
-                return _save!!
-            }
-            _save =
-                ImageVector.Builder(
-                    name = "save",
-                    defaultWidth = 24.dp,
-                    defaultHeight = 24.dp,
-                    viewportWidth = 24f,
-                    viewportHeight = 24f,
-                )
-                    .apply {
-                        path(
-                            fill = SolidColor(Color.Black),
-                            fillAlpha = 1f,
-                            stroke = null,
-                            strokeAlpha = 1f,
-                            strokeLineWidth = 1f,
-                            strokeLineCap = StrokeCap.Butt,
-                            strokeLineJoin = StrokeJoin.Bevel,
-                            strokeLineMiter = 1f,
-                            pathFillType = PathFillType.Companion.NonZero,
-                        ) {
-                            moveTo(5f, 21f)
-                            quadTo(4.18f, 21f, 3.59f, 20.41f)
-                            reflectiveQuadTo(3f, 19f)
-                            verticalLineTo(5f)
-                            quadTo(3f, 4.17f, 3.59f, 3.59f)
-                            reflectiveQuadTo(5f, 3f)
-                            horizontalLineTo(16.18f)
-                            quadToRelative(0.4f, 0f, 0.76f, 0.15f)
-                            reflectiveQuadToRelative(0.64f, 0.43f)
-                            lineToRelative(2.85f, 2.85f)
-                            quadTo(20.7f, 6.7f, 20.85f, 7.06f)
-                            reflectiveQuadTo(21f, 7.82f)
-                            verticalLineTo(19f)
-                            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-                            reflectiveQuadTo(19f, 21f)
-                            horizontalLineTo(5f)
-                            close()
-                            moveTo(19f, 7.85f)
-                            lineTo(16.15f, 5f)
-                            horizontalLineTo(5f)
-                            verticalLineTo(19f)
-                            horizontalLineTo(19f)
-                            verticalLineTo(7.85f)
-                            close()
-                            moveToRelative(-4.88f, 9.28f)
-                            quadTo(15f, 16.25f, 15f, 15f)
-                            reflectiveQuadTo(14.13f, 12.88f)
-                            reflectiveQuadTo(12f, 12f)
-                            reflectiveQuadTo(9.88f, 12.88f)
-                            reflectiveQuadTo(9f, 15f)
-                            reflectiveQuadToRelative(0.88f, 2.13f)
-                            reflectiveQuadTo(12f, 18f)
-                            reflectiveQuadToRelative(2.13f, -0.88f)
-                            close()
-                            moveTo(7f, 10f)
-                            horizontalLineToRelative(7f)
-                            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
-                            reflectiveQuadTo(15f, 9f)
-                            verticalLineTo(7f)
-                            quadTo(15f, 6.57f, 14.71f, 6.29f)
-                            reflectiveQuadTo(14f, 6f)
-                            horizontalLineTo(7f)
-                            quadTo(6.58f, 6f, 6.29f, 6.29f)
-                            reflectiveQuadTo(6f, 7f)
-                            verticalLineTo(9f)
-                            quadTo(6f, 9.42f, 6.29f, 9.71f)
-                            reflectiveQuadTo(7f, 10f)
-                            close()
-                            moveTo(5f, 7.85f)
-                            verticalLineTo(19f)
-                            verticalLineTo(5f)
-                            verticalLineTo(7.85f)
-                            close()
-                        }
-                    }
-                    .build()
-            return _save!!
-        }
-
-    private var _save: ImageVector? = null
-
-    override val Incoming: ImageVector
+    val Incoming: ImageVector
         get() = InputCircle
 
     val InputCircle: ImageVector
@@ -1449,7 +1186,7 @@ object MaterialIcons: IconSet {
 
     private var _input_circle: ImageVector? = null
 
-    override val Outgoing: ImageVector
+    val Outgoing: ImageVector
         get() = OutputCircle
     val OutputCircle: ImageVector
         get() {
@@ -1519,7 +1256,7 @@ object MaterialIcons: IconSet {
 
     private var _output_circle: ImageVector? = null
 
-    override val BoltCircle: ImageVector
+    val BoltCircle: ImageVector
         get() = Charger
 
     val Charger: ImageVector
@@ -1593,7 +1330,7 @@ object MaterialIcons: IconSet {
 
     private var _charger: ImageVector? = null
 
-    override val Circle: ImageVector
+    val Circle: ImageVector
         get() {
             if (_circle != null) {
                 return _circle!!
@@ -1656,10 +1393,10 @@ object MaterialIcons: IconSet {
 
     private var _circle: ImageVector? = null
 
-    override val CircleDotted: ImageVector
+    val CircleDotted: ImageVector
         get() = CommonIcons.CircleDotted
 
-    override val VitalSigns: ImageVector
+    val VitalSigns: ImageVector
         get() {
             if (_vital_signs != null) {
                 return _vital_signs!!
@@ -1723,4 +1460,138 @@ object MaterialIcons: IconSet {
         }
 
     private var _vital_signs: ImageVector? = null
+
+    /*
+     * AirPods Icons
+     */
+
+    val AirPods1: ImageVector
+        get() = CommonIcons.AirPods
+    val AirPods1Case: ImageVector
+        get() = CommonIcons.AirPodsCase
+    val AirPods1CaseFill: ImageVector
+        get() = CommonIcons.AirPodsCaseFill
+
+    val AirPods2: ImageVector
+        get() = CommonIcons.AirPods
+    val AirPods2Case: ImageVector
+        get() = CommonIcons.AirPodsWirelessCase
+    val AirPods2CaseFill: ImageVector
+        get() = CommonIcons.AirPodsCaseFill
+
+    val AirPods3: ImageVector
+        get() = CommonIcons.AirPods3
+    val AirPods3Case: ImageVector
+        get() = CommonIcons.AirPodsPro3Case
+    val AirPods3CaseFill: ImageVector
+        get() = CommonIcons.AirPodsPro3CaseFill
+
+    val AirPods4: ImageVector
+        get() = CommonIcons.AirPods4
+    val AirPods4Left: ImageVector
+        get() = CommonIcons.AirPods4Left
+    val AirPods4Right: ImageVector
+        get() = CommonIcons.AirPods4Right
+    val AirPods4Case: ImageVector
+        get() = CommonIcons.AirPods4Case
+    val AirPods4CaseFill: ImageVector
+        get() = CommonIcons.AirPods4CaseFill
+
+    val AirPodsPro1: ImageVector
+        get() = CommonIcons.AirPodsPro1
+    val AirPodsPro1Left: ImageVector
+        get() = CommonIcons.AirPodsPro1Left
+    val AirPodsPro1Right: ImageVector
+        get() = CommonIcons.AirPodsPro1Right
+    val AirPodsPro1Case: ImageVector
+        get() = CommonIcons.AirPodsPro1Case
+    val AirPodsPro1CaseFill: ImageVector
+        get() = CommonIcons.AirPodsPro1CaseFill
+
+    val AirPodsPro2: ImageVector
+        get() = CommonIcons.AirPodsPro1
+    val AirPodsPro2Left: ImageVector
+        get() = CommonIcons.AirPodsPro1Left
+    val AirPodsPro2Right: ImageVector
+        get() = CommonIcons.AirPodsPro1Right
+    val AirPodsPro2Case: ImageVector
+        get() = CommonIcons.AirPodsPro1Case
+    val AirPodsPro2CaseFill: ImageVector
+        get() = CommonIcons.AirPodsPro1CaseFill
+
+    val AirPodsPro3: ImageVector
+        get() = CommonIcons.AirPodsPro3
+    val AirPodsPro3Left: ImageVector
+        get() = CommonIcons.AirPodsPro3Left
+    val AirPodsPro3Right: ImageVector
+        get() = CommonIcons.AirPodsPro3Right
+    val AirPodsPro3Case: ImageVector
+        get() = CommonIcons.AirPodsPro3Case
+    val AirPodsPro3CaseFill: ImageVector
+        get() = CommonIcons.AirPodsPro3CaseFill
+
+    val AirPodsMax: ImageVector
+        get() = CommonIcons.AirPodsMax
+
+    val IconMap: Map<String, ImageVector> by lazy {
+        mapOf(
+            "Notifications" to Notifications,
+            "Headphones" to Headphones,
+            "Play" to Play,
+            "Pause" to Pause,
+            "Bluetooth" to Bluetooth,
+            "Overlay" to Overlay,
+            "LeftCircleFill" to LeftCircleFill,
+            "RightCircleFill" to RightCircleFill,
+            "Settings" to Settings,
+            "Send" to Send,
+            "Close" to Close,
+            "SpeakerMin" to SpeakerMin,
+            "SpeakerMax" to SpeakerMax,
+            "Bolt" to Bolt,
+            "Check" to Check,
+            "ChevronRight" to ChevronRight,
+            "Incoming" to Incoming,
+            "Outgoing" to Outgoing,
+            "BoltCircle" to BoltCircle,
+            "Circle" to Circle,
+            "CircleDotted" to CircleDotted,
+            "VitalSign" to VitalSigns,
+
+            "AirPods1" to AirPods1,
+            "AirPods1Case" to AirPods1Case,
+            "AirPods1CaseFill" to AirPods1CaseFill,
+            "AirPods2" to AirPods2,
+            "AirPods2Case" to AirPods2Case,
+            "AirPods2CaseFill" to AirPods2CaseFill,
+            "AirPods3" to AirPods3,
+            "AirPods3Case" to AirPods3Case,
+            "AirPods3CaseFill" to AirPods3CaseFill,
+            "AirPods4" to AirPods4,
+            "AirPods4Left" to AirPods4Left,
+            "AirPods4Right" to AirPods4Right,
+            "AirPods4Case" to AirPods4Case,
+            "AirPods4CaseFill" to AirPods4CaseFill,
+            "AirPodsPro1" to AirPodsPro1,
+            "AirPodsPro1Left" to AirPodsPro1Left,
+            "AirPodsPro1Right" to AirPodsPro1Right,
+            "AirPodsPro1Case" to AirPodsPro1Case,
+            "AirPodsPro1CaseFill" to AirPodsPro1CaseFill,
+            "AirPodsPro2" to AirPodsPro2,
+            "AirPodsPro2Left" to AirPodsPro2Left,
+            "AirPodsPro2Right" to AirPodsPro2Right,
+            "AirPodsPro2Case" to AirPodsPro2Case,
+            "AirPodsPro2CaseFill" to AirPodsPro2CaseFill,
+            "AirPodsPro3" to AirPodsPro3,
+            "AirPodsPro3Left" to AirPodsPro3Left,
+            "AirPodsPro3Right" to AirPodsPro3Right,
+            "AirPodsPro3Case" to AirPodsPro3Case,
+            "AirPodsPro3CaseFill" to AirPodsPro3CaseFill,
+            "AirPodsMax" to AirPodsMax,
+        )
+    }
+
+    fun fromName(name: String): ImageVector? {
+        return IconMap[name]
+    }
 }

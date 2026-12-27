@@ -48,8 +48,12 @@ import kotlinx.coroutines.delay
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import kotlin.time.Duration.Companion.milliseconds
+import me.kavishdevar.librepods.presentation.design.isCompact
 
 private const val RINGS = 4
+
+// of the radius
+private const val INNER_RADIUS = 0.345f
 
 // dBm. Next to the phone, and at the other end of a flat
 private const val STRONGEST = -45f
@@ -65,6 +69,7 @@ internal fun closeness(rssi: Int): Float = ((rssi - WEAKEST) / (STRONGEST - WEAK
 @Composable
 internal fun SignalRadar(signal: AppleDevice.Signal?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val compact = isCompact()
 
     var isReceiving by remember { mutableStateOf(signal != null && signal.age() < SIGNAL_LIFETIME) }
     LaunchedEffect(signal) {
@@ -83,20 +88,21 @@ internal fun SignalRadar(signal: AppleDevice.Signal?, modifier: Modifier = Modif
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = if (compact) 0.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(232.dp)
+                .size(if (compact) 140.dp else 232.dp)
                 .drawBehind {
-                    val step = (size.minDimension / 2f - 40.dp.toPx()) / RINGS
+                    val innerRadius = size.minDimension / 2f * INNER_RADIUS
+                    val step = (size.minDimension / 2f - innerRadius) / RINGS
                     for (ring in RINGS downTo 1) {
                         // the closest ring to the center is the first one to fill up
                         val filled = (closeness.value * RINGS - (ring - 1)).coerceIn(0f, 1f)
-                        drawCircle(color = colors.onSurface, radius = 40.dp.toPx() + step * ring, alpha = 0.04f)
-                        drawCircle(color = colors.primary, radius = 40.dp.toPx() + step * ring, alpha = filled * 0.24f)
+                        drawCircle(color = colors.onSurface, radius = innerRadius + step * ring, alpha = 0.04f)
+                        drawCircle(color = colors.primary, radius = innerRadius + step * ring, alpha = filled * 0.24f)
                     }
                 },
             contentAlignment = Alignment.Center
@@ -105,13 +111,13 @@ internal fun SignalRadar(signal: AppleDevice.Signal?, modifier: Modifier = Modif
                 shapes = if (isReceiving) BlobShapes.Connected else BlobShapes.Accent,
                 color = if (isReceiving) colors.primary else colors.surfaceContainerHighest,
                 animated = isReceiving,
-                modifier = Modifier.size(72.dp)
+                modifier = Modifier.size(if (compact) 44.dp else 72.dp)
             )
             Icon(
                 imageVector = ExpressiveIcons.MyLocation,
                 contentDescription = null,
                 tint = if (isReceiving) colors.onPrimary else colors.onSurfaceVariant,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(if (compact) 20.dp else 32.dp)
             )
         }
 

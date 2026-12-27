@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
@@ -42,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -53,11 +53,15 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.types.CustomEq
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import me.kavishdevar.librepods.presentation.design.corner
+import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.design.roundedShape
 
 private const val NEUTRAL = 50f
 
 private val BandThumbSize = DpSize(width = 72.dp, height = 4.dp)
 private val BandHeight = 248.dp
+private val CompactBandHeight = 160.dp
 
 /** The three bands of the equalizer, on top of the curve that they make. */
 @Composable
@@ -100,21 +104,25 @@ internal fun EqualizerBands(
     val resetSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     val changed by remember { derivedStateOf { bands.any { it.value.roundToInt() != NEUTRAL.toInt() } } }
 
+    val compact = isCompact()
+    val bandHeight = if (compact) CompactBandHeight else BandHeight
+    val spacing = if (compact) 8.dp else 12.dp
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(28.dp))
-                .padding(vertical = 20.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, roundedShape(28.dp))
+                .padding(vertical = if (compact) 12.dp else 20.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 bands.forEach { BandValue(state = it, modifier = Modifier.weight(1f)) }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(spacing))
 
             val labels = listOf(
                 stringResource(R.string.eq_low),
@@ -125,13 +133,14 @@ internal fun EqualizerBands(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(BandHeight)
+                    .height(bandHeight)
                     .equalizerCurve(bands)
             ) {
                 bands.forEachIndexed { index, state ->
                     Band(
                         state = state,
                         label = labels[index],
+                        height = bandHeight,
                         onValueChange = {
                             editing = true
                             state.value = it
@@ -147,7 +156,7 @@ internal fun EqualizerBands(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(spacing))
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 labels.forEach { label ->
@@ -185,6 +194,7 @@ internal fun EqualizerBands(
 private fun Band(
     state: SliderState,
     label: String,
+    height: Dp,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
@@ -200,7 +210,7 @@ private fun Band(
             topToBottom = false,
             interactionSource = interactionSource,
             modifier = Modifier
-                .height(BandHeight)
+                .height(height)
                 .semantics {
                     contentDescription = label
                     stateDescription = value
@@ -216,7 +226,7 @@ private fun Band(
                 SliderDefaults.CenteredTrack(
                     sliderState = it,
                     modifier = Modifier.width(56.dp),
-                    trackCornerSize = 20.dp
+                    trackCornerSize = corner(20.dp)
                 )
             }
         )

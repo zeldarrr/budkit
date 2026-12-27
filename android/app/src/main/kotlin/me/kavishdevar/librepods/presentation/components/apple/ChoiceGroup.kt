@@ -31,19 +31,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.LocalLook
+import me.kavishdevar.librepods.presentation.design.isCompact
 
 // more than this doesn't fit in one row
 private const val MAX_CONNECTED = 3
 private const val MAX_CONNECTED_FONT_SCALE = 1.3f
 
-/**
- * One choice between a few short options. The Material design has buttons, which are connected if there are only
- * a few of them, the Apple one has a list.
- */
+/** One choice between a few short options. The buttons are connected if there are only a few of them. */
 @Composable
 internal fun <T> ChoiceGroup(
     title: String,
@@ -54,25 +49,13 @@ internal fun <T> ChoiceGroup(
     description: String? = null,
     enabled: (T) -> Boolean = { true }
 ) {
-    if (LocalDesign.current.system != DesignSystem.Material) {
-        StyledList(title = title, description = description, modifier = modifier) {
-            options.forEach { (option, label) ->
-                styledListItem(
-                    contentText = label,
-                    selected = selected == option,
-                    onClick = { onSelected(option) },
-                    enabled = enabled(option)
-                )
-            }
-        }
-        return
-    }
+    val compact = isCompact()
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge)
-            .padding(16.dp)
+            .padding(if (compact) 12.dp else 16.dp)
     ) {
         Text(
             text = title,
@@ -89,11 +72,11 @@ internal fun <T> ChoiceGroup(
             )
         }
 
-        val connected = options.size <= MAX_CONNECTED && LocalDensity.current.fontScale <= MAX_CONNECTED_FONT_SCALE
+        val connected = options.size <= MAX_CONNECTED && LocalDensity.current.fontScale * LocalLook.current.textScale <= MAX_CONNECTED_FONT_SCALE
         if (connected) {
             Row(
                 modifier = Modifier
-                    .padding(top = 12.dp)
+                    .padding(top = if (compact) 8.dp else 12.dp)
                     .fillMaxWidth()
                     // a label that needs two lines makes the others as high
                     .height(IntrinsicSize.Max)
@@ -121,7 +104,7 @@ internal fun <T> ChoiceGroup(
         } else {
             FlowRow(
                 modifier = Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = if (compact) 4.dp else 8.dp)
                     .fillMaxWidth()
                     .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

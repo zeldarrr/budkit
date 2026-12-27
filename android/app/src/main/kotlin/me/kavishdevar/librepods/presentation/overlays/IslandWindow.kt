@@ -41,7 +41,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.core.devices.Battery
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import kotlin.math.absoluteValue
 import kotlin.time.Duration.Companion.seconds
@@ -77,7 +76,6 @@ class IslandWindow(
         get() = usesAccessibilityService
 
     private var onListeningModeChanged: (Int) -> Unit = {}
-    private var onAdaptiveStrengthChanged: (Int) -> Unit = {}
     private var openApp: () -> Unit = {}
 
     private val staysVisible: Boolean
@@ -86,13 +84,11 @@ class IslandWindow(
     fun show(
         info: IslandInfo,
         openApp: () -> Unit,
-        onListeningModeChanged: (Int) -> Unit = {},
-        onAdaptiveStrengthChanged: (Int) -> Unit = {}
+        onListeningModeChanged: (Int) -> Unit = {}
     ) = onMainThread {
         this.info = info
         this.openApp = openApp
         this.onListeningModeChanged = onListeningModeChanged
-        this.onAdaptiveStrengthChanged = onAdaptiveStrengthChanged
 
         changeState(if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT)
         addView()
@@ -101,8 +97,8 @@ class IslandWindow(
 
     fun updateBatteries(batteries: Set<Battery>) = onMainThread { info = info.copy(batteries = batteries) }
 
-    fun updateListeningMode(mode: Int, adaptiveStrength: Int, showOff: Boolean) = onMainThread {
-        info = info.copy(listeningMode = mode, adaptiveStrength = adaptiveStrength, showOffListeningMode = showOff)
+    fun updateListeningMode(mode: Int, showOff: Boolean) = onMainThread {
+        info = info.copy(listeningMode = mode, showOffListeningMode = showOff)
     }
 
     fun close() = onMainThread {
@@ -156,11 +152,6 @@ class IslandWindow(
     }
 
     @Composable
-    override fun isDark(settings: AppSettingsEntity): Boolean =
-        // the one of Apple is always black
-        settings.designSystem == DesignSystem.Apple || super.isDark(settings)
-
-    @Composable
     override fun Content() {
         Box(contentAlignment = Alignment.TopCenter) {
             IslandContent(
@@ -171,10 +162,6 @@ class IslandWindow(
                 onListeningModeChanged = {
                     info = info.copy(listeningMode = it)
                     onListeningModeChanged(it)
-                },
-                onAdaptiveStrengthChanged = {
-                    info = info.copy(adaptiveStrength = it)
-                    onAdaptiveStrengthChanged(it)
                 },
                 onExpand = {
                     changeState(IslandState.EXPANDED)

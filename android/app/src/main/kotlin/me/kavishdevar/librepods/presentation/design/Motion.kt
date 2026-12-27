@@ -20,14 +20,18 @@ package me.kavishdevar.librepods.presentation.design
 
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,20 +51,34 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import me.kavishdevar.librepods.data.app.Look
+import me.kavishdevar.librepods.data.app.MotionStyle
 
 /** True when animations are turned off in the system settings. */
 @Composable
-fun rememberReducedMotion(): Boolean {
+fun rememberReducedMotion(look: Look = LocalLook.current): Boolean {
     val context = LocalContext.current
-    return remember(context) {
+    val isReducedBySystem = remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
+    return isReducedBySystem || look.motion == MotionStyle.Reduced
+}
+
+/** Things go where they have to at once. Only colors and transparency still change progressively. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal object ReducedMotionScheme : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = tween(150)
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = tween(100)
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = tween(200)
 }
 
 /** A rotation in degrees that never stops, unless [running] is false or animations are turned off. */
 @Composable
 fun rememberSlowRotation(running: Boolean, durationMillis: Int = 40_000): State<Float> {
-    if (!running || rememberReducedMotion()) return remember { mutableFloatStateOf(0f) }
+    if (!running || !LocalLook.current.animatedShapes || rememberReducedMotion()) return remember { mutableFloatStateOf(0f) }
 
     return rememberInfiniteTransition(label = "slowRotation").animateFloat(
         initialValue = 0f,

@@ -29,7 +29,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -45,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,16 +82,18 @@ import me.kavishdevar.librepods.guide.turnBetween
 import me.kavishdevar.librepods.presentation.components.apple.BlobShapes
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.MorphingBlob
+import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.PageButton
 import me.kavishdevar.librepods.presentation.components.apple.PageText
-import me.kavishdevar.librepods.presentation.components.apple.SetupNotice
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
+import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
+import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.components.primitives.StyledInputField
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
+import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.tools.ToolService
 
 /** What the user still has to do before a location can be known. */
@@ -303,18 +305,31 @@ fun SoundGuideScreen(
             return@SettingsPage
         }
 
-        PageText(text = stringResource(R.string.sound_guide_description))
-        mapApps()
+        // a place that was shared from another app comes with results
+        var withMapApp by rememberSaveable { mutableStateOf(results == SearchResult.None) }
+        LaunchedEffect(results) { if (results != SearchResult.None) withMapApp = false }
 
-        PageText(title = stringResource(R.string.guide_without_app), text = stringResource(R.string.guide_without_app_description))
+        PageText(text = stringResource(R.string.sound_guide_description))
+        StyledChoiceGroup(
+            choices = listOf(
+                StyledChoice(true, stringResource(R.string.guide_with_app)),
+                StyledChoice(false, stringResource(R.string.guide_with_address))
+            ),
+            selected = withMapApp,
+            onSelected = { withMapApp = it }
+        )
+        if (withMapApp) {
+            mapApps()
+            return@SettingsPage
+        }
 
         if (setup != GuideSetup.DONE) {
-            SetupNotice(
+            NoticeCard(
                 title = stringResource(R.string.guide_location),
                 text = stringResource(
                     if (setup == GuideSetup.PERMISSION) R.string.guide_location_permission else R.string.lost_bud_location_off
                 ),
-                important = !settings.followsMapApps,
+                important = true,
                 actionLabel = stringResource(if (setup == GuideSetup.PERMISSION) R.string.allow else R.string.open_settings),
                 onAction = onSetup
             )
@@ -355,7 +370,6 @@ fun SoundGuideScreen(
                 styledListItem(
                     contentText = stringResource(if (isSaving) R.string.guide_saving else R.string.guide_save_here),
                     supportingText = stringResource(R.string.guide_save_here_description),
-                    orientation = StyledListItemOrientation.Vertical,
                     onClick = saveHere,
                     enabled = !isSaving && setup == GuideSetup.DONE,
                     leadingContent = shapedLeadingIcon(ExpressiveIcons.MyLocation, MaterialShapes.Cookie6Sided)
@@ -370,7 +384,7 @@ fun SoundGuideScreen(
             onCheckedChange = onFollowsStreetsChanged
         )
         if (settings.followsStreets && !isOnline) {
-            SetupNotice(
+            NoticeCard(
                 title = stringResource(R.string.guide_no_network),
                 text = stringResource(R.string.guide_no_network_description),
                 important = true,
@@ -402,7 +416,7 @@ fun MapApps(
     if (!settings.followsMapApps) return
 
     if (!isAllowed) {
-        SetupNotice(
+        NoticeCard(
             title = stringResource(R.string.guide_notifications),
             text = stringResource(R.string.guide_notifications_description),
             important = true,
@@ -459,7 +473,6 @@ private fun Places(title: String, places: List<Destination>, enabled: Boolean, s
             styledListItem(
                 contentText = place.name.substringBefore(','),
                 supportingText = place.name.substringAfter(", ", "").ifBlank { null },
-                orientation = StyledListItemOrientation.Vertical,
                 onClick = { start(place) },
                 enabled = enabled,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.Walk, MaterialShapes.SoftBurst)
@@ -501,8 +514,7 @@ private fun Walking(state: SoundGuide.State, phoneAzimuth: () -> Float, stop: ()
         StyledList {
             styledListItem(
                 contentText = phrases.turn(turn).replaceFirstChar { it.uppercase() },
-                supportingText = phrases.distance(Guide.rounded(state.distanceToTurn)),
-                orientation = StyledListItemOrientation.Vertical
+                supportingText = phrases.distance(Guide.rounded(state.distanceToTurn))
             )
         }
     }
@@ -520,25 +532,26 @@ private fun Walking(state: SoundGuide.State, phoneAzimuth: () -> Float, stop: ()
 @Composable
 private fun Arrow(direction: Float?, phoneAzimuth: () -> Float) {
     val colors = MaterialTheme.colorScheme
+    val factor = if (isCompact()) 0.6f else 1f
     val currentDirection by rememberUpdatedState(direction)
 
-    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxWidth().padding(vertical = if (isCompact()) 0.dp else 8.dp), contentAlignment = Alignment.Center) {
         MorphingBlob(
             shapes = BlobShapes.Accent,
             color = if (direction == null) colors.surfaceContainerHighest else colors.primaryContainer,
-            modifier = Modifier.size(200.dp)
+            modifier = Modifier.size(200.dp * factor)
         )
         if (direction == null) {
             Icon(
                 imageVector = ExpressiveIcons.MyLocation,
                 contentDescription = null,
-                modifier = Modifier.size(72.dp),
+                modifier = Modifier.size(72.dp * factor),
                 tint = colors.onSurfaceVariant
             )
         } else {
             Spacer(
                 modifier = Modifier
-                    .size(104.dp)
+                    .size(104.dp * factor)
                     .graphicsLayer { rotationZ = turnBetween(phoneAzimuth(), currentDirection ?: 0f) }
                     .drawBehind {
                         val path = Path().apply {

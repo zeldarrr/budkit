@@ -39,7 +39,6 @@ import me.kavishdevar.librepods.core.devices.PacketDestination
 import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
 import me.kavishdevar.librepods.presentation.components.primitives.StyledInputField
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.icons.richText
 import me.kavishdevar.librepods.presentation.viewmodel.AppleUiState
@@ -308,7 +307,6 @@ fun DebugScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                         },
-                        orientation = StyledListItemOrientation.Vertical,
                         onClick = if (packet.destination == PacketDestination.DEVICE || packet.opcode == MessageOpcode.CONTROL_COMMAND) {
                             {
                                 inputState.edit {

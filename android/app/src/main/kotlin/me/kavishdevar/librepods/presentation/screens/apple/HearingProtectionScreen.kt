@@ -18,31 +18,18 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.PageHero
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 
 @Composable
@@ -50,58 +37,39 @@ fun HearingProtectionScreen(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?
 ) {
-    val backdrop = rememberLayerBackdrop()
     val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
 
     val state = uiState.state
 
-    StyledScaffold(
+    SettingsPage(
         title = stringResource(R.string.hearing_protection),
         navigateBack = navigateBack
-    ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(backdrop)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(topPadding))
+    ) {
+        PageHero(icon = ExpressiveIcons.HealthAndSafety)
 
-            if (LocalDesign.current.system == DesignSystem.Material) {
-                PageHero(icon = ExpressiveIcons.HealthAndSafety)
-            }
-
-            if (uiState.vendorIdHook) {
-                StyledToggle(
-                    title = stringResource(R.string.environmental_noise),
-                    label = stringResource(R.string.loud_sound_reduction),
-                    description = stringResource(R.string.loud_sound_reduction_description),
-                    checked = state.loudSoundReductionEnabled,
-                    onCheckedChange = {
-                        viewModel.writeATTCharacteristic(
-                            ATTHandle.LOUD_SOUND_REDUCTION,
-                            byteArrayOf(if (it) 1.toByte() else 0.toByte())
-                        )
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-            }
+        if (uiState.vendorIdHook) {
             StyledToggle(
-                title = stringResource(R.string.workspace_use),
-                label = stringResource(R.string.ppe),
-                description = stringResource(R.string.workspace_use_description),
-                checked = state.controlStates[ControlCommandIdentifier.PPE_TOGGLE_CONFIG]?.getOrNull(
-                    0
-                )?.toInt() == 1,
+                title = stringResource(R.string.environmental_noise),
+                label = stringResource(R.string.loud_sound_reduction),
+                description = stringResource(R.string.loud_sound_reduction_description),
+                checked = state.loudSoundReductionEnabled,
                 onCheckedChange = {
-                    viewModel.setControlCommand(
-                        ControlCommandIdentifier.PPE_TOGGLE_CONFIG, it
+                    viewModel.writeATTCharacteristic(
+                        ATTHandle.LOUD_SOUND_REDUCTION,
+                        byteArrayOf(if (it) 1.toByte() else 0.toByte())
                     )
                 }
             )
-            Spacer(modifier = Modifier.height(bottomPadding))
         }
+
+        StyledToggle(
+            title = stringResource(R.string.workspace_use),
+            label = stringResource(R.string.ppe),
+            description = stringResource(R.string.workspace_use_description),
+            checked = state.controlStates[ControlCommandIdentifier.PPE_TOGGLE_CONFIG]?.getOrNull(0)?.toInt() == 1,
+            onCheckedChange = {
+                viewModel.setControlCommand(ControlCommandIdentifier.PPE_TOGGLE_CONFIG, it)
+            }
+        )
     }
 }

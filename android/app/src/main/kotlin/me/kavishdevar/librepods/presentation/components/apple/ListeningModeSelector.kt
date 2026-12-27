@@ -63,6 +63,7 @@ import androidx.compose.ui.util.fastMapIndexed
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
 import kotlin.math.roundToInt
+import me.kavishdevar.librepods.presentation.design.isCompact
 
 // the labels don't fit in the buttons with a bigger font
 private const val MAX_LABEL_FONT_SCALE = 1.3f
@@ -151,7 +152,7 @@ internal fun ListeningModeSelector(
 
     ExpandingRow(
         spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
-        height = if (showLabels) 88.dp else 56.dp,
+        height = if (!showLabels) 56.dp else if (isCompact()) 72.dp else 88.dp,
         fillHeight = !showLabels,
         labelWidth = labelWidth,
         modifier = modifier.selectableGroup()

@@ -9,11 +9,9 @@ composeBom = "2026.09.00"
 annotations = "26.1.0"
 navigationCompose = "2.10.2"
 constraintlayout = "2.2.2"
-haze = "2.0.1"
 dynamicanimation = "1.1.0"
 aboutLibraries = "15.3.0"
 materialIconsCore = "1.7.8"
-backdrop = "2.0.1"
 hilt = "2.60.1"
 #noinspection NewerVersionAvailable
 xposed = "101.0.0"
@@ -48,19 +46,12 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3",
 annotations = { group = "org.jetbrains", name = "annotations", version.ref = "annotations" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
-haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
-haze-blur = { group = "dev.chrisbanes.haze", name = "haze-blur", version.ref = "haze" }
-haze-blur-materials = { group = "dev.chrisbanes.haze", name = "haze-blur-materials", version.ref = "haze" }
-haze-blur-material3 = { group = "dev.chrisbanes.haze", name = "haze-blur-material3", version.ref = "haze" }
-haze-glass = { group = "dev.chrisbanes.haze", name = "haze-glass", version.ref = "haze" }
-haze-glass-material3 = { group = "dev.chrisbanes.haze", name = "haze-glass-material3", version.ref = "haze" }
 androidx-dynamicanimation = { group = "androidx.dynamicanimation", name = "dynamicanimation", version.ref = "dynamicanimation" }
 androidx-compose-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout"}
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 aboutlibraries-compose = { group = "com.mikepenz", name = "aboutlibraries-compose", version.ref = "aboutLibraries" }
 aboutlibraries-compose-m3 = { group = "com.mikepenz", name = "aboutlibraries-compose-m3", version.ref = "aboutLibraries" }
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core", version.ref = "materialIconsCore" }
-backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "backdrop" }
 hilt = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
 libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "xposed" }

@@ -28,9 +28,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LoadingIndicator
@@ -55,6 +53,7 @@ import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryDetailMode
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryInlineDetail
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryRow
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.components.primitives.GroupedItemSeparator
 import me.kavishdevar.librepods.presentation.components.primitives.GroupedListDefaults
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 
@@ -102,11 +101,12 @@ fun OpenSourceLicensesScreen(
                     rowExpandedBackground = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
 
-                divider = {
-                    Spacer(modifier = Modifier.height(GroupedListDefaults.Gap))
-                },
+                divider = { GroupedItemSeparator() },
 
                 libraryRow = { index, library, expanded, toggle, style ->
+                    val topCorner = if (index == 0) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
+                    val closedBottomCorner = if (index == count - 1) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
+
                     val transition = updateTransition(
                         targetState = expanded,
                         label = "library"
@@ -121,10 +121,8 @@ fun OpenSourceLicensesScreen(
                         },
                         label = "bottomCorner"
                     ) { expanded ->
-                        if (expanded) 0.dp else if (index == count - 1) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
+                        if (expanded) 0.dp else closedBottomCorner
                     }
-
-                    val topCorner = if (index == 0) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
 
                     val shape = RoundedCornerShape(
                         topStart = topCorner,
@@ -168,8 +166,8 @@ fun OpenSourceLicensesScreen(
                             modifier = Modifier
                                 .clip(
                                     RoundedCornerShape(
-                                        bottomStart = if (index == count - 1) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner,
-                                        bottomEnd = if (index == count - 1) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
+                                        bottomStart = closedBottomCorner,
+                                        bottomEnd = closedBottomCorner
                                     )
                                 )
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)

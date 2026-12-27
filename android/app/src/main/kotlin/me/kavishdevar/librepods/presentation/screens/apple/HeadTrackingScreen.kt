@@ -29,16 +29,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -78,7 +77,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.sample
@@ -87,7 +85,6 @@ import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.devices.ComponentStatus
 import me.kavishdevar.librepods.core.utils.HeadTracking
 import me.kavishdevar.librepods.core.utils.PostureTracker
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.AngularVelocityPlot
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveButton
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
@@ -95,13 +92,11 @@ import me.kavishdevar.librepods.presentation.components.apple.HeadPoseHero
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.rememberMotionHistory
 import me.kavishdevar.librepods.presentation.components.primitives.MaterialButtonStyle
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
-import me.kavishdevar.librepods.presentation.components.primitives.StyledIconButton
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
-import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.design.roundedShape
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
@@ -119,7 +114,6 @@ fun HeadTrackingScreen(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?
 ) {
-    val material = LocalDesign.current.system == DesignSystem.Material
     val debugMode = LocalDebugMode.current
 
     val headTrackingState by viewModel.uiState.collectMappedAsState { it.state.headTrackingState }
@@ -133,95 +127,57 @@ fun HeadTrackingScreen(
         }
     }
 
-    // here so that it survives while the plot is scrolled away
     val motionHistory = rememberMotionHistory()
 
     val active = headTrackingState == BuddyState.ACTIVE
     val toggleDescription = stringResource(if (active) R.string.stop_head_tracking else R.string.start_head_tracking)
 
-    StyledScaffold(
+    SettingsPage(
         title = stringResource(R.string.head_gestures),
         navigateBack = navigateBack,
-        liveContent = active,
         actionButtons = listOf(
-            { hazeInput ->
-                if (material) {
-                    FilledTonalIconToggleButton(
-                        checked = active,
-                        onCheckedChange = { if (it) viewModel.startHeadTracking() else viewModel.stopHeadTracking() },
-                        shapes = IconButtonDefaults.toggleableShapes(),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Uniform)),
-                        enabled = headTrackingState != BuddyState.WAITING
-                    ) {
-                        Icon(
-                            imageVector = if (active) MaterialIcons.Pause else Icons.Default.PlayArrow,
-                            contentDescription = toggleDescription,
-                            modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
-                        )
-                    }
-                } else {
-                    StyledIconButton(
-                        onClick = if (active) viewModel::stopHeadTracking else viewModel::startHeadTracking,
-                        hazeInput = hazeInput,
-                        enabled = headTrackingState != BuddyState.WAITING
-                    ) {
-                        Icon(
-                            imageVector = if (active) LocalIcons.current.Pause else LocalIcons.current.Play,
-                            contentDescription = toggleDescription,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                }
-            }
-        )
-    ) { topPadding, bottomPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = bottomPadding + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (material) 8.dp else 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            fun gestureTest() = item(key = "gestureTest") {
-                GestureTestSection(
-                    detectGestures = viewModel::detectHeadGestures,
-                    recenter = if (material && active) HeadTracking::recenter else null
-                )
-            }
-
-            fun gestures() = item(key = "gestures") {
-                StyledToggle(
-                    label = stringResource(R.string.head_gestures),
-                    checked = settings.headGesturesEnabled,
-                    onCheckedChange = { viewModel.setHeadGesturesEnabled(it) },
-                    description = stringResource(R.string.head_gestures_details),
-                    header = true
-                )
-            }
-
-            // there's no switch for the posture alert: nothing uses that setting yet
-
-            if (material) {
-                item(key = "head") { HeadPoseHero(state = headTrackingState, isWorn = isWorn) }
-                gestureTest()
-            }
-
-            gestures()
-
-            item(key = "plot") { AngularVelocityPlot(history = motionHistory) }
-
-            if (!material) gestureTest()
-
-            if (debugMode) {
-                item(key = "debug") {
-                    HeadTrackingDebug(
-                        interval = settings.headTrackingInterval,
-                        setInterval = viewModel::setHeadTrackingInterval
+            {
+                FilledTonalIconToggleButton(
+                    checked = active,
+                    onCheckedChange = { if (it) viewModel.startHeadTracking() else viewModel.stopHeadTracking() },
+                    shapes = IconButtonDefaults.toggleableShapes(),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Uniform)),
+                    enabled = headTrackingState != BuddyState.WAITING
+                ) {
+                    Icon(
+                        imageVector = if (active) MaterialIcons.Pause else Icons.Default.PlayArrow,
+                        contentDescription = toggleDescription,
+                        modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
                     )
                 }
             }
+        )
+    ) {
+        HeadPoseHero(state = headTrackingState, isWorn = isWorn)
+
+        GestureTestSection(
+            detectGestures = viewModel::detectHeadGestures,
+            recenter = if (active) HeadTracking::recenter else null
+        )
+
+        // there's no switch for the posture alert: nothing uses that setting yet
+        StyledToggle(
+            label = stringResource(R.string.head_gestures),
+            checked = settings.headGesturesEnabled,
+            onCheckedChange = { viewModel.setHeadGesturesEnabled(it) },
+            description = stringResource(R.string.head_gestures_details),
+            header = true
+        )
+
+        AngularVelocityPlot(history = motionHistory)
+
+        if (debugMode) {
+            HeadTrackingDebug(
+                interval = settings.headTrackingInterval,
+                setInterval = viewModel::setHeadTrackingInterval
+            )
         }
     }
 }
@@ -232,8 +188,6 @@ private fun GestureTestSection(
     detectGestures: (callback: (Boolean) -> Unit) -> Unit,
     recenter: (() -> Unit)?
 ) {
-    val material = LocalDesign.current.system == DesignSystem.Material
-
     var test by remember { mutableStateOf(GestureTest.IDLE) }
     val startTest = {
         test = GestureTest.DETECTING
@@ -251,43 +205,27 @@ private fun GestureTestSection(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (material) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ExpressiveButton(
-                    text = stringResource(R.string.test_head_gestures),
-                    icon = ExpressiveIcons.Swipe,
-                    onClick = startTest,
-                    modifier = Modifier.weight(1f)
-                )
-                if (recenter != null) {
-                    FilledTonalIconButton(
-                        onClick = recenter,
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.size(ButtonDefaults.MediumContainerHeight)
-                    ) {
-                        Icon(
-                            imageVector = ExpressiveIcons.MyLocation,
-                            contentDescription = stringResource(R.string.recenter)
-                        )
-                    }
-                }
-            }
-        } else {
-            StyledButton(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ExpressiveButton(
+                text = stringResource(R.string.test_head_gestures),
+                icon = ExpressiveIcons.Swipe,
                 onClick = startTest,
-                backdrop = rememberLayerBackdrop(),
-                modifier = Modifier.fillMaxWidth(),
-                maxScale = 0.05f,
-                materialButtonStyle = MaterialButtonStyle.Outlined
-            ) {
-                Text(
-                    stringResource(R.string.test_head_gestures),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                modifier = Modifier.weight(1f)
+            )
+            if (recenter != null) {
+                FilledTonalIconButton(
+                    onClick = recenter,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.size(ButtonDefaults.MediumContainerHeight)
+                ) {
+                    Icon(
+                        imageVector = ExpressiveIcons.MyLocation,
+                        contentDescription = stringResource(R.string.recenter)
+                    )
+                }
             }
         }
 
@@ -301,6 +239,8 @@ private fun GestureTestSection(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
+                // always the same height, so that the page doesn't move
+                .heightIn(min = 36.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             label = "gesture"
         ) { current ->
@@ -369,7 +309,6 @@ private fun HeadTrackingDebug(
             onValueChange = { sliderValue.floatValue = it },
             valueRange = 10f..200f,
             snapPoints = listOf(40f),
-            independent = true,
             description = "how often airpods report sensor information"
         )
     }
@@ -398,14 +337,12 @@ private fun QuaternionVisualizer() {
     val colorW = MaterialTheme.colorScheme.outline
     val onSurface = MaterialTheme.colorScheme.onSurface
 
-    val design = LocalDesign.current
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .height(230.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = RoundedCornerShape(if (design.system == DesignSystem.Material) 16.dp else 28.dp)
+        shape = roundedShape(16.dp)
     ) {
         Row(
             modifier = Modifier
@@ -521,7 +458,7 @@ private fun QuaternionVisualizer() {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(roundedShape(12.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer)
                             .clickable { HeadTracking.recenter() }
                             .padding(horizontal = 8.dp, vertical = 4.dp)

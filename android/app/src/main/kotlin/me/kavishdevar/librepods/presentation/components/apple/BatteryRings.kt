@@ -39,7 +39,8 @@ import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatteryStatus
 import me.kavishdevar.librepods.core.devices.DeviceComponent
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.navigation.LocalIsCurrentEntry
 
 internal const val LOW_BATTERY = 20
@@ -79,6 +80,7 @@ internal fun BatteryRings(
 
 @Composable
 private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier = Modifier) {
+    val compact = isCompact()
     val charging = battery.status == BatteryStatus.CHARGING || battery.status == BatteryStatus.OPTIMIZED_CHARGING
     val connected = battery.status != BatteryStatus.DISCONNECTED
 
@@ -123,7 +125,7 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
         Box(contentAlignment = Alignment.Center) {
             CircularWavyProgressIndicator(
                 progress = { progress.value },
-                modifier = Modifier.size(72.dp),
+                modifier = Modifier.size(if (compact) 56.dp else 72.dp),
                 color = color,
                 trackColor = MaterialTheme.colorScheme.secondaryContainer,
                 stroke = stroke,
@@ -135,12 +137,12 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
             Icon(
                 imageVector = componentIcon(battery.component, spec),
                 contentDescription = null,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(if (compact) 22.dp else 26.dp),
                 tint = MaterialTheme.colorScheme.onSurface
             )
             if (charging) {
                 ShapedIcon(
-                    icon = LocalIcons.current.Bolt,
+                    icon = MaterialIcons.Bolt,
                     containerColor = MaterialTheme.colorScheme.tertiary,
                     contentColor = MaterialTheme.colorScheme.onTertiary,
                     size = 24.dp,
@@ -149,7 +151,7 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
                 )
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
         Text(
             text = level,
             style = MaterialTheme.typography.titleMediumEmphasized,
@@ -169,14 +171,13 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
 
 @Composable
 private fun componentIcon(component: BatteryComponent, spec: AirPodsSpec): ImageVector {
-    val icons = LocalIcons.current
-    return remember(icons, component, spec) {
+    return remember(component, spec) {
         val type = when (component) {
             BatteryComponent.LEFT -> DeviceComponent.LEFT
             BatteryComponent.RIGHT -> DeviceComponent.RIGHT
             BatteryComponent.CASE -> DeviceComponent.CASE
             BatteryComponent.HEADSET -> DeviceComponent.HEADSET
         }
-        spec.components.find { it.type == type }?.let { icons.fromName(it.iconName) } ?: icons.Headphones
+        spec.components.find { it.type == type }?.let { MaterialIcons.fromName(it.iconName) } ?: MaterialIcons.Headphones
     }
 }

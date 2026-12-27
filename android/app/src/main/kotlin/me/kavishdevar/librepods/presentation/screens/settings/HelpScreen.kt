@@ -32,10 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.presentation.components.common.DeviceInfoCard
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.leadingShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.icons.SettingsIcons
@@ -67,7 +65,6 @@ fun HelpScreen(navigateBack: (() -> Unit)?) {
             styledListItem(
                 contentText = stringResource(R.string.github_issues),
                 supportingText = stringResource(R.string.contact_github_supporting_text),
-                orientation = StyledListItemOrientation.Vertical,
                 onClick = {
                     open(
                         "$REPOSITORY/issues/new?template=bug-report.yml" +
@@ -88,7 +85,6 @@ fun HelpScreen(navigateBack: (() -> Unit)?) {
             styledListItem(
                 contentText = stringResource(R.string.source_code),
                 supportingText = stringResource(R.string.source_code_description),
-                orientation = StyledListItemOrientation.Vertical,
                 onClick = { open(REPOSITORY) },
                 leadingContent = leadingShapedIcon(
                     imageVector = SettingsIcons.Code,
@@ -99,7 +95,6 @@ fun HelpScreen(navigateBack: (() -> Unit)?) {
             styledListItem(
                 contentText = stringResource(R.string.based_on),
                 supportingText = stringResource(R.string.based_on_description),
-                orientation = StyledListItemOrientation.Vertical,
                 onClick = { open(UPSTREAM) },
                 leadingContent = leadingShapedIcon(
                     imageVector = SettingsIcons.Code,
@@ -109,6 +104,6 @@ fun HelpScreen(navigateBack: (() -> Unit)?) {
             )
         }
 
-        DeviceInfoCard()
+        DeviceInfo()
     }
 }

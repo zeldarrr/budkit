@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -54,6 +51,9 @@ import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.design.MorphingShape
+import me.kavishdevar.librepods.presentation.design.iconPolygon
+import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.design.roundedShape
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
 @Composable
@@ -135,15 +135,12 @@ fun PermissionsPage(
         }
     }
 
-    val scrollState = rememberScrollState()
-
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(
+        OnboardingPageContent(
+            page = "Permissions",
             modifier = Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(28.dp))
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .clip(roundedShape(28.dp))
         ) {
             StyledList(title = stringResource(R.string.required_permissions)) {
                 styledListItem(
@@ -251,7 +248,7 @@ fun PermissionsPage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp),
+                .padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -323,9 +320,9 @@ private fun PermissionIcon(
     )
 
     MorphingShape(
-        polygon = if (granted) MaterialShapes.Cookie9Sided else MaterialShapes.SoftBurst,
+        polygon = iconPolygon(if (granted) MaterialShapes.Cookie9Sided else MaterialShapes.SoftBurst),
         color = containerColor,
-        modifier = Modifier.size(52.dp)
+        modifier = Modifier.size(if (isCompact()) 44.dp else 52.dp)
     ) {
         Icon(
             imageVector = imageVector,

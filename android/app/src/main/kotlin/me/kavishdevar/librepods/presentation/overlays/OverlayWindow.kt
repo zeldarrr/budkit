@@ -45,7 +45,6 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.NightTheme
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
@@ -165,26 +164,13 @@ abstract class OverlayWindow(
     private fun ThemedContent() {
         val settings = appSettings
 
-        LibrePodsTheme(
-            design = Design(
-                system = settings.designSystem,
-                iconStyle = settings.iconStyle,
-                colorStyle = settings.colorStyle,
-                paletteStyle = settings.paletteStyle,
-                overrideMaterialColor = settings.overrideMaterialColor,
-                contrastLevel = settings.contrastLevel,
-                amoledMode = settings.amoledMode
-            ),
-            accessibilitySettings = settings.accessibilitySettings,
-            fontSettings = settings.fontSettings,
-            darkTheme = isDark(settings)
-        ) {
+        LibrePodsTheme(settings = settings, darkTheme = isDark(settings)) {
             Content()
         }
     }
 
     @Composable
-    protected open fun isDark(settings: AppSettingsEntity): Boolean = when (settings.nightMode) {
+    private fun isDark(settings: AppSettingsEntity): Boolean = when (settings.nightMode) {
         NightTheme.Dark -> true
         NightTheme.Light -> false
         NightTheme.System -> isSystemInDarkTheme()

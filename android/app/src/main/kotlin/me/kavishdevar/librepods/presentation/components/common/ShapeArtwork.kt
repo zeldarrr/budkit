@@ -43,7 +43,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import me.kavishdevar.librepods.presentation.design.LocalLook
 import me.kavishdevar.librepods.presentation.design.MorphingShape
+import me.kavishdevar.librepods.presentation.design.iconPolygon
 import me.kavishdevar.librepods.presentation.design.rememberReducedMotion
 import me.kavishdevar.librepods.presentation.design.rememberSlowRotation
 
@@ -61,7 +63,7 @@ private const val MorphIntervalMillis = 3_500L
  * An icon on a large shape that turns slowly and morphs from time to time, with a few small shapes
  * around it. It is decorative: screen readers ignore it.
  *
- * Nothing moves when [animated] is false or when animations are turned off in the system settings.
+ * Nothing moves when [animated] is false or when the user turned such animations off.
  */
 @Composable
 fun ShapeArtwork(
@@ -73,7 +75,7 @@ fun ShapeArtwork(
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     animated: Boolean = true
 ) {
-    val moving = animated && !rememberReducedMotion()
+    val moving = animated && LocalLook.current.animatedShapes && !rememberReducedMotion()
     val rotation = rememberSlowRotation(running = moving)
     val appearance = remember { Animatable(if (moving) 0.7f else 1f) }
     val appearanceSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
@@ -114,7 +116,7 @@ fun ShapeArtwork(
                 .size(size * 0.2f)
         )
         MorphingShape(
-            polygon = shapes[shapeIndex % shapes.size],
+            polygon = iconPolygon(shapes[shapeIndex % shapes.size]),
             color = containerColor,
             rotation = { rotation.value },
             modifier = Modifier.size(size * 0.84f)

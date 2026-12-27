@@ -53,7 +53,6 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifi
 import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.core.devices.ConnectionState
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.data.app.IslandSettings
 import me.kavishdevar.librepods.data.app.ProximityCardSettings
 import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
@@ -66,8 +65,6 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
-import me.kavishdevar.librepods.presentation.design.AppleDarkColorScheme
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.overlays.IslandContent
 import me.kavishdevar.librepods.presentation.overlays.IslandInfo
 import me.kavishdevar.librepods.presentation.overlays.IslandPlacement
@@ -113,8 +110,7 @@ fun PopupSettingsRoute(
             application.islandWindow.show(
                 info = uiState.islandInfo(),
                 openApp = {},
-                onListeningModeChanged = { viewModel.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, it) },
-                onAdaptiveStrengthChanged = { viewModel.setControlCommand(ControlCommandIdentifier.AUTO_ANC_STRENGTH, it) }
+                onListeningModeChanged = { viewModel.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, it) }
             )
         },
         tryCard = {
@@ -138,8 +134,7 @@ private fun AppleUiState.islandInfo(): IslandInfo {
         spec = AirPodsSpecs.getSpec(metadata.model),
         batteries = state.battery,
         showOffListeningMode = value(ControlCommandIdentifier.ALLOW_OFF_OPTION) == 1,
-        listeningMode = value(ControlCommandIdentifier.LISTENING_MODE) ?: 3,
-        adaptiveStrength = value(ControlCommandIdentifier.AUTO_ANC_STRENGTH) ?: 50
+        listeningMode = value(ControlCommandIdentifier.LISTENING_MODE) ?: 3
     )
 }
 
@@ -247,7 +242,6 @@ fun PopupSettingsScreen(
 @Composable
 private fun IslandPreview(info: IslandInfo, settings: IslandSettings) {
     val colors = MaterialTheme.colorScheme
-    val isMaterial = LocalDesign.current.system == DesignSystem.Material
 
     var state by remember { mutableStateOf(IslandState.COMPACT) }
     var plays by remember { mutableIntStateOf(0) }
@@ -264,26 +258,22 @@ private fun IslandPreview(info: IslandInfo, settings: IslandSettings) {
         modifier = Modifier
             .fillMaxWidth()
             .height(if (settings.showListeningModeControl) 208.dp else 136.dp)
-            .clip(if (isMaterial) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large)
+            .clip(MaterialTheme.shapes.extraLarge)
             .background(Brush.linearGradient(listOf(colors.primaryContainer, colors.tertiaryContainer)))
             .clearAndSetSemantics {},
         contentAlignment = Alignment.TopCenter
     ) {
         val width = maxWidth - 32.dp
 
-        // the Apple one is always black
-        MaterialTheme(colorScheme = if (isMaterial) colors else AppleDarkColorScheme) {
-            IslandContent(
-                state = state,
-                info = info,
-                placement = IslandPlacement(compactTop = 16.dp, expandedTop = 16.dp, expandedWidth = width),
-                showListeningModes = settings.showListeningModeControl,
-                onListeningModeChanged = {},
-                onAdaptiveStrengthChanged = {},
-                onExpand = { plays++ },
-                onDismiss = { state = IslandState.COMPACT },
-                openApp = { state = IslandState.COMPACT }
-            )
-        }
+        IslandContent(
+            state = state,
+            info = info,
+            placement = IslandPlacement(compactTop = 16.dp, expandedTop = 16.dp, expandedWidth = width),
+            showListeningModes = settings.showListeningModeControl,
+            onListeningModeChanged = {},
+            onExpand = { plays++ },
+            onDismiss = { state = IslandState.COMPACT },
+            openApp = { state = IslandState.COMPACT }
+        )
     }
 }

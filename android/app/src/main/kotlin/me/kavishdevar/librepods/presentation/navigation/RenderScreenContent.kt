@@ -55,11 +55,11 @@ import me.kavishdevar.librepods.presentation.screens.apple.RenameScreen
 import me.kavishdevar.librepods.presentation.screens.apple.TransparencySettingsScreen
 import me.kavishdevar.librepods.presentation.screens.apple.UpdateHearingTestRoute
 import me.kavishdevar.librepods.presentation.screens.onboarding.OnboardingScreen
-import me.kavishdevar.librepods.presentation.screens.settings.AppAccessibilitySettingsRoute
 import me.kavishdevar.librepods.presentation.screens.settings.AppSettingsScreen
 import me.kavishdevar.librepods.presentation.screens.settings.BLESettingsScreenRoute
 import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppColorSettingsRoute
-import me.kavishdevar.librepods.presentation.screens.settings.appearance.HazeSettingsRoute
+import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppShapesScreen
+import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppTextScreen
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.repository.AppDataRepository
@@ -445,18 +445,13 @@ fun RenderScreenContent(
             )
         }
 
-        Screen.AppAccessibilitySettings -> {
-            AppAccessibilitySettingsRoute(
-                viewModel = appSettingsViewModel(),
-                navigateBack = navigateBack
-            )
-        }
-
         Screen.AppAppearance -> {
             AppAppearanceScreen(
                 viewModel = appSettingsViewModel(),
                 navigateBack = navigateBack,
                 navigateToColors = { navigate(Screen.AppColorSettings) },
+                navigateToText = { navigate(Screen.AppText) },
+                navigateToShapes = { navigate(Screen.AppShapes) },
                 navigateToMoreOptions = { navigate(Screen.AppAppearanceMore) }
             )
         }
@@ -464,9 +459,7 @@ fun RenderScreenContent(
         Screen.AppAppearanceMore -> {
             AppAppearanceMoreScreen(
                 viewModel = appSettingsViewModel(),
-                navigateBack = navigateBack,
-                navigateToBlur = { navigate(Screen.HazeSettings) },
-                navigateToAccessibility = { navigate(Screen.AppAccessibilitySettings) }
+                navigateBack = navigateBack
             )
         }
 
@@ -477,8 +470,15 @@ fun RenderScreenContent(
             )
         }
 
-        Screen.HazeSettings -> {
-            HazeSettingsRoute(
+        Screen.AppText -> {
+            AppTextScreen(
+                viewModel = appSettingsViewModel(),
+                navigateBack = navigateBack
+            )
+        }
+
+        Screen.AppShapes -> {
+            AppShapesScreen(
                 viewModel = appSettingsViewModel(),
                 navigateBack = navigateBack
             )

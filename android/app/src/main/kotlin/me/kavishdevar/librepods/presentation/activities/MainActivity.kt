@@ -50,7 +50,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.appfunctions.AppPage
-import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.data.app.NightTheme
 import me.kavishdevar.librepods.presentation.navigation.NavigationRoot
@@ -117,24 +116,7 @@ class MainActivity: ComponentActivity() {
             CompositionLocalProvider(
                 LocalDebugMode provides settings.debugMode
             ) {
-                LibrePodsTheme(
-                    design = Design(
-                        system = settings.designSystem,
-                        iconStyle = settings.iconStyle,
-                        blurTopBarInMaterial = settings.blurTopBarInMaterial,
-                        progressiveBlurEnabled = settings.progressiveBlurTopBar,
-                        hazePerformanceMode = settings.hazePerformanceMode,
-                        hazeBlurStyle = settings.hazeBlurStyle,
-                        colorStyle = settings.colorStyle,
-                        paletteStyle = settings.paletteStyle,
-                        overrideMaterialColor = settings.overrideMaterialColor,
-                        contrastLevel = settings.contrastLevel,
-                        amoledMode = settings.amoledMode
-                    ),
-                    accessibilitySettings = settings.accessibilitySettings,
-                    fontSettings = settings.fontSettings,
-                    darkTheme = darkTheme
-                ) {
+                LibrePodsTheme(settings = settings, darkTheme = darkTheme) {
 //                For demo screenshots
 //                val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
 //                windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

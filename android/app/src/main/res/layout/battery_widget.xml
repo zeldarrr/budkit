@@ -79,7 +79,8 @@
                 android:textSize="20sp"
                 android:textColor="@color/widget_on_surface"
                 android:maxLines="1"
-                android:fontFamily="@font/inter"
+                android:fontFamily="@font/google_sans_flex"
+                android:fontVariationSettings="'ROND' 100, 'wght' 600"
                 android:gravity="center"
                 android:textFontWeight="600"
                 android:text="@string/phone" />
@@ -145,7 +146,8 @@
                 android:textSize="20sp"
                 android:textColor="@color/widget_on_surface"
                 android:maxLines="1"
-                android:fontFamily="@font/inter"
+                android:fontFamily="@font/google_sans_flex"
+                android:fontVariationSettings="'ROND' 100, 'wght' 600"
                 android:gravity="center"
                 android:textFontWeight="600"
                 android:text="@string/left" />
@@ -211,7 +213,8 @@
                 android:textFontWeight="600"
                 android:textColor="@color/widget_on_surface"
                 android:maxLines="1"
-                android:fontFamily="@font/inter"
+                android:fontFamily="@font/google_sans_flex"
+                android:fontVariationSettings="'ROND' 100, 'wght' 600"
                 android:gravity="center"
                 android:text="@string/right" />
         </LinearLayout>
@@ -276,7 +279,8 @@
                 android:textColor="@color/widget_on_surface"
                 android:maxLines="1"
                 android:gravity="center"
-                android:fontFamily="@font/inter"
+                android:fontFamily="@font/google_sans_flex"
+                android:fontVariationSettings="'ROND' 100, 'wght' 600"
                 android:textFontWeight="600"
                 android:text="@string/case_alt" />
         </LinearLayout>

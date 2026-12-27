@@ -46,11 +46,10 @@ import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -192,7 +191,6 @@ private fun SpatialAudioSettings(
                 supportingText = stringResource(
                     if (settings.spatialProfile == SpatialProfile()) R.string.spatial_setup_description else R.string.spatial_setup_done
                 ),
-                orientation = StyledListItemOrientation.Vertical,
                 onClick = navigateToSetup,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.Hearing)
             )
@@ -242,8 +240,7 @@ private fun ToneVolumeSlider(
         onValueChange = { sliderValue.floatValue = it },
         valueRange = 15f..100f,
         snapPoints = listOf(80f),
-        startImageVector = LocalIcons.current.SpeakerMin,
-        endImageVector = LocalIcons.current.SpeakerMax,
-        independent = true
+        startImageVector = MaterialIcons.SpeakerMin,
+        endImageVector = MaterialIcons.SpeakerMax
     )
 }

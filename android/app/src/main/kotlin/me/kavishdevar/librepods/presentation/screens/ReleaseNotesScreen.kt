@@ -72,14 +72,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.Design
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.data.updates.UpdateItem
 import me.kavishdevar.librepods.data.updates.updates
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.design.MorphingShape
 import me.kavishdevar.librepods.presentation.design.rememberReducedMotion
+import me.kavishdevar.librepods.presentation.design.roundedShape
 
 @Composable
 fun ReleaseNotesScreen(
@@ -94,192 +92,208 @@ fun ReleaseNotesScreen(
     val topPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val design = LocalDesign.current
-    val m3eEnabled = design.system == DesignSystem.Material
-
-    LibrePodsTheme(
-        design = Design(
-            system = DesignSystem.Material,
-        )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(52.dp)),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
+        Spacer(modifier = Modifier.height(topPadding))
+        Text(
+            text = stringResource(R.string.what_s_new),
+            style = MaterialTheme.typography.displayMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center
+        )
+
+        val versionName = BuildConfig.VERSION_NAME.removeSuffix("-debug").removeSuffix("-play")
+        val url = "https://github.com/zeldarrr/budkit/releases/tag/v$versionName"
+        val fullText = "${stringResource(R.string.version)} $versionName"
+        val textColor = MaterialTheme.colorScheme.primary
+
+        val annotatedString = buildAnnotatedString {
+            append(fullText)
+            addLink(
+                url = LinkAnnotation.Url(
+                    url = url,
+                    styles = TextLinkStyles(
+                        style = SpanStyle(color = textColor)
+                    )
+                ),
+                start = 0,
+                end = fullText.length
+            )
+        }
+        Text(
+            text = annotatedString,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+            textDecoration = TextDecoration.Underline
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalUncontainedCarousel(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(52.dp)),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(topPadding))
-            Text(
-                text = stringResource(R.string.what_s_new),
-                style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center
-            )
+                .fillMaxWidth()
+                .weight(1f),
+            state = state,
+            itemSpacing = 16.dp,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            itemWidth = LocalWindowInfo.current.containerDpSize.width - 64.dp,
+            flingBehavior = CarouselDefaults.singleAdvanceFlingBehavior(state)
+        ) { index ->
 
-            val versionName = BuildConfig.VERSION_NAME.removeSuffix("-debug").removeSuffix("-play")
-            val url = "https://github.com/zeldarrr/budkit/releases/tag/v$versionName"
-            val fullText = "${stringResource(R.string.version)} $versionName"
-            val textColor = MaterialTheme.colorScheme.primary
-
-            val annotatedString = buildAnnotatedString {
-                append(fullText)
-                addLink(
-                    url = LinkAnnotation.Url(
-                        url = url,
-                        styles = TextLinkStyles(
-                            style = SpanStyle(color = textColor)
-                        )
-                    ),
-                    start = 0,
-                    end = fullText.length
-                )
-            }
-            Text(
-                text = annotatedString,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.tertiary,
-                textDecoration = TextDecoration.Underline
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalUncontainedCarousel(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                state = state,
-                itemSpacing = 16.dp,
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                itemWidth = LocalWindowInfo.current.containerDpSize.width - 64.dp,
-                flingBehavior = CarouselDefaults.singleAdvanceFlingBehavior(state)
-            ) { index ->
-
-                val shape = rememberMaskShape(RoundedCornerShape(48.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = shape,
-                    modifier = Modifier.fillMaxSize()
+            val shape = rememberMaskShape(roundedShape(48.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = shape,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                    ) {
-                        if (index != updates.size) {
-                            val updateItem = updates[index]
+                    if (index != updates.size) {
+                        val updateItem = updates[index]
 
-                            val deviceBorderColor = MaterialTheme.colorScheme.tertiary
+                        val deviceBorderColor = MaterialTheme.colorScheme.tertiary
 
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 16.dp)
+                                .heightIn(max = 700.dp)
+                                .align(Alignment.TopCenter)
+                                .drawWithCache {
+                                    val path = createTopWavyRectPath(
+                                        width = size.width,
+                                        height = size.height,
+                                        cornerRadius = 52.dp.toPx(),
+                                        amplitude = 4.dp.toPx(),
+                                        wavelength = 36.dp.toPx()
+                                    )
+                                    onDrawWithContent {
+                                        drawContent()
+
+                                        drawPath(
+                                            path,
+                                            color = deviceBorderColor,
+                                            style = Stroke(
+                                                width = 4.dp.toPx()
+                                            )
+                                        )
+                                    }
+                                }
+
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .padding(top = 16.dp)
-                                    .heightIn(max = 700.dp)
-                                    .align(Alignment.TopCenter)
-                                    .drawWithCache {
-                                        val path = createTopWavyRectPath(
-                                            width = size.width,
-                                            height = size.height,
-                                            cornerRadius = 52.dp.toPx(),
-                                            amplitude = 4.dp.toPx(),
-                                            wavelength = 36.dp.toPx()
-                                        )
-                                        onDrawWithContent {
-                                            drawContent()
+                                    .padding(2.dp)
+                                    .clip(RoundedCornerShape(50.dp))
+                            ) {
+                                CompositionLocalProvider(
+                                    LocalDensity provides Density(
+                                        density = LocalDensity.current.density * 0.8f,
+                                        fontScale = LocalDensity.current.fontScale
+                                    )
+                                ) {
+                                    updateItem.demoComposeable()
+                                }
+                            }
+                        }
 
-                                            drawPath(
-                                                path,
-                                                color = deviceBorderColor,
-                                                style = Stroke(
-                                                    width = 4.dp.toPx()
-                                                )
-                                            )
+                        Box(
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .aspectRatio(1f)
+                                .background(
+                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.9f),
+                                    MaterialShapes.Arch.toShape()
+                                )
+                                .align(Alignment.BottomCenter)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .padding(32.dp)
+                                    .align(Alignment.Center),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(updateItem.titleRes),
+                                    style = MaterialTheme.typography.displayMediumEmphasized,
+                                    color = MaterialTheme.colorScheme.onTertiary,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(updateItem.descriptionRes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onTertiary,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    } else {
+                        var pressed by remember { mutableStateOf(false) }
+
+                        val rotationSpeed by animateFloatAsState(
+                            targetValue = if (pressed) 0f else 1f,
+                            animationSpec = tween(1200),
+                            label = "rotationSpeed"
+                        )
+
+                        var rotation by remember { mutableFloatStateOf(0f) }
+
+                        val reducedMotion = rememberReducedMotion()
+
+                        LaunchedEffect(reducedMotion) {
+                            if (reducedMotion) return@LaunchedEffect
+
+                            var lastFrame = withFrameNanos { it }
+
+                            while (true) {
+                                val frame = withFrameNanos { it }
+
+                                val dt = (frame - lastFrame) / 1_000_000_000f
+                                lastFrame = frame
+
+                                rotation += 60f * rotationSpeed * dt
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .align(Alignment.Center)
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onPress = {
+                                            pressed = true
+                                            tryAwaitRelease()
+                                            pressed = false
+                                        }
+                                    )
+                                }
+                        ) {
+                            MorphingShape(
+                                polygon = if (pressed) MaterialShapes.SoftBurst else MaterialShapes.Cookie7Sided,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                rotation = { rotation },
+                                modifier = Modifier
+                                    .size(240.dp)
+                                    .align(Alignment.Center)
+                                    .semantics {
+                                        role = Role.Button
+                                        onClick {
+                                            releaseNotesShown()
+                                            true
                                         }
                                     }
-
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(2.dp)
-                                        .clip(RoundedCornerShape(50.dp))
-                                ) {
-                                    CompositionLocalProvider(
-                                        LocalDensity provides Density(
-                                            density = LocalDensity.current.density * 0.8f,
-                                            fontScale = LocalDensity.current.fontScale
-                                        ),
-                                        LocalDesign provides design
-                                    ) {
-                                        updateItem.demoComposeable()
-                                    }
-                                }
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .padding(12.dp)
-                                    .aspectRatio(1f)
-                                    .background(
-                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.9f),
-                                        MaterialShapes.Arch.toShape()
-                                    )
-                                    .align(Alignment.BottomCenter)
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .padding(32.dp)
-                                        .align(Alignment.Center),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(updateItem.titleRes),
-                                        style = MaterialTheme.typography.displayMediumEmphasized,
-                                        color = MaterialTheme.colorScheme.onTertiary,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = stringResource(updateItem.descriptionRes),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onTertiary,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        } else {
-                            var pressed by remember { mutableStateOf(false) }
-
-                            val rotationSpeed by animateFloatAsState(
-                                targetValue = if (pressed) 0f else 1f,
-                                animationSpec = tween(1200),
-                                label = "rotationSpeed"
-                            )
-
-                            var rotation by remember { mutableFloatStateOf(0f) }
-
-                            val reducedMotion = rememberReducedMotion()
-
-                            LaunchedEffect(reducedMotion) {
-                                if (reducedMotion) return@LaunchedEffect
-
-                                var lastFrame = withFrameNanos { it }
-
-                                while (true) {
-                                    val frame = withFrameNanos { it }
-
-                                    val dt = (frame - lastFrame) / 1_000_000_000f
-                                    lastFrame = frame
-
-                                    rotation += 60f * rotationSpeed * dt
-                                }
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .align(Alignment.Center)
                                     .pointerInput(Unit) {
                                         detectTapGestures(
+                                            onTap = { releaseNotesShown() },
                                             onPress = {
                                                 pressed = true
                                                 tryAwaitRelease()
@@ -288,45 +302,19 @@ fun ReleaseNotesScreen(
                                         )
                                     }
                             ) {
-                                MorphingShape(
-                                    polygon = if (pressed) MaterialShapes.SoftBurst else MaterialShapes.Cookie7Sided,
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                    rotation = { rotation },
-                                    modifier = Modifier
-                                        .size(240.dp)
-                                        .align(Alignment.Center)
-                                        .semantics {
-                                            role = Role.Button
-                                            onClick {
-                                                releaseNotesShown()
-                                                true
-                                            }
-                                        }
-                                        .pointerInput(Unit) {
-                                            detectTapGestures(
-                                                onTap = { releaseNotesShown() },
-                                                onPress = {
-                                                    pressed = true
-                                                    tryAwaitRelease()
-                                                    pressed = false
-                                                }
-                                            )
-                                        }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Default.ArrowForward,
-                                        contentDescription = stringResource(R.string.next_step),
-                                        modifier = Modifier.size(100.dp),
-                                        tint = MaterialTheme.colorScheme.onTertiary
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Default.ArrowForward,
+                                    contentDescription = stringResource(R.string.next_step),
+                                    modifier = Modifier.size(100.dp),
+                                    tint = MaterialTheme.colorScheme.onTertiary
+                                )
                             }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(bottomPadding))
         }
+        Spacer(modifier = Modifier.height(bottomPadding))
     }
 }
 
@@ -334,11 +322,7 @@ fun ReleaseNotesScreen(
 @Preview(uiMode = UI_MODE_NIGHT_NO, wallpaper = RED_DOMINATED_EXAMPLE, device = PIXEL_9_PRO_XL)
 @Composable
 fun ReleaseNotesScreenPreview() {
-    LibrePodsTheme(
-        design = Design(
-            system = DesignSystem.Material
-        )
-    ) {
+    LibrePodsTheme {
         ReleaseNotesScreen(
             updates = updates,
             releaseNotesShown = { }

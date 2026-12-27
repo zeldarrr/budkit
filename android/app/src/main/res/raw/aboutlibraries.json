@@ -2,9 +2,7 @@
     "libraries": [
         {
             "uniqueId": "androidx.activity:activity",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -27,9 +25,7 @@
         },
         {
             "uniqueId": "androidx.activity:activity-compose",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -52,9 +48,7 @@
         },
         {
             "uniqueId": "androidx.activity:activity-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -77,9 +71,7 @@
         },
         {
             "uniqueId": "androidx.annotation:annotation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -102,9 +94,7 @@
         },
         {
             "uniqueId": "androidx.annotation:annotation-experimental",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -127,9 +117,7 @@
         },
         {
             "uniqueId": "androidx.annotation:annotation-jvm",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -152,9 +140,7 @@
         },
         {
             "uniqueId": "androidx.appcompat:appcompat",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -177,9 +163,7 @@
         },
         {
             "uniqueId": "androidx.appcompat:appcompat-resources",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -202,9 +186,7 @@
         },
         {
             "uniqueId": "androidx.arch.core:core-common",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -224,9 +206,7 @@
         },
         {
             "uniqueId": "androidx.arch.core:core-runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -246,9 +226,7 @@
         },
         {
             "uniqueId": "androidx.autofill:autofill",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -268,9 +246,7 @@
         },
         {
             "uniqueId": "androidx.cardview:cardview",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -290,9 +266,7 @@
         },
         {
             "uniqueId": "androidx.collection:collection",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -315,9 +289,7 @@
         },
         {
             "uniqueId": "androidx.collection:collection-jvm",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -340,9 +312,7 @@
         },
         {
             "uniqueId": "androidx.collection:collection-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -365,9 +335,7 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -390,9 +358,7 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -415,9 +381,7 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -440,9 +404,7 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation-core-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -465,9 +427,7 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -490,9 +450,7 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -515,9 +473,7 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation-layout",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -540,9 +496,7 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation-layout-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -565,9 +519,7 @@
         },
         {
             "uniqueId": "androidx.compose.material3:material3",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -590,9 +542,7 @@
         },
         {
             "uniqueId": "androidx.compose.material3:material3-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -615,9 +565,7 @@
         },
         {
             "uniqueId": "androidx.compose.material:material",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -640,9 +588,7 @@
         },
         {
             "uniqueId": "androidx.compose.material:material-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -665,9 +611,7 @@
         },
         {
             "uniqueId": "androidx.compose.material:material-icons-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -690,9 +634,7 @@
         },
         {
             "uniqueId": "androidx.compose.material:material-icons-core-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -715,9 +657,7 @@
         },
         {
             "uniqueId": "androidx.compose.material:material-ripple",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -740,9 +680,7 @@
         },
         {
             "uniqueId": "androidx.compose.material:material-ripple-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -765,9 +703,7 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -790,9 +726,7 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -815,9 +749,7 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-annotation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -840,9 +772,7 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-annotation-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -865,9 +795,7 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-saveable",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -890,9 +818,7 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-saveable-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -915,9 +841,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -940,9 +864,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -965,9 +887,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-geometry",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -990,9 +910,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-geometry-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1015,9 +933,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-graphics",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1040,9 +956,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-graphics-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1065,9 +979,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-text",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1090,9 +1002,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-text-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1115,9 +1025,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1140,9 +1048,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1165,9 +1071,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling-data",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1190,9 +1094,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling-data-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1215,9 +1117,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling-preview",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1240,9 +1140,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling-preview-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1265,9 +1163,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-unit",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1290,9 +1186,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-unit-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1315,9 +1209,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-util",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1340,9 +1232,7 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-util-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1365,12 +1255,8 @@
         },
         {
             "uniqueId": "androidx.compose:compose-bom",
-            "funding": [
-                
-            ],
-            "developers": [
-                
-            ],
+            "funding": [],
+            "developers": [],
             "artifactVersion": "2025.04.00",
             "description": "A compatible set of Jetpack Compose libraries.",
             "name": "Jetpack Compose Libraries BOM",
@@ -1381,9 +1267,7 @@
         },
         {
             "uniqueId": "androidx.concurrent:concurrent-futures",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1403,9 +1287,7 @@
         },
         {
             "uniqueId": "androidx.constraintlayout:constraintlayout",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1428,9 +1310,7 @@
         },
         {
             "uniqueId": "androidx.constraintlayout:constraintlayout-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1453,9 +1333,7 @@
         },
         {
             "uniqueId": "androidx.coordinatorlayout:coordinatorlayout",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1475,9 +1353,7 @@
         },
         {
             "uniqueId": "androidx.core:core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1500,9 +1376,7 @@
         },
         {
             "uniqueId": "androidx.core:core-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1525,9 +1399,7 @@
         },
         {
             "uniqueId": "androidx.core:core-viewtree",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1550,9 +1422,7 @@
         },
         {
             "uniqueId": "androidx.cursoradapter:cursoradapter",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1572,9 +1442,7 @@
         },
         {
             "uniqueId": "androidx.customview:customview",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1594,9 +1462,7 @@
         },
         {
             "uniqueId": "androidx.customview:customview-poolingcontainer",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1616,12 +1482,8 @@
         },
         {
             "uniqueId": "androidx.databinding:viewbinding",
-            "funding": [
-                
-            ],
-            "developers": [
-                
-            ],
+            "funding": [],
+            "developers": [],
             "artifactVersion": "8.13.0",
             "description": "",
             "name": "androidx.databinding:viewbinding",
@@ -1631,9 +1493,7 @@
         },
         {
             "uniqueId": "androidx.drawerlayout:drawerlayout",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1653,9 +1513,7 @@
         },
         {
             "uniqueId": "androidx.dynamicanimation:dynamicanimation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1678,9 +1536,7 @@
         },
         {
             "uniqueId": "androidx.emoji2:emoji2",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1700,9 +1556,7 @@
         },
         {
             "uniqueId": "androidx.emoji2:emoji2-views-helper",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1722,9 +1576,7 @@
         },
         {
             "uniqueId": "androidx.fragment:fragment",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1744,9 +1596,7 @@
         },
         {
             "uniqueId": "androidx.fragment:fragment-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1766,9 +1616,7 @@
         },
         {
             "uniqueId": "androidx.graphics:graphics-path",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1791,9 +1639,7 @@
         },
         {
             "uniqueId": "androidx.graphics:graphics-shapes",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1816,9 +1662,7 @@
         },
         {
             "uniqueId": "androidx.graphics:graphics-shapes-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1841,9 +1685,7 @@
         },
         {
             "uniqueId": "androidx.interpolator:interpolator",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1863,9 +1705,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-common",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1888,9 +1728,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-common-java8",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1913,9 +1751,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-common-jvm",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1938,9 +1774,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-livedata",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1963,9 +1797,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-livedata-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -1988,9 +1820,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-livedata-core-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2013,9 +1843,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-livedata-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2038,9 +1866,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-process",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2063,9 +1889,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2088,9 +1912,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-runtime-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2113,9 +1935,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-runtime-compose",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2138,9 +1958,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-runtime-compose-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2163,9 +1981,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-runtime-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2188,9 +2004,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-runtime-ktx-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2213,9 +2027,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-viewmodel",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2238,9 +2050,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-viewmodel-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2263,9 +2073,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-viewmodel-compose",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2288,9 +2096,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-viewmodel-compose-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2313,9 +2119,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-viewmodel-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2338,9 +2142,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2363,9 +2165,7 @@
         },
         {
             "uniqueId": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2388,9 +2188,7 @@
         },
         {
             "uniqueId": "androidx.loader:loader",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2410,9 +2208,7 @@
         },
         {
             "uniqueId": "androidx.navigation:navigation-common",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2435,9 +2231,7 @@
         },
         {
             "uniqueId": "androidx.navigation:navigation-common-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2460,9 +2254,7 @@
         },
         {
             "uniqueId": "androidx.navigation:navigation-compose",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2485,9 +2277,7 @@
         },
         {
             "uniqueId": "androidx.navigation:navigation-compose-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2510,9 +2300,7 @@
         },
         {
             "uniqueId": "androidx.navigation:navigation-fragment",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2535,9 +2323,7 @@
         },
         {
             "uniqueId": "androidx.navigation:navigation-runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2560,9 +2346,7 @@
         },
         {
             "uniqueId": "androidx.navigation:navigation-runtime-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2585,9 +2369,7 @@
         },
         {
             "uniqueId": "androidx.profileinstaller:profileinstaller",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2610,9 +2392,7 @@
         },
         {
             "uniqueId": "androidx.recyclerview:recyclerview",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2635,9 +2415,7 @@
         },
         {
             "uniqueId": "androidx.resourceinspection:resourceinspection-annotation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2657,9 +2435,7 @@
         },
         {
             "uniqueId": "androidx.savedstate:savedstate",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2682,9 +2458,7 @@
         },
         {
             "uniqueId": "androidx.savedstate:savedstate-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2707,9 +2481,7 @@
         },
         {
             "uniqueId": "androidx.savedstate:savedstate-compose",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2732,9 +2504,7 @@
         },
         {
             "uniqueId": "androidx.savedstate:savedstate-compose-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2757,9 +2527,7 @@
         },
         {
             "uniqueId": "androidx.savedstate:savedstate-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2782,9 +2550,7 @@
         },
         {
             "uniqueId": "androidx.slidingpanelayout:slidingpanelayout",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2804,9 +2570,7 @@
         },
         {
             "uniqueId": "androidx.startup:startup-runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2826,9 +2590,7 @@
         },
         {
             "uniqueId": "androidx.tracing:tracing",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2851,9 +2613,7 @@
         },
         {
             "uniqueId": "androidx.tracing:tracing-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2876,9 +2636,7 @@
         },
         {
             "uniqueId": "androidx.tracing:tracing-ktx",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2901,9 +2659,7 @@
         },
         {
             "uniqueId": "androidx.transition:transition",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2926,9 +2682,7 @@
         },
         {
             "uniqueId": "androidx.vectordrawable:vectordrawable",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2948,9 +2702,7 @@
         },
         {
             "uniqueId": "androidx.vectordrawable:vectordrawable-animated",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2970,9 +2722,7 @@
         },
         {
             "uniqueId": "androidx.versionedparcelable:versionedparcelable",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -2992,9 +2742,7 @@
         },
         {
             "uniqueId": "androidx.viewpager2:viewpager2",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -3014,9 +2762,7 @@
         },
         {
             "uniqueId": "androidx.viewpager:viewpager",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -3036,9 +2782,7 @@
         },
         {
             "uniqueId": "androidx.window:window",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -3058,9 +2802,7 @@
         },
         {
             "uniqueId": "com.google.accompanist:accompanist-permissions",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Google"
@@ -3081,9 +2823,7 @@
         },
         {
             "uniqueId": "com.google.android.material:material",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "The Android Open Source Project"
@@ -3103,9 +2843,7 @@
         },
         {
             "uniqueId": "com.google.errorprone:error_prone_annotations",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Eddie Aftandilian"
@@ -3129,10 +2867,24 @@
             }
         },
         {
-            "uniqueId": "com.google.guava:listenablefuture",
-            "funding": [
-                
+            "uniqueId": "com.google.fonts:google-sans-flex",
+            "funding": [],
+            "developers": [
+                {
+                    "name": "The Google Sans Flex Authors"
+                }
             ],
+            "artifactVersion": "1.0",
+            "description": "A variable font. Google Sans Flex is a trademark of Google LLC.",
+            "name": "Google Sans Flex",
+            "website": "https://fonts.google.com/specimen/Google+Sans+Flex",
+            "licenses": [
+                "OFL-1.1"
+            ]
+        },
+        {
+            "uniqueId": "com.google.guava:listenablefuture",
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "http://www.google.com",
@@ -3154,9 +2906,7 @@
         },
         {
             "uniqueId": "com.mikepenz:aboutlibraries-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3177,9 +2927,7 @@
         },
         {
             "uniqueId": "com.mikepenz:aboutlibraries-compose-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3200,9 +2948,7 @@
         },
         {
             "uniqueId": "com.mikepenz:aboutlibraries-compose-core-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3223,9 +2969,7 @@
         },
         {
             "uniqueId": "com.mikepenz:aboutlibraries-compose-m3",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3246,9 +2990,7 @@
         },
         {
             "uniqueId": "com.mikepenz:aboutlibraries-compose-m3-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3269,9 +3011,7 @@
         },
         {
             "uniqueId": "com.mikepenz:aboutlibraries-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3292,9 +3032,7 @@
         },
         {
             "uniqueId": "com.mikepenz:aboutlibraries-core-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3315,9 +3053,7 @@
         },
         {
             "uniqueId": "com.mikepenz:fastadapter",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Mike Penz"
@@ -3337,102 +3073,8 @@
             ]
         },
         {
-            "uniqueId": "dev.chrisbanes.haze:haze",
-            "funding": [
-                
-            ],
-            "developers": [
-                {
-                    "name": "Chris Banes"
-                }
-            ],
-            "artifactVersion": "1.6.10",
-            "description": "Haze",
-            "scm": {
-                "connection": "scm:git:git://github.com/chrisbanes/haze.git",
-                "url": "https://github.com/chrisbanes/haze/",
-                "developerConnection": "scm:git:git://github.com/chrisbanes/haze.git"
-            },
-            "name": "Haze",
-            "website": "https://github.com/chrisbanes/haze/",
-            "licenses": [
-                "Apache-2.0"
-            ]
-        },
-        {
-            "uniqueId": "dev.chrisbanes.haze:haze-android",
-            "funding": [
-                
-            ],
-            "developers": [
-                {
-                    "name": "Chris Banes"
-                }
-            ],
-            "artifactVersion": "1.6.10",
-            "description": "Haze",
-            "scm": {
-                "connection": "scm:git:git://github.com/chrisbanes/haze.git",
-                "url": "https://github.com/chrisbanes/haze/",
-                "developerConnection": "scm:git:git://github.com/chrisbanes/haze.git"
-            },
-            "name": "Haze",
-            "website": "https://github.com/chrisbanes/haze/",
-            "licenses": [
-                "Apache-2.0"
-            ]
-        },
-        {
-            "uniqueId": "dev.chrisbanes.haze:haze-materials",
-            "funding": [
-                
-            ],
-            "developers": [
-                {
-                    "name": "Chris Banes"
-                }
-            ],
-            "artifactVersion": "1.6.10",
-            "description": "Haze",
-            "scm": {
-                "connection": "scm:git:git://github.com/chrisbanes/haze.git",
-                "url": "https://github.com/chrisbanes/haze/",
-                "developerConnection": "scm:git:git://github.com/chrisbanes/haze.git"
-            },
-            "name": "Haze Materials",
-            "website": "https://github.com/chrisbanes/haze/",
-            "licenses": [
-                "Apache-2.0"
-            ]
-        },
-        {
-            "uniqueId": "dev.chrisbanes.haze:haze-materials-android",
-            "funding": [
-                
-            ],
-            "developers": [
-                {
-                    "name": "Chris Banes"
-                }
-            ],
-            "artifactVersion": "1.6.10",
-            "description": "Haze",
-            "scm": {
-                "connection": "scm:git:git://github.com/chrisbanes/haze.git",
-                "url": "https://github.com/chrisbanes/haze/",
-                "developerConnection": "scm:git:git://github.com/chrisbanes/haze.git"
-            },
-            "name": "Haze Materials",
-            "website": "https://github.com/chrisbanes/haze/",
-            "licenses": [
-                "Apache-2.0"
-            ]
-        },
-        {
             "uniqueId": "org.jetbrains.androidx.lifecycle:lifecycle-common",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3454,9 +3096,7 @@
         },
         {
             "uniqueId": "org.jetbrains.androidx.lifecycle:lifecycle-runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3478,9 +3118,7 @@
         },
         {
             "uniqueId": "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3502,9 +3140,7 @@
         },
         {
             "uniqueId": "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3526,9 +3162,7 @@
         },
         {
             "uniqueId": "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-savedstate",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3550,9 +3184,7 @@
         },
         {
             "uniqueId": "org.jetbrains.androidx.savedstate:savedstate",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3574,9 +3206,7 @@
         },
         {
             "uniqueId": "org.jetbrains.androidx.savedstate:savedstate-compose",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3598,9 +3228,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.animation:animation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3622,9 +3250,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.animation:animation-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3646,9 +3272,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.annotation-internal:annotation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3670,9 +3294,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.collection-internal:collection",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3694,9 +3316,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.foundation:foundation",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3718,9 +3338,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.foundation:foundation-layout",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3742,9 +3360,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material3:material3",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3766,9 +3382,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material:material-ripple",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3790,9 +3404,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.runtime:runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3814,9 +3426,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.runtime:runtime-saveable",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3838,9 +3448,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3862,9 +3470,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-backhandler",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3886,9 +3492,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-backhandler-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3910,9 +3514,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-backhandler-android-debug",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3934,9 +3536,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-geometry",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3958,9 +3558,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-graphics",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -3982,9 +3580,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-text",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4006,9 +3602,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-tooling-preview",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4030,9 +3624,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-unit",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4054,9 +3646,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-util",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4078,9 +3668,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-android-extensions-runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4102,9 +3690,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-bom",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4126,9 +3712,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-parcelize-runtime",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4150,9 +3734,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-stdlib",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4174,9 +3756,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlin:kotlin-stdlib-common",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4198,9 +3778,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-collections-immutable",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4220,9 +3798,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4242,9 +3818,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4264,9 +3838,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4286,9 +3858,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4308,9 +3878,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4330,9 +3898,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-bom",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4352,9 +3918,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-core",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4374,9 +3938,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4396,9 +3958,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-json",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4418,9 +3978,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4440,9 +3998,7 @@
         },
         {
             "uniqueId": "org.jetbrains:annotations",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "organisationUrl": "https://www.jetbrains.com",
@@ -4464,9 +4020,7 @@
         },
         {
             "uniqueId": "org.jspecify:jspecify",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "Kevin Bourrillion"
@@ -4487,9 +4041,7 @@
         },
         {
             "uniqueId": "org.lsposed.hiddenapibypass:hiddenapibypass",
-            "funding": [
-                
-            ],
+            "funding": [],
             "developers": [
                 {
                     "name": "LSPosed"
@@ -4516,6 +4068,14 @@
             "url": "https://spdx.org/licenses/Apache-2.0.html",
             "spdxId": "Apache-2.0",
             "name": "Apache License 2.0"
+        },
+        "OFL-1.1": {
+            "content": "Copyright 2015 The Google Sans Flex Authors (https://github.com/googlefonts/googlesans-flex)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.",
+            "hash": "OFL-1.1",
+            "internalHash": "OFL-1.1",
+            "url": "https://openfontlicense.org",
+            "spdxId": "OFL-1.1",
+            "name": "SIL Open Font License 1.1"
         }
     }
 }

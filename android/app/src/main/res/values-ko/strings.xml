@@ -1,13 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_description">Apple 생태계 밖에서도 AirPods의 기능을 자유롭게 사용하세요.</string>
     <string name="app_widget_description">홈 화면에서 AirPods 배터리 상태를 바로 확인하세요!</string>
-    <string name="accessibility">손쉬운 사용</string>
     <string name="tone_volume">효과음 음량</string>
     <string name="tone_volume_description">AirPods에서 재생되는 효과음의 음량을 조절합니다.</string>
     <string name="adaptive_audio">적응형 오디오</string>
-    <string name="customize_adaptive_audio">적응형 오디오 조절</string>
     <string name="adaptive_audio_description">적응형 오디오는 주변 환경에 맞춰 외부 소음을 차단하거나 들려줍니다. 외부 소음을 얼마나 허용할지 조절할 수 있습니다.</string>
-    <string name="buds">이어버드</string>
     <string name="case_alt">케이스</string>
     <string name="name">이름</string>
     <string name="listening_mode">소음 제어</string>
@@ -211,8 +208,7 @@
     <string name="custom">사용자 지정</string>
     <string name="recommended">권장</string>
     <string name="appearance">화면 스타일</string>
-    <string name="material3e">Material 3 Expressive</string>
-    <string name="update_m3e_description">BudKit가 새로운 글꼴 스타일과 적응형 색상 테마를 포함한 Material 3 Expressive 기반의 새 디자인을 지원합니다.\n앱 설정에서 Apple 스타일로 다시 전환할 수 있습니다.</string>
+    <string name="update_m3e_description">BudKit가 새로운 글꼴 스타일과 적응형 색상 테마를 포함한 Material 3 Expressive 기반의 새 디자인을 지원합니다.</string>
     <string name="update_equalizer_description">최신 AirPods 베타 펌웨어에서만 사용할 수 있습니다. 베타 펌웨어를 설치하려면 OS 버전 27이 설치된 Apple 기기가 필요합니다.</string>
     <string name="what_s_new">새로운 기능</string>
     <string name="reconnecting">다시 연결 중</string>

@@ -42,7 +42,9 @@ import me.kavishdevar.librepods.core.devices.AirPodsSpec
 import me.kavishdevar.librepods.core.devices.ComponentStatus
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.DeviceComponentState
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.design.LocalLook
+import me.kavishdevar.librepods.presentation.design.LocalPageIsTight
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.navigation.LocalIsCurrentEntry
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -55,6 +57,11 @@ internal fun DeviceArtwork(
     modifier: Modifier = Modifier
 ) {
     val connecting = connectionState == ConnectionState.CONNECTING
+    val factor = when {
+        LocalLook.current.compact -> 0.6f
+        LocalPageIsTight.current -> 0.85f
+        else -> 1f
+    }
 
     val scale = animateFloatAsState(
         targetValue = when (connectionState) {
@@ -74,7 +81,7 @@ internal fun DeviceArtwork(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(232.dp),
+            .height(232.dp * factor),
         contentAlignment = Alignment.Center
     ) {
         MorphingBlob(
@@ -93,7 +100,7 @@ internal fun DeviceArtwork(
             interval = if (connecting) 50.milliseconds else 5.seconds,
             rotationStep = if (connecting) 90f else 40f,
             modifier = Modifier
-                .size(228.dp)
+                .size(228.dp * factor)
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
@@ -105,7 +112,7 @@ internal fun DeviceArtwork(
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .size(width = 176.dp, height = 156.dp)
+                .size(width = 176.dp * factor, height = 156.dp * factor)
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
@@ -116,8 +123,8 @@ internal fun DeviceArtwork(
         spec.caseImageRes?.let { caseImageRes ->
             Box(
                 modifier = Modifier
-                    .offset(x = 100.dp, y = 68.dp)
-                    .size(96.dp)
+                    .offset(x = 100.dp * factor, y = 68.dp * factor)
+                    .size(96.dp * factor)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
@@ -134,13 +141,13 @@ internal fun DeviceArtwork(
                     animated = LocalIsCurrentEntry.current && connectionState == ConnectionState.CONNECTED,
                     interval = 7.seconds,
                     rotationStep = -45f,
-                    modifier = Modifier.size(96.dp)
+                    modifier = Modifier.size(96.dp * factor)
                 )
                 Image(
                     painter = painterResource(caseImageRes),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(60.dp * factor)
                 )
             }
         }
@@ -209,8 +216,8 @@ internal fun ConnectionChip(connectionState: ConnectionState, modifier: Modifier
                         color = LocalContentColor.current
                     )
 
-                    ConnectionState.CONNECTED -> ChipIcon(LocalIcons.current.Check)
-                    ConnectionState.AVAILABLE -> ChipIcon(LocalIcons.current.Bluetooth)
+                    ConnectionState.CONNECTED -> ChipIcon(MaterialIcons.Check)
+                    ConnectionState.AVAILABLE -> ChipIcon(MaterialIcons.Bluetooth)
                     ConnectionState.DISCONNECTED -> ChipIcon(ExpressiveIcons.LinkOff)
                 }
                 Text(

@@ -1,13 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_description">Sử dụng AirPods của bạn mà không cần hệ sinh thái của Apple.</string>
     <string name="app_widget_description">Xem trạng thái pin AirPods trên màn hình chính!</string>
-    <string name="accessibility">Trợ năng</string>
     <string name="tone_volume">Âm lượng âm báo</string>
     <string name="tone_volume_description">Điều chỉnh âm lượng của hiệu ứng âm thanh do AirPods phát ra.</string>
     <string name="adaptive_audio">Âm thanh thích ứng</string>
-    <string name="customize_adaptive_audio">Tùy chỉnh âm thanh thích ứng</string>
     <string name="adaptive_audio_description">Âm thanh thích ứng tự động phản ứng với môi trường xung quanh và chặn hoặc cho phép tiếng ồn bên ngoài. Bạn có thể tùy chỉnh Âm thanh thích ứng để cho phép nhiều hoặc ít tiếng ồn hơn.</string>
-    <string name="buds">Tai nghe</string>
     <string name="case_alt">Hộp sạc</string>
     <string name="name">Tên</string>
     <string name="listening_mode">Chế độ nghe</string>

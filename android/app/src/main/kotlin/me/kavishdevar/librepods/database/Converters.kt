@@ -10,7 +10,7 @@ import me.kavishdevar.librepods.core.data.apple.AppleCache
 import me.kavishdevar.librepods.core.devices.AppleMetadata
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.data.app.AccessibilitySettings
-import me.kavishdevar.librepods.data.app.FontSettings
+import me.kavishdevar.librepods.data.app.Look
 import me.kavishdevar.librepods.data.app.IslandSettings
 import me.kavishdevar.librepods.data.app.ProximityCardSettings
 import kotlin.time.Instant
@@ -67,11 +67,11 @@ object Converters {
         cbor.decodeFromByteArray(bytes)
 
     @ColumnTypeConverter
-    fun fontSettingsToBytes(settings: FontSettings): ByteArray =
-        cbor.encodeToByteArray(settings)
+    fun lookToBytes(look: Look): ByteArray =
+        cbor.encodeToByteArray(look)
 
     @ColumnTypeConverter
-    fun bytesToFontSettings(bytes: ByteArray): FontSettings =
+    fun bytesToLook(bytes: ByteArray): Look =
         cbor.decodeFromByteArray(bytes)
 
     @ColumnTypeConverter

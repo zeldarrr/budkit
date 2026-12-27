@@ -179,16 +179,16 @@ sealed interface Screen: NavKey {
     ): DeviceScreen
 
     @Serializable
-    data object AppAccessibilitySettings: Screen
-
-    @Serializable
     data object AppAppearance: Screen
 
     @Serializable
     data object AppColorSettings: Screen
 
     @Serializable
-    data object HazeSettings: Screen
+    data object AppText: Screen
+
+    @Serializable
+    data object AppShapes: Screen
 
     @Serializable
     data class ProxConnectSettings(

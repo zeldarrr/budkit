@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.appwidget.AppWidgetManager
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.ActivityNotFoundException
@@ -138,6 +139,7 @@ private const val SLEEP_NOTIFICATION_TAG = "sleep"
 private val LEFT_BEHIND_ALERT_DELAY = 90.seconds
 private val END_OF_SPEECH_DELAY = 6.seconds
 private val SLEEP_PAUSE_COOLDOWN = 5.minutes
+private val SLEEP_PAUSE_DELAY = 2.seconds
 private val CACHE_SAVE_DELAY = 500.milliseconds
 
 @SuppressLint("MissingPermission")
@@ -604,6 +606,7 @@ class LibrePodsService: Service() {
         val bondedDevices = bluetoothAdapter.bondedDevices
 
         bondedDevices.forEach { bluetoothDevice ->
+            if (MacAddress(bluetoothDevice.address) in devices.value) return@forEach
             val device = createDevice(bluetoothDevice)
             if (device != null) {
                 val notificationManager = getSystemService(NotificationManager::class.java)
@@ -622,6 +625,13 @@ class LibrePodsService: Service() {
     private val bluetoothReceiver = object : BroadcastReceiver() {
         @SuppressLint("MissingPermission")
         override fun onReceive(context: Context?, intent: Intent) {
+            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                // the paired devices are unknown while Bluetooth is off, which it may have been when the service started
+                val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                if (state == BluetoothAdapter.STATE_ON) onConnectionEvent { loadDevices() }
+                return
+            }
+
             val bluetoothDevice = intent.getParcelableExtra(
                 "android.bluetooth.device.extra.DEVICE",
                 BluetoothDevice::class.java
@@ -655,6 +665,7 @@ class LibrePodsService: Service() {
             addAction("android.bluetooth.device.action.ACL_CONNECTED")
             addAction("android.bluetooth.device.action.ACL_DISCONNECTED")
             addAction("android.bluetooth.device.action.UUID")
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
 
         registerReceiver(bluetoothReceiver, intentFilter, RECEIVER_EXPORTED)
@@ -864,7 +875,7 @@ class LibrePodsService: Service() {
                 }
 
                 if (state.controlStates !== previousState.controlStates && islandWindow.isVisible) {
-                    islandWindow.updateListeningMode(state.listeningMode, state.adaptiveStrength, state.showsOffListeningMode)
+                    islandWindow.updateListeningMode(state.listeningMode, state.showsOffListeningMode)
                 }
 
                 if (!state.battery.hasSameState(previousState.battery)) {
@@ -1204,7 +1215,10 @@ class LibrePodsService: Service() {
                 val isEnabled = device.state.value.controlStates[ControlCommandIdentifier.SLEEP_DETECTION_CONFIG]
                     ?.getOrNull(0) == 0x01.toByte()
 
-                if (isEnabled && MediaController.pauseForSleep()) {
+                if (!isEnabled) return@collect
+                // AirPods usually pause by themselves
+                delay(SLEEP_PAUSE_DELAY)
+                if (MediaController.pauseForSleep()) {
                     lastPause = TimeSource.Monotonic.markNow()
                     Log.i(TAG, "paused the media, ${device.macAddress.toRedactedString()} detected sleep")
                     showSleepNotification(device)
@@ -1374,14 +1388,12 @@ class LibrePodsService: Service() {
                             reversed = reversed,
                             otherDeviceName = otherDeviceName,
                             showOffListeningMode = state.showsOffListeningMode,
-                            listeningMode = state.listeningMode,
-                            adaptiveStrength = state.adaptiveStrength
+                            listeningMode = state.listeningMode
                         ),
                         openApp = {
                             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         },
-                        onListeningModeChanged = { device.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, it) },
-                        onAdaptiveStrengthChanged = { device.setControlCommand(ControlCommandIdentifier.AUTO_ANC_STRENGTH, it) }
+                        onListeningModeChanged = { device.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, it) }
                     )
                 }
             }
@@ -1866,9 +1878,6 @@ private val AppleState.showsOffListeningMode: Boolean
 
 private val AppleState.listeningMode: Int
     get() = controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt() ?: 3
-
-private val AppleState.adaptiveStrength: Int
-    get() = controlStates[ControlCommandIdentifier.AUTO_ANC_STRENGTH]?.getOrNull(0)?.toInt() ?: 50
 
 private fun AppleState.areBothBudsInCase(): Boolean {
     fun isInCase(component: DeviceComponent, batteryComponent: BatteryComponent): Boolean {

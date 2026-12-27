@@ -56,21 +56,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
+import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.PageButton
 import me.kavishdevar.librepods.presentation.components.apple.PageHero
 import me.kavishdevar.librepods.presentation.components.apple.PageText
-import me.kavishdevar.librepods.presentation.components.apple.SetupNotice
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.tools.HeadMouse
 import me.kavishdevar.librepods.tools.MouseReport
@@ -128,11 +126,11 @@ fun HeadMouseScreen(
         navigateBack = navigateBack
     ) {
         if (state == null) {
-            if (LocalDesign.current.system == DesignSystem.Material) PageHero(icon = ExpressiveIcons.Mouse)
+            PageHero(icon = ExpressiveIcons.Mouse)
             PageText(text = stringResource(R.string.head_mouse_description))
 
             if (hosts.isEmpty()) {
-                SetupNotice(
+                NoticeCard(
                     title = stringResource(R.string.head_mouse_no_computer),
                     text = stringResource(R.string.head_mouse_no_computer_description),
                     important = true,
@@ -186,10 +184,10 @@ fun HeadMouseScreen(
         }
 
         StyledList(title = stringResource(R.string.head_mouse_how)) {
-            styledListItem(contentText = stringResource(R.string.head_mouse_turn), supportingText = stringResource(R.string.head_mouse_turn_action), orientation = StyledListItemOrientation.Vertical)
-            styledListItem(contentText = stringResource(R.string.head_mouse_lean), supportingText = stringResource(R.string.head_mouse_lean_action), orientation = StyledListItemOrientation.Vertical)
-            styledListItem(contentText = stringResource(R.string.head_mouse_press), supportingText = stringResource(R.string.head_mouse_press_action), orientation = StyledListItemOrientation.Vertical)
-            styledListItem(contentText = stringResource(R.string.head_mouse_hold), supportingText = stringResource(R.string.head_mouse_hold_action), orientation = StyledListItemOrientation.Vertical)
+            styledListItem(contentText = stringResource(R.string.head_mouse_turn), supportingText = stringResource(R.string.head_mouse_turn_action))
+            styledListItem(contentText = stringResource(R.string.head_mouse_lean), supportingText = stringResource(R.string.head_mouse_lean_action))
+            styledListItem(contentText = stringResource(R.string.head_mouse_press), supportingText = stringResource(R.string.head_mouse_press_action))
+            styledListItem(contentText = stringResource(R.string.head_mouse_hold), supportingText = stringResource(R.string.head_mouse_hold_action))
         }
 
         StyledChoiceGroup(
@@ -214,7 +212,7 @@ private fun MouseButton(text: String, modifier: Modifier = Modifier, onPress: (B
 
     Box(
         modifier = modifier
-            .heightIn(min = 112.dp)
+            .heightIn(min = if (isCompact()) 80.dp else 112.dp)
             .clip(MaterialTheme.shapes.extraLarge)
             .background(if (isDown) colors.primary else colors.primaryContainer)
             .semantics {

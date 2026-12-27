@@ -23,7 +23,7 @@ BudKit starts from the `android/rewrite` branch of LibrePods, at commit [`622161
 
 | | Already in LibrePods | Added by BudKit |
 | --- | --- | --- |
-| **Basics** | Battery, listening modes, ear detection, conversation detection, renaming, press and hold, widgets, popups | A new design for every page, popup and widget, and settings sorted by topic |
+| **Basics** | Battery, listening modes, ear detection, conversation detection, renaming, press and hold, widgets, popups | A new Material 3 Expressive design for every page, popup and widget, with settings sorted by topic. You can adjust it: ready-made looks, colors, letters, corners, shapes of the icons, lists and animations |
 | **Heart rate** (AirPods Pro 3) | Live value, storage on the phone, alert above a threshold, sending to Health Connect | Graph of the last hour, day or week, with minimum, average and maximum |
 | **Spatial audio** | – | For everything you play, even stereo music. It follows your head, and a short test adapts it to your ears. Can also give head movements to the spatial audio of Android |
 | **Microphone** | Recorder in high quality | The same quality for other apps that record |
@@ -36,7 +36,7 @@ BudKit starts from the `android/rewrite` branch of LibrePods, at commit [`622161
 | **Other apps** | – | 31 [AppFunctions](https://developer.android.com/ai/appfunctions), so that assistants can control your AirPods, if you allow it |
 | **Hearing aid, transparency, equalizer** | All of it | Only the design |
 
-The fork also removes the purchases, and the background service does less work. On Linux, it only adds two scripts: [`airpods-settings.py`](./linux/airpods-settings.py) and [`apple-identity.sh`](./linux/apple-identity.sh).
+The fork also removes the purchases and the look that imitated Apple, with its blur, and the background service does less work. On Linux, it only adds two scripts: [`airpods-settings.py`](./linux/airpods-settings.py) and [`apple-identity.sh`](./linux/apple-identity.sh).
 
 ## Install
 
@@ -81,7 +81,7 @@ The changes of this fork were written with [Claude Code](https://claude.com/clau
 - [Kavish Devar](https://github.com/kavishdevar) and [everyone who contributed to LibrePods](https://github.com/librepods-org/librepods/graphs/contributors)
 - [@tyalie](https://github.com/tyalie/AAP-Protocol-Defintion), for the first documentation of the protocol, and [@pabloaul](https://github.com/pabloaul/apple-wireshark), for the Wireshark dissector
 - [@rithvikvibhu](https://gist.github.com/rithvikvibhu/45e24bbe5ade30125f152383daf07016) and the people of lagrangepoint, for the hearing aid
-- [@Kyant0](https://github.com/Kyant0/AndroidLiquidGlass), for parts of the interface ([Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0))
+- [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), the font of the app ([SIL Open Font License](./android/licenses/GoogleSansFlex-OFL.txt)). It is a trademark of Google LLC
 - [Shizuku](https://github.com/RikkaApps/Shizuku)
 
 ## License

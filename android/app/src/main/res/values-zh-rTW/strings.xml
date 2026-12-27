@@ -2,13 +2,10 @@
     <string name="app_name" translatable="false">BudKit</string>
     <string name="app_description">讓你的 AirPods 擺脫 Apple 生態系統的束縛。</string>
     <string name="app_widget_description">直接從主畫面查看 AirPods 電池狀態！</string>
-    <string name="accessibility">輔助使用</string>
     <string name="tone_volume">提示音音量</string>
     <string name="tone_volume_description">調整 AirPods 播放音效的提示音音量。</string>
     <string name="adaptive_audio">自適應音訊</string>
-    <string name="customize_adaptive_audio">自訂自適應音訊</string>
     <string name="adaptive_audio_description">自適應音訊會動態回應你的環境，並消除或允許外部噪音。你可以自訂自適應音訊以允許更多或更少的噪音。</string>
-    <string name="buds">耳機</string>
     <string name="case_alt">充電盒</string>
     <string name="name">名稱</string>
     <string name="listening_mode">聽覺模式</string>

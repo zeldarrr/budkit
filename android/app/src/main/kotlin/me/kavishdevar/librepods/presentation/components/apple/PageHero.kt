@@ -19,8 +19,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import me.kavishdevar.librepods.presentation.design.isCompact
 
-/** The top of a page: what it's about on a big shape, and [description]. Only for the Material design. */
+/** The top of a page: what it's about on a big shape, and [description]. */
 @Composable
 internal fun PageHero(
     icon: ImageVector,
@@ -28,23 +29,25 @@ internal fun PageHero(
     description: String? = null,
     shapes: List<RoundedPolygon> = BlobShapes.Accent
 ) {
+    val compact = isCompact()
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 16.dp),
+            .padding(vertical = if (compact) 0.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             MorphingBlob(
                 shapes = shapes,
                 color = MaterialTheme.colorScheme.tertiaryContainer,
-                modifier = Modifier.size(144.dp)
+                modifier = Modifier.size(if (compact) 88.dp else 144.dp)
             )
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(if (compact) 40.dp else 64.dp),
                 tint = MaterialTheme.colorScheme.onTertiaryContainer
             )
         }

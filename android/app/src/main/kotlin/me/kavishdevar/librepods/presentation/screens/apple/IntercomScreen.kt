@@ -55,6 +55,7 @@ import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsSta
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
+import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.tools.Intercom
 import me.kavishdevar.librepods.tools.ToolService
@@ -177,6 +178,7 @@ fun IntercomScreen(
 @Composable
 private fun Listener(isActive: Boolean, isTalking: Boolean, level: () -> Float) {
     val colors = MaterialTheme.colorScheme
+    val compact = isCompact()
     val currentLevel by rememberUpdatedState(level)
     val size = animateFloatAsState(
         if (isActive) 0.82f + 0.35f * currentLevel().coerceIn(0f, 1f) else 0.82f,
@@ -184,11 +186,11 @@ private fun Listener(isActive: Boolean, isTalking: Boolean, level: () -> Float) 
         label = "level"
     )
 
-    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxWidth().padding(vertical = if (compact) 0.dp else 8.dp), contentAlignment = Alignment.Center) {
         MorphingBlob(
             shapes = BlobShapes.Accent,
             color = if (isActive) colors.primaryContainer else colors.tertiaryContainer,
-            modifier = Modifier.size(168.dp).graphicsLayer {
+            modifier = Modifier.size(if (compact) 100.dp else 168.dp).graphicsLayer {
                 scaleX = size.value
                 scaleY = size.value
             }
@@ -196,7 +198,7 @@ private fun Listener(isActive: Boolean, isTalking: Boolean, level: () -> Float) 
         Icon(
             imageVector = if (isTalking) ExpressiveIcons.Mic else ExpressiveIcons.Hearing,
             contentDescription = null,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(if (compact) 40.dp else 64.dp),
             tint = if (isActive) colors.onPrimaryContainer else colors.onTertiaryContainer
         )
     }

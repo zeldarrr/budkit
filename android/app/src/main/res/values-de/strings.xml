@@ -1,13 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_description">Befreie deine AirPods aus Apples Ökosystem.</string>
     <string name="app_widget_description">Sieh den Akkustand deiner AirPods direkt vom Homescreen!</string>
-    <string name="accessibility">Bedienungshilfen</string>
     <string name="tone_volume">Tonlautstärke</string>
     <string name="tone_volume_description">Lautstärke der Toneffekte anpassen, die deine AirPods abspielen.</string>
     <string name="adaptive_audio">Adaptives Audio</string>
-    <string name="customize_adaptive_audio">Adaptives Audio anpassen</string>
     <string name="adaptive_audio_description">Adaptives Audio reagiert dynamisch auf deine Umgebung und blockiert oder lässt externe Geräusche durch. Du kannst Adaptives Audio so anpassen, dass mehr oder weniger Geräusche durchgelassen werden.</string>
-    <string name="buds">Ohrhörer</string>
     <string name="case_alt">Case</string>
     <string name="name">Name</string>
     <string name="listening_mode">Hörmodus</string>

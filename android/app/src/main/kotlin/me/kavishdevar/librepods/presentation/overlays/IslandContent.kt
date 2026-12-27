@@ -75,7 +75,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -100,7 +99,6 @@ import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.BlobShapes
 import me.kavishdevar.librepods.presentation.components.apple.LOW_BATTERY
 import me.kavishdevar.librepods.presentation.components.apple.MorphingBlob
@@ -108,7 +106,7 @@ import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettin
 import me.kavishdevar.librepods.presentation.components.apple.label
 import me.kavishdevar.librepods.presentation.components.apple.noiseControlModeOf
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
-import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.corner
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -123,8 +121,7 @@ data class IslandInfo(
     val otherDeviceName: String? = null,
 
     val showOffListeningMode: Boolean = false,
-    val listeningMode: Int = 3,
-    val adaptiveStrength: Int = 50
+    val listeningMode: Int = 3
 )
 
 /** Where the island is on the screen, all from the top of the window. */
@@ -157,7 +154,6 @@ fun IslandContent(
     placement: IslandPlacement,
     showListeningModes: Boolean,
     onListeningModeChanged: (Int) -> Unit,
-    onAdaptiveStrengthChanged: (Int) -> Unit,
     onExpand: () -> Unit,
     onDismiss: () -> Unit,
     openApp: () -> Unit,
@@ -170,7 +166,6 @@ fun IslandContent(
 ) {
     val motion = MaterialTheme.motionScheme
     val colors = MaterialTheme.colorScheme
-    val isMaterial = LocalDesign.current.system == DesignSystem.Material
     val scope = rememberCoroutineScope()
 
     val currentState by rememberUpdatedState(state)
@@ -224,7 +219,8 @@ fun IslandContent(
     val press = animateFloatAsState(if (isPressed) 1f else 0f, motion.fastSpatialSpec(), label = "press")
 
     var sizes by remember { mutableStateOf(IslandSizes()) }
-    val expandedColor = if (isMaterial) colors.surfaceContainerHigh else Color.Black
+    val expandedColor = colors.surfaceContainerHigh
+    val expandedRadius = corner(EXPANDED_RADIUS)
     val borderColor = colors.outlineVariant
 
     fun Density.bounds(width: Float): Rect {
@@ -237,7 +233,7 @@ fun IslandContent(
     }
 
     fun Density.radius(bounds: Rect): Float =
-        lerp(sizes.compact.height / 2f, EXPANDED_RADIUS.toPx(), expansion.value.coerceIn(0f, 1f)).coerceAtMost(bounds.minDimension / 2f)
+        lerp(sizes.compact.height / 2f, expandedRadius.toPx(), expansion.value.coerceIn(0f, 1f)).coerceAtMost(bounds.minDimension / 2f)
 
     Layout(
         contents = listOf(
@@ -252,8 +248,7 @@ fun IslandContent(
                 ExpandedIsland(
                     info = info,
                     showListeningModes = showListeningModes,
-                    onListeningModeChanged = onListeningModeChanged,
-                    onAdaptiveStrengthChanged = onAdaptiveStrengthChanged
+                    onListeningModeChanged = onListeningModeChanged
                 )
             }
         ),
@@ -425,11 +420,9 @@ private fun CompactIsland(info: IslandInfo, cameraWidth: Dp?, modifier: Modifier
 private fun ExpandedIsland(
     info: IslandInfo,
     showListeningModes: Boolean,
-    onListeningModeChanged: (Int) -> Unit,
-    onAdaptiveStrengthChanged: (Int) -> Unit
+    onListeningModeChanged: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val isMaterial = LocalDesign.current.system == DesignSystem.Material
 
     // the mode that was just picked, which the icons alone don't tell
     var pickedMode by remember { mutableStateOf<Int?>(null) }
@@ -446,19 +439,17 @@ private fun ExpandedIsland(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(modifier = Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                if (isMaterial) {
-                    MorphingBlob(
-                        shapes = BlobShapes.Connected,
-                        color = colors.primaryContainer,
-                        interval = 1_200.milliseconds,
-                        animated = true,
-                        modifier = Modifier.size(64.dp)
-                    )
-                }
+                MorphingBlob(
+                    shapes = BlobShapes.Connected,
+                    color = colors.primaryContainer,
+                    interval = 1_200.milliseconds,
+                    animated = true,
+                    modifier = Modifier.size(64.dp)
+                )
                 Image(
                     painter = painterResource(info.spec.primaryImageRes),
                     contentDescription = null,
-                    modifier = Modifier.size(if (isMaterial) 44.dp else 56.dp)
+                    modifier = Modifier.size(44.dp)
                 )
             }
 
@@ -472,7 +463,7 @@ private fun ExpandedIsland(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.labelLargeEmphasized,
-                        color = if (isMaterial) colors.primary else Color.White.copy(alpha = 0.6f),
+                        color = colors.primary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -480,7 +471,7 @@ private fun ExpandedIsland(
                 Text(
                     text = info.name,
                     style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = if (isMaterial) colors.onSurface else Color.White,
+                    color = colors.onSurface,
                     autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp, stepSize = 1.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -504,8 +495,6 @@ private fun ExpandedIsland(
                     pickedMode = it
                     onListeningModeChanged(it)
                 },
-                adaptiveStrength = info.adaptiveStrength,
-                onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
                 showLabels = false
             )
         }
@@ -515,7 +504,6 @@ private fun ExpandedIsland(
 @Composable
 private fun IslandBattery(battery: Battery, showSide: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val isMaterial = LocalDesign.current.system == DesignSystem.Material
 
     val side = when (battery.component) {
         BatteryComponent.LEFT -> stringResource(R.string.left)
@@ -531,14 +519,14 @@ private fun IslandBattery(battery: Battery, showSide: Boolean) {
         OverlayBatteryRing(
             battery = battery,
             color = batteryColor(battery, onDark = colors.surface.luminance() < 0.5f),
-            trackColor = if (isMaterial) colors.secondaryContainer else Color.White.copy(alpha = 0.2f),
+            trackColor = colors.secondaryContainer,
             strokeWidth = 4.dp,
             modifier = Modifier.size(if (showSide) 44.dp else 52.dp)
         ) {
             Text(
                 text = battery.level.toString(),
                 style = MaterialTheme.typography.labelLargeEmphasized,
-                color = if (isMaterial) colors.onSurface else Color.White,
+                color = colors.onSurface,
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 16.sp, stepSize = 1.sp),
                 maxLines = 1,
                 modifier = Modifier.widthIn(max = 30.dp)
@@ -548,7 +536,7 @@ private fun IslandBattery(battery: Battery, showSide: Boolean) {
             Text(
                 text = side.take(1).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isMaterial) colors.onSurfaceVariant else Color.White.copy(alpha = 0.6f)
+                color = colors.onSurfaceVariant
             )
         }
     }
@@ -559,8 +547,6 @@ private fun IslandBattery(battery: Battery, showSide: Boolean) {
 private fun batteryColor(battery: Battery, onDark: Boolean): Color {
     val colors = MaterialTheme.colorScheme
     val isLow = battery.level <= LOW_BATTERY && !battery.isCharging
-    if (LocalDesign.current.system == DesignSystem.Apple) return appleBatteryColor(battery)
-
     val suits = onDark == colors.surface.luminance() < 0.5f
     return if (isLow) {
         if (suits) colors.error else colors.errorContainer
@@ -599,7 +585,6 @@ private fun IslandContentPreview(state: IslandState, darkTheme: Boolean) {
             placement = IslandPlacement(compactTop = 8.dp, expandedTop = 8.dp, expandedWidth = 380.dp),
             showListeningModes = true,
             onListeningModeChanged = {},
-            onAdaptiveStrengthChanged = {},
             onExpand = {},
             onDismiss = {},
             openApp = {}

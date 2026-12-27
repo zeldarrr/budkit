@@ -9,11 +9,8 @@ import androidx.room3.PrimaryKey
 import com.materialkolor.PaletteStyle
 import me.kavishdevar.librepods.data.app.AccessibilitySettings
 import me.kavishdevar.librepods.data.app.ColorStyle
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.data.app.FontSettings
-import me.kavishdevar.librepods.data.app.IconStyle
 import me.kavishdevar.librepods.data.app.IslandSettings
-import me.kavishdevar.librepods.data.app.LibrePodsHazeBlurStyle
+import me.kavishdevar.librepods.data.app.Look
 import me.kavishdevar.librepods.data.app.NightTheme
 import me.kavishdevar.librepods.data.app.ProximityCardSettings
 
@@ -24,8 +21,6 @@ data class AppSettingsEntity(
 
     @ColumnInfo(defaultValue = "System")
     val nightMode: NightTheme = NightTheme.System,
-    @ColumnInfo(defaultValue = "Material")
-    val designSystem: DesignSystem = DesignSystem.Material,
 
     // The column defaults only apply to rows from before a column existed, so they stay as they were.
     // The Kotlin defaults are what a new install gets.
@@ -37,29 +32,14 @@ data class AppSettingsEntity(
 
     val overrideMaterialColor: Color = Color(0xFF007AFF),
 
-    @ColumnInfo(defaultValue = "X'BFFF'")
-    val fontSettings: FontSettings = FontSettings(),
-
-    @ColumnInfo(defaultValue = "Material")
-    val iconStyle: IconStyle = IconStyle.Material,
-
-    @ColumnInfo(defaultValue = "1")
-    val blurTopBarInMaterial: Boolean = false,
-
     @ColumnInfo(defaultValue = "0")
     @FloatRange(-1.0, 1.0) val contrastLevel: Double = 0.0,
 
     @ColumnInfo(defaultValue = "0")
     val amoledMode: Boolean = false,
 
-    @ColumnInfo(defaultValue = "0")
-    val progressiveBlurTopBar: Boolean = false,
-
-    @ColumnInfo(defaultValue = "0.5")
-    val hazePerformanceMode: Float = 0.5f,
-
-    @ColumnInfo(defaultValue = "Regular")
-    val hazeBlurStyle: LibrePodsHazeBlurStyle = LibrePodsHazeBlurStyle.Regular,
+    @ColumnInfo(defaultValue = "X'BFFF'")
+    val look: Look = Look(),
 
     @ColumnInfo(defaultValue = "0")
     val useHighestRefreshRate: Boolean = false,

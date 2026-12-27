@@ -9,42 +9,34 @@ import android.os.Bundle
 import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
-import me.kavishdevar.librepods.database.widget.WidgetConfigEntity
 import me.kavishdevar.librepods.core.devices.Device
-import me.kavishdevar.librepods.data.app.Design
+import me.kavishdevar.librepods.data.app.NightTheme
+import me.kavishdevar.librepods.database.widget.WidgetConfigEntity
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
+import me.kavishdevar.librepods.presentation.components.primitives.leadingShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
-import me.kavishdevar.librepods.data.app.NightTheme
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.services.LibrePodsService
 
 class NoiseControlWidgetConfigurationActivity: ComponentActivity() {
@@ -107,18 +99,7 @@ class NoiseControlWidgetConfigurationActivity: ComponentActivity() {
                 NightTheme.System -> isSystemInDarkTheme()
             }
 
-            LibrePodsTheme(
-                design = Design(
-                    system = settings.designSystem,
-                    iconStyle = settings.iconStyle,
-                    colorStyle = settings.colorStyle,
-                    paletteStyle = settings.paletteStyle,
-                    overrideMaterialColor = settings.overrideMaterialColor,
-                    contrastLevel = settings.contrastLevel,
-                    amoledMode = settings.amoledMode
-                ),
-                darkTheme = darkTheme
-            ) {
+            LibrePodsTheme(settings = settings, darkTheme = darkTheme) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -174,79 +155,56 @@ private fun WidgetDevicePickerContent(
     onDoneClicked: () -> Unit,
     onCancelClicked: () -> Unit
 ) {
-    StyledScaffold(
+    SettingsPage(
         title = stringResource(R.string.configure_widget),
         navigateBack = null
-    ) { topPadding, bottomPadding ->
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            Spacer(modifier = Modifier.size(topPadding))
-            if (devices.isEmpty()) {
+    ) {
+        if (devices.isEmpty()) {
+            Text(
+                text = stringResource(R.string.widget_no_devices_found),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            StyledButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onCancelClicked
+            ) {
                 Text(
-                    text = stringResource(R.string.widget_no_devices_found),
+                    text = stringResource(R.string.cancel),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
                 )
-                StyledButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onCancelClicked
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            } else {
-                StyledList(title = stringResource(R.string.devices)) {
-                    devices.forEach { device ->
-                        val metadata by device.value.metadata.collectAsState()
+            }
+        } else {
+            StyledList(title = stringResource(R.string.devices)) {
+                devices.forEach { device ->
+                    val metadata by device.value.metadata.collectAsState()
 
-                        styledListItem(
-                            contentText = metadata.name,
-                            supportingText = device.key.value,
-                            leadingContent = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .background(
-                                            if (pickedDevice == device.key) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.secondaryContainer,
-                                            MaterialShapes.Circle.normalized().toShape()
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = LocalIcons.current.fromName(metadata.iconName) ?: LocalIcons.current.Headphones,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(32.dp),
-                                        tint = if (pickedDevice == device.key) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
-                            },
-                            onClick = {
-                                onDevicePicked(device.key)
-                            },
-                            selected = pickedDevice == device.key
-                        )
-                    }
-                }
-
-                StyledButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onDoneClicked,
-                    enabled = pickedDevice != null
-                ) {
-                    Text(
-                        text = stringResource(R.string.done),
-                        style = MaterialTheme.typography.bodyMedium,
+                    styledListItem(
+                        contentText = metadata.name,
+                        supportingText = device.key.value,
+                        leadingContent = leadingShapedIcon(
+                            imageVector = MaterialIcons.fromName(metadata.iconName) ?: MaterialIcons.Headphones,
+                            polygon = MaterialShapes.Circle,
+                            containerColor = if (pickedDevice == device.key) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.secondaryContainer
+                        ),
+                        onClick = {
+                            onDevicePicked(device.key)
+                        },
+                        selected = pickedDevice == device.key
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.size(bottomPadding))
+            StyledButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onDoneClicked,
+                enabled = pickedDevice != null
+            ) {
+                Text(
+                    text = stringResource(R.string.done),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

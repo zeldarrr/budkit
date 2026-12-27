@@ -17,10 +17,9 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.iconPolygon
 
-/** An icon on one of the Material shapes. */
+/** An icon on one of the Material shapes: [shape], unless the user wants the same one everywhere. */
 @Composable
 internal fun ShapedIcon(
     painter: Painter,
@@ -35,7 +34,7 @@ internal fun ShapedIcon(
     Box(
         modifier = modifier
             .size(size)
-            .background(containerColor, shape.toShape()),
+            .background(containerColor, iconPolygon(shape).toShape()),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -47,15 +46,12 @@ internal fun ShapedIcon(
     }
 }
 
-/** The leading content of a list item. The lists of the Apple design don't have icons. */
+/** The leading content of a list item. */
 @Composable
 internal fun shapedLeadingIcon(
     icon: ImageVector,
     shape: RoundedPolygon = MaterialShapes.Cookie9Sided
-): (@Composable () -> Unit)? =
-    if (LocalDesign.current.system == DesignSystem.Material) {
-        { ShapedIcon(icon = icon, shape = shape) }
-    } else null
+): @Composable () -> Unit = { ShapedIcon(icon = icon, shape = shape) }
 
 @Composable
 internal fun ShapedIcon(

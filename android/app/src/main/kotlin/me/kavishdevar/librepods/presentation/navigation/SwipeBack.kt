@@ -46,8 +46,6 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import me.kavishdevar.librepods.data.app.DesignSystem
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 
 /** How far the previous screen is shifted while it is covered, as a part of its width. */
 private const val PreviousScreenShift = 1f / 3f
@@ -246,7 +244,6 @@ private fun <T : Any> SwipeBackSceneContent(
         }
     }
 
-    val isMaterial = LocalDesign.current.system == DesignSystem.Material
     val backgroundColor = MaterialTheme.colorScheme.surface
     val shadowColor = if (backgroundColor.luminance() > 0.5f) Color.Black else Color.Gray
     val flingVelocity = with(LocalDensity.current) { 400.dp.toPx() }
@@ -301,7 +298,7 @@ private fun <T : Any> SwipeBackSceneContent(
                                     size = Size(gap, size.height)
                                 )
                                 drawContent()
-                                if (isMaterial) drawRect(Color.Black, alpha = 0.32f * hidden)
+                                drawRect(Color.Black, alpha = 0.32f * hidden)
                             }
                     ) {
                         Box(
@@ -341,7 +338,7 @@ private fun <T : Any> SwipeBackSceneContent(
                                 ambientShadowColor = shadowColor
                                 spotShadowColor = shadowColor
 
-                                if (isMaterial && !state.entering) {
+                                if (!state.entering) {
                                     val scale = 1f - 0.06f * (state.fraction * 3f).coerceAtMost(1f)
                                     scaleX = scale
                                     scaleY = scale

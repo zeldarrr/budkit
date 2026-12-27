@@ -95,8 +95,7 @@ fun ConversationAwarenessSettings(
             valueRange = 10f..85f,
             snapPoints = listOf(43f),
             startLabel = "10%",
-            endLabel = "85%",
-            independent = true
+            endLabel = "85%"
         )
     }
 }

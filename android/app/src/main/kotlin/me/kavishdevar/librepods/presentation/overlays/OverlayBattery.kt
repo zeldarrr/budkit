@@ -40,7 +40,6 @@ import kotlin.math.absoluteValue
 import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatteryStatus
-import me.kavishdevar.librepods.presentation.components.apple.LOW_BATTERY
 
 internal val Battery.isCharging: Boolean
     get() = status == BatteryStatus.CHARGING || status == BatteryStatus.OPTIMIZED_CHARGING
@@ -60,10 +59,6 @@ internal fun Set<Battery>.worn(): List<Battery> {
 }
 
 private const val SAME_LEVEL = 3
-
-/** Like iOS: green, or red when it's low. */
-internal fun appleBatteryColor(battery: Battery): Color =
-    if (battery.level <= LOW_BATTERY && !battery.isCharging) Color(0xFFFC4244) else Color(0xFF2ED158)
 
 /** The level as a ring around [content]. It's wavy while charging. */
 @Composable

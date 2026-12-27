@@ -23,15 +23,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -59,15 +54,13 @@ import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
 import me.kavishdevar.librepods.core.bluetooth.att.types.HearingAidSettings
 import me.kavishdevar.librepods.core.bluetooth.att.types.parseHearingAidSettingsResponse
 import me.kavishdevar.librepods.core.bluetooth.att.types.sendHearingAidSettings
-import me.kavishdevar.librepods.data.app.Design
-import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.PageHero
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
-import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.viewmodel.AppleUiState
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import kotlin.time.Duration.Companion.milliseconds
@@ -96,134 +89,115 @@ fun UpdateHearingTestScreen(
 ) {
     val state = uiState.state
 
-    val verticalScrollState = rememberScrollState()
+    val tone = rememberSaveable { mutableFloatStateOf(0.5f) }
+    val ambientNoiseReduction = rememberSaveable { mutableFloatStateOf(0.0f) }
+    val ownVoiceAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
+    val leftAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
+    val rightAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
+    val conversationBoostEnabled = rememberSaveable { mutableStateOf(false) }
+    val leftEQ = rememberSaveable(
+        saver = Saver(
+            save = { it.value.toList() },
+            restore = { mutableStateOf(it.toFloatArray()) }
+        )
+    ) {
+        mutableStateOf(FloatArray(8))
+    }
+    val rightEQ = rememberSaveable(
+        saver = Saver(
+            save = { it.value.toList() },
+            restore = { mutableStateOf(it.toFloatArray()) }
+        )
+    ) {
+        mutableStateOf(FloatArray(8))
+    }
 
-    StyledScaffold(
+    val initialized = rememberSaveable { mutableStateOf(false) }
+
+    val hearingAidSettings = remember {
+        mutableStateOf(
+            HearingAidSettings(
+                leftEQ = leftEQ.value,
+                rightEQ = rightEQ.value,
+                leftAmplification = leftAmplification.floatValue,
+                rightAmplification = rightAmplification.floatValue,
+                leftTone = tone.floatValue,
+                rightTone = tone.floatValue,
+                leftConversationBoost = conversationBoostEnabled.value,
+                rightConversationBoost = conversationBoostEnabled.value,
+                leftAmbientNoiseReduction = ambientNoiseReduction.floatValue,
+                rightAmbientNoiseReduction = ambientNoiseReduction.floatValue,
+                netAmplification = leftAmplification.floatValue + rightAmplification.floatValue / 2,
+                balance = 0.5f + (rightAmplification.floatValue - leftAmplification.floatValue) / 2,
+                ownVoiceAmplification = ownVoiceAmplification.floatValue
+            )
+        )
+    }
+
+    LaunchedEffect(state.hearingAidData) {
+        val parsed = parseHearingAidSettingsResponse(state.hearingAidData)
+        if (parsed != null) {
+            leftEQ.value = parsed.leftEQ.copyOf()
+            rightEQ.value = parsed.rightEQ.copyOf()
+            conversationBoostEnabled.value = parsed.leftConversationBoost
+            tone.floatValue = parsed.leftTone
+            ambientNoiseReduction.floatValue = parsed.leftAmbientNoiseReduction
+            ownVoiceAmplification.floatValue = parsed.ownVoiceAmplification
+            leftAmplification.floatValue = parsed.leftAmplification
+            rightAmplification.floatValue = parsed.rightAmplification
+            initialized.value = true
+            Log.d(TAG, "Updated hearing aid settings from notification")
+        } else {
+            Log.w(TAG, "Failed to parse hearing aid settings from notification")
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            if (!initialized.value) return@snapshotFlow null
+
+            HearingAidSettings(
+                leftEQ = leftEQ.value,
+                rightEQ = rightEQ.value,
+                leftAmplification = leftAmplification.floatValue,
+                rightAmplification = rightAmplification.floatValue,
+                leftTone = tone.floatValue,
+                rightTone = tone.floatValue,
+                leftConversationBoost = conversationBoostEnabled.value,
+                rightConversationBoost = conversationBoostEnabled.value,
+                leftAmbientNoiseReduction = ambientNoiseReduction.floatValue,
+                rightAmbientNoiseReduction = ambientNoiseReduction.floatValue,
+                netAmplification = leftAmplification.floatValue + rightAmplification.floatValue / 2f,
+                balance = 0.5f + (rightAmplification.floatValue - leftAmplification.floatValue) / 2f,
+                ownVoiceAmplification = ownVoiceAmplification.floatValue
+            )
+        }
+            .filterNotNull()
+            .debounce(300.milliseconds)
+            .collect { settings ->
+                hearingAidSettings.value = settings
+                Log.d(TAG, "Updated settings: $settings")
+                sendHearingAidSettings(state.hearingAidData, settings, setATTCharacteristicValue)
+            }
+    }
+
+    SettingsPage(
         title = stringResource(R.string.update_hearing_test),
-        navigateBack = navigateBack
-    ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(verticalScrollState)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(topPadding))
+        navigateBack = navigateBack,
+        modifier = Modifier.imePadding()
+    ) {
+        PageHero(
+            icon = ExpressiveIcons.GraphicEq,
+            description = stringResource(R.string.hearing_test_value_instruction)
+        )
 
-            if (LocalDesign.current.system == DesignSystem.Material) {
-                PageHero(
-                    icon = ExpressiveIcons.GraphicEq,
-                    description = stringResource(R.string.hearing_test_value_instruction)
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.hearing_test_value_instruction),
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            val tone = rememberSaveable { mutableFloatStateOf(0.5f) }
-            val ambientNoiseReduction = rememberSaveable { mutableFloatStateOf(0.0f) }
-            val ownVoiceAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
-            val leftAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
-            val rightAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
-            val conversationBoostEnabled = rememberSaveable { mutableStateOf(false) }
-            val leftEQ = rememberSaveable(
-                saver = Saver(
-                    save = { it.value.toList() },
-                    restore = { mutableStateOf(it.toFloatArray()) }
-                )
-            ) {
-                mutableStateOf(FloatArray(8))
-            }
-            val rightEQ = rememberSaveable(
-                saver = Saver(
-                    save = { it.value.toList() },
-                    restore = { mutableStateOf(it.toFloatArray()) }
-                )
-            ) {
-                mutableStateOf(FloatArray(8))
-            }
+        val frequencies = listOf("250Hz", "500Hz", "1kHz", "2kHz", "3kHz", "4kHz", "6kHz", "8kHz")
 
-            val initialized = rememberSaveable { mutableStateOf(false) }
+        // Follows the font size, or the labels would take two lines. It has to be converted before multiplying it:
+        // Android enlarges small text more than big text.
+        val frequencyWidth = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.fontSize.toDp() } * 4
 
-            val hearingAidSettings = remember {
-                mutableStateOf(
-                    HearingAidSettings(
-                        leftEQ = leftEQ.value,
-                        rightEQ = rightEQ.value,
-                        leftAmplification = leftAmplification.floatValue,
-                        rightAmplification = rightAmplification.floatValue,
-                        leftTone = tone.floatValue,
-                        rightTone = tone.floatValue,
-                        leftConversationBoost = conversationBoostEnabled.value,
-                        rightConversationBoost = conversationBoostEnabled.value,
-                        leftAmbientNoiseReduction = ambientNoiseReduction.floatValue,
-                        rightAmbientNoiseReduction = ambientNoiseReduction.floatValue,
-                        netAmplification = leftAmplification.floatValue + rightAmplification.floatValue / 2,
-                        balance = 0.5f + (rightAmplification.floatValue - leftAmplification.floatValue) / 2,
-                        ownVoiceAmplification = ownVoiceAmplification.floatValue
-                    )
-                )
-            }
-
-            LaunchedEffect(state.hearingAidData) {
-                val parsed = parseHearingAidSettingsResponse(state.hearingAidData)
-                if (parsed != null) {
-                    leftEQ.value = parsed.leftEQ.copyOf()
-                    rightEQ.value = parsed.rightEQ.copyOf()
-                    conversationBoostEnabled.value = parsed.leftConversationBoost
-                    tone.floatValue = parsed.leftTone
-                    ambientNoiseReduction.floatValue = parsed.leftAmbientNoiseReduction
-                    ownVoiceAmplification.floatValue = parsed.ownVoiceAmplification
-                    leftAmplification.floatValue = parsed.leftAmplification
-                    rightAmplification.floatValue = parsed.rightAmplification
-                    initialized.value = true
-                    Log.d(TAG, "Updated hearing aid settings from notification")
-                } else {
-                    Log.w(TAG, "Failed to parse hearing aid settings from notification")
-                }
-            }
-
-            LaunchedEffect(Unit) {
-                snapshotFlow {
-                    if (!initialized.value) return@snapshotFlow null
-
-                    HearingAidSettings(
-                        leftEQ = leftEQ.value,
-                        rightEQ = rightEQ.value,
-                        leftAmplification = leftAmplification.floatValue,
-                        rightAmplification = rightAmplification.floatValue,
-                        leftTone = tone.floatValue,
-                        rightTone = tone.floatValue,
-                        leftConversationBoost = conversationBoostEnabled.value,
-                        rightConversationBoost = conversationBoostEnabled.value,
-                        leftAmbientNoiseReduction = ambientNoiseReduction.floatValue,
-                        rightAmbientNoiseReduction = ambientNoiseReduction.floatValue,
-                        netAmplification = leftAmplification.floatValue + rightAmplification.floatValue / 2f,
-                        balance = 0.5f + (rightAmplification.floatValue - leftAmplification.floatValue) / 2f,
-                        ownVoiceAmplification = ownVoiceAmplification.floatValue
-                    )
-                }
-                    .filterNotNull()
-                    .debounce(300.milliseconds)
-                    .collect { settings ->
-                        hearingAidSettings.value = settings
-                        Log.d(TAG, "Updated settings: $settings")
-                        sendHearingAidSettings(state.hearingAidData, settings, setATTCharacteristicValue)
-                    }
-            }
-
-            val frequencies =
-                listOf("250Hz", "500Hz", "1kHz", "2kHz", "3kHz", "4kHz", "6kHz", "8kHz")
-
-            // Follows the font size, or the labels would take two lines. It has to be converted before multiplying it:
-            // Android enlarges small text more than big text.
-            val frequencyWidth = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.fontSize.toDp() } * 4
-
+        Column(verticalArrangement = Arrangement.spacedBy(if (isCompact()) 4.dp else 8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -292,19 +266,14 @@ fun UpdateHearingTestScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(bottomPadding))
         }
     }
 }
 
-@Preview(name = "Apple")
+@Preview
 @Composable
-fun UpdateHearingTestScreenPreviewApple() {
-    LibrePodsTheme(
-        design = Design(
-            system = DesignSystem.Apple
-        )
-    ) {
+fun UpdateHearingTestScreenPreview() {
+    LibrePodsTheme {
         UpdateHearingTestScreen(
             uiState = AppleUiState(),
             navigateBack = null,
@@ -312,20 +281,3 @@ fun UpdateHearingTestScreenPreviewApple() {
         )
     }
 }
-
-@Preview(name = "Material")
-@Composable
-fun UpdateHearingTestScreenPreviewMaterial() {
-    LibrePodsTheme(
-        design = Design(
-            system = DesignSystem.Material
-        )
-    ) {
-        UpdateHearingTestScreen(
-            uiState = AppleUiState(),
-            navigateBack = null,
-            setATTCharacteristicValue = { _, _ -> }
-        )
-    }
-}
-

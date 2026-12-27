@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.exp
@@ -37,6 +38,7 @@ import me.kavishdevar.librepods.core.data.apple.AppleMotionReport
 import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.utils.HeadFrame
 import me.kavishdevar.librepods.core.utils.HeadTracking
+import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.utils.HeadPose
 import kotlin.math.cos
 import kotlin.math.sin
@@ -52,6 +54,9 @@ private const val EYE_Y = 0.16f
 private const val EYE_Z = -0.927f
 
 private const val SMILE_POINTS = 11
+
+private val HeroSize = 232.dp
+private val CompactHeroSize = 144.dp
 
 // what someone looking at their phone doesn't exceed
 private const val STILL_VELOCITY = 0.3f // rad/s
@@ -97,13 +102,14 @@ internal fun HeadPoseHero(state: BuddyState, isWorn: Boolean, modifier: Modifier
         label = "awake"
     )
 
+    val size = if (isCompact()) CompactHeroSize else HeroSize
     val faceColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
     val budColor = if (active) colors.primary else colors.outline
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(256.dp),
+            .height(size + if (isCompact()) 0.dp else 24.dp),
         contentAlignment = Alignment.Center
     ) {
         MorphingBlob(
@@ -115,21 +121,26 @@ internal fun HeadPoseHero(state: BuddyState, isWorn: Boolean, modifier: Modifier
             color = if (active) colors.primaryContainer else colors.surfaceContainerHighest,
             interval = Duration.ZERO,
             rotationStep = 90f,
-            modifier = Modifier.size(232.dp)
+            modifier = Modifier.size(size)
         )
 
         Spacer(
             modifier = Modifier
-                .size(232.dp)
+                .size(size)
+                // its own layer, so that nothing else is drawn again with each frame
+                .graphicsLayer()
                 .drawWithCache {
                     val projection = HeadProjection()
-                    val radius = size.minDimension * 0.4f
+                    val heroSize = this.size.minDimension
+                    val radius = heroSize * 0.4f
+                    // a dp of the normal size
+                    val unit = heroSize / HeroSize.value
                     val smile = Path()
-                    val smileStroke = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    val eyeWidth = 17.dp.toPx()
-                    val eyeHeight = 32.dp.toPx()
-                    val closedEyeHeight = 5.dp.toPx()
-                    val budSize = Size(24.dp.toPx(), 34.dp.toPx())
+                    val smileStroke = Stroke(width = 7f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val eyeWidth = 17f * unit
+                    val eyeHeight = 32f * unit
+                    val closedEyeHeight = 5f * unit
+                    val budSize = Size(24f * unit, 34f * unit)
 
                     onDrawBehind {
                         // it looks straight ahead while it sleeps

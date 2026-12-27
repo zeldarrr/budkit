@@ -31,20 +31,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlin.system.exitProcess
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.presentation.components.common.AppInfoCard
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledConfirmationDialog
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.leadingShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.icons.SettingsIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
 import me.kavishdevar.librepods.utils.XposedState
@@ -58,12 +55,10 @@ fun AdvancedSettingsScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
-    val backdrop = rememberLayerBackdrop()
 
     SettingsPage(
         title = stringResource(R.string.advanced_options),
-        navigateBack = navigateBack,
-        backdrop = backdrop
+        navigateBack = navigateBack
     ) {
         StyledList(description = stringResource(R.string.do_not_change)) {
             if (XposedState.isAvailable && XposedState.bluetoothScopeEnabled) {
@@ -82,7 +77,7 @@ fun AdvancedSettingsScreen(
                         viewModel.setVendorIdHook(checked)
                     },
                     leadingContent = leadingShapedIcon(
-                        imageVector = LocalIcons.current.Headphones,
+                        imageVector = MaterialIcons.Headphones,
                         polygon = MaterialShapes.Cookie7Sided
                     )
                 )
@@ -105,16 +100,15 @@ fun AdvancedSettingsScreen(
 
             styledListItem(
                 contentText = stringResource(R.string.ble_settings),
-                orientation = StyledListItemOrientation.Vertical,
                 onClick = navigateToBleSettings,
                 leadingContent = leadingShapedIcon(
-                    imageVector = LocalIcons.current.Bluetooth,
+                    imageVector = MaterialIcons.Bluetooth,
                     polygon = MaterialShapes.Sunny
                 )
             )
         }
 
-        AppInfoCard()
+        AppInfo()
 
         StyledListItem(
             contentText = stringResource(R.string.reset_app_settings),
@@ -142,7 +136,6 @@ fun AdvancedSettingsScreen(
                 exitProcess(0)
             }
         },
-        onDismiss = viewModel::resetDialogDismissed,
-        backdrop = backdrop
+        onDismiss = viewModel::resetDialogDismissed
     )
 }

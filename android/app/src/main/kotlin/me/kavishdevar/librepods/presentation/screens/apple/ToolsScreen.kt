@@ -29,7 +29,6 @@ import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.tools.HeadMouse
 import me.kavishdevar.librepods.tools.Intercom
@@ -55,7 +54,6 @@ fun ToolsScreen(
             styledListItem(
                 contentText = stringResource(R.string.intercom),
                 supportingText = if (running is Intercom) active else stringResource(R.string.intercom_summary),
-                orientation = StyledListItemOrientation.Vertical,
                 onClick = navigateToIntercom,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.Hearing, MaterialShapes.Cookie9Sided)
             )
@@ -63,7 +61,6 @@ fun ToolsScreen(
                 styledListItem(
                     contentText = stringResource(R.string.head_mouse),
                     supportingText = if (running is HeadMouse) active else stringResource(R.string.head_mouse_summary),
-                    orientation = StyledListItemOrientation.Vertical,
                     onClick = navigateToHeadMouse,
                     leadingContent = shapedLeadingIcon(ExpressiveIcons.Mouse, MaterialShapes.Clover4Leaf)
                 )
@@ -72,7 +69,6 @@ fun ToolsScreen(
                 styledListItem(
                     contentText = stringResource(R.string.sound_guide),
                     supportingText = if (running is SoundGuide || running is MapGuide) active else stringResource(R.string.sound_guide_summary),
-                    orientation = StyledListItemOrientation.Vertical,
                     onClick = navigateToSoundGuide,
                     leadingContent = shapedLeadingIcon(ExpressiveIcons.Walk, MaterialShapes.SoftBurst)
                 )
