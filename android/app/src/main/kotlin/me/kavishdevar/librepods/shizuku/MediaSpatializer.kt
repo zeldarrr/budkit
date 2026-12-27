@@ -19,6 +19,7 @@
 package me.kavishdevar.librepods.shizuku
 
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTimestamp
@@ -60,8 +61,11 @@ class MediaSpatializer(
     @Volatile
     private var isRoutedToDevice = true
 
+    private val startedAt = System.nanoTime()
     private val timestamp = AudioTimestamp()
     private var writtenFrames = 0L
+
+    private val speakerGuard = SpeakerGuard(pause = { thread(name = "pause-media") { PlayingMedia.pause() } })
 
     private val renderer: Thread
 
@@ -107,6 +111,11 @@ class MediaSpatializer(
         track.addOnRoutingChangedListener({ routing ->
             val device = (routing as AudioTrack).routedDevice ?: return@addOnRoutingChangedListener
             isRoutedToDevice = device.address.equals(macAddress, ignoreCase = true)
+            speakerGuard.onRoute(
+                isHeadphones = device.type in HEADPHONES,
+                isSpeaker = device.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+                now = now()
+            )
             Log.i(TAG, "playing on a device of type ${device.type}, spatialized: $isRoutedToDevice")
         }, Handler(Looper.getMainLooper()))
 
@@ -126,6 +135,7 @@ class MediaSpatializer(
     }
 
     override fun close() {
+        speakerGuard.onClose()
         closed = true
         renderer.join()
         policy.close()
@@ -159,16 +169,21 @@ class MediaSpatializer(
             }
 
             val frames = read / 2
-            silentFrames = if (isSilent(samples, read)) silentFrames + frames else 0
+            val isSilent = isSilent(samples, read)
+            silentFrames = if (isSilent) silentFrames + frames else 0
             // let the output sleep when nothing is playing, once the reverberation is over
             if (silentFrames > SAMPLE_RATE) {
                 head.advance(frames.toFloat() / SAMPLE_RATE)
-                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.pause()
+                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.pause()
+                    speakerGuard.onStop()
+                }
                 continue
             }
 
             if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
                 track.play()
+                speakerGuard.onPlay(now())
                 if (!write(silence, READ_FRAMES)) return
                 underruns = track.underrunCount
                 framesUntilMeasure = SAMPLE_RATE
@@ -186,6 +201,7 @@ class MediaSpatializer(
                 val orientation = head.advance(count.toFloat() / SAMPLE_RATE, soundLatency)
                 if (isRoutedToDevice) binaural.process(samples, samples, count, orientation, start)
             }
+            if (speakerGuard.isMuted(isSilent, now())) samples.fill(0)
             if (!write(samples, frames)) return
 
             val newUnderruns = track.underrunCount
@@ -229,6 +245,8 @@ class MediaSpatializer(
         return latency.takeIf { it > 0 && it < MAX_LATENCY }
     }
 
+    private fun now() = (System.nanoTime() - startedAt) / 1e9f
+
     private fun isSilent(samples: ShortArray, count: Int): Boolean {
         for (i in 0 until count) if (samples[i] != 0.toShort()) return false
         return true
@@ -249,6 +267,11 @@ class MediaSpatializer(
         const val BUFFER_MS = 40
         const val MIN_BUFFER_FRAMES = 2 * READ_FRAMES
         const val BUFFER_STEP_FRAMES = READ_FRAMES
+
+        val HEADPHONES = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET
+        )
 
         /** Anything longer must be a mistake. */
         const val MAX_LATENCY = 1f

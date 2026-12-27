@@ -43,7 +43,7 @@ private const val TAG = "SpatialAudio"
 
 /**
  * Gives the head movements reported by AirPods either to Android's own spatial audio, as a head tracking sensor, or to
- * the one of LibrePods, which replaces it since it handles all media.
+ * the one of BudKit, which replaces it since it handles all media.
  */
 class SpatialAudioController(private val scope: CoroutineScope) {
     fun observe(device: AppleDevice) {

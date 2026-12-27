@@ -46,6 +46,7 @@ object MediaController {
     private var lastSelfActionAt: Long = 0L
     private const val SELF_ACTION_IGNORE_MS = 800L
     private const val PLAYBACK_DEBOUNCE_MS = 300L
+    private const val PAUSE_SETTLE_MS = 3000L
     private var lastPlaybackCallbackAt: Long = 0L
     private var lastKnownIsMusicActive: Boolean? = null
 
@@ -59,6 +60,7 @@ object MediaController {
 
     private var lastPlayWithReplay: Boolean = false
     private var lastPlayTime: Long = 0L
+    private var lastPauseAt: Long = 0L
 
     private var musicPlayed: () -> Unit = {}
     private var playbackChanged: (isActive: Boolean) -> Unit = {}
@@ -201,6 +203,7 @@ object MediaController {
     @Synchronized
     fun togglePlayback() {
         Log.d("MediaController", "Toggling playback")
+        lastPauseAt = 0L
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
     }
@@ -256,6 +259,12 @@ object MediaController {
 
     @Synchronized
     fun sendPause(force: Boolean = false) {
+        // Taking out the second bud right after the first one. The sound takes a while to stop, so it still looks active, but
+        // some apps, like Deezer, start again when they are asked to pause twice.
+        if (iPausedTheMedia && SystemClock.uptimeMillis() - lastPauseAt < PAUSE_SETTLE_MS) {
+            Log.d("MediaController", "Already pausing")
+            return
+        }
         Log.d("MediaController", "Sending pause with iPausedTheMedia: $iPausedTheMedia, userPlayedTheMedia: $userPlayedTheMedia, isMusicActive: ${audioManager.isMusicActive}, force: $force")
         if ((audioManager.isMusicActive) && (!userPlayedTheMedia || force)) {
             iPausedTheMedia = if (force) audioManager.isMusicActive else true
@@ -273,6 +282,7 @@ object MediaController {
                 )
             )
             lastSelfActionAt = SystemClock.uptimeMillis()
+            lastPauseAt = lastSelfActionAt
         }
     }
 
@@ -284,6 +294,7 @@ object MediaController {
             lastPlayTime = SystemClock.uptimeMillis()
         }
         if (iPausedTheMedia || force) { // very creative, ik. thanks.
+            lastPauseAt = 0L
             Log.d("MediaController", "Sending play and setting userPlayedTheMedia to false")
             userPlayedTheMedia = false
             audioManager.dispatchMediaKeyEvent(

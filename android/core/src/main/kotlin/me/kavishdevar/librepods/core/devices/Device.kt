@@ -5,11 +5,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Context.RECEIVER_EXPORTED
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.ParcelUuid
 import android.util.Log
@@ -267,45 +263,6 @@ sealed interface Device<S: DeviceState, T: DeviceSettings, M: DeviceMetadata> {
 
             override fun onServiceDisconnected(profile: Int) {}
         }, BluetoothProfile.HEADSET)
-    }
-
-    fun waitForA2dpConnection(
-        context: Context,
-        onConnected: () -> Unit
-    ): BroadcastReceiver {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                val state = intent.getIntExtra(
-                    BluetoothProfile.EXTRA_STATE,
-                    BluetoothProfile.STATE_DISCONNECTED
-                )
-                val previousState = intent.getIntExtra(
-                    BluetoothProfile.EXTRA_PREVIOUS_STATE,
-                    BluetoothProfile.STATE_DISCONNECTED
-                )
-                val device = intent.getParcelableExtra(
-                    BluetoothDevice.EXTRA_DEVICE,
-                    BluetoothDevice::class.java
-                )
-
-                if (
-                    state == BluetoothProfile.STATE_CONNECTED &&
-                    previousState != BluetoothProfile.STATE_CONNECTED &&
-                    device?.address == macAddress.value
-                ) {
-                    context.unregisterReceiver(this)
-                    onConnected()
-                }
-            }
-        }
-
-        context.registerReceiver(
-            receiver,
-            IntentFilter(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED),
-            RECEIVER_EXPORTED
-        )
-
-        return receiver
     }
 
     fun reconnectA2dp() {

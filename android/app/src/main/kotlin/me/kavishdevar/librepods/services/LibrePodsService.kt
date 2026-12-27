@@ -17,11 +17,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Binder
+import android.os.Handler
 import android.os.IBinder
 import android.os.LocaleList
+import android.os.Looper
 import android.os.ParcelUuid
 import android.os.RemoteException
 import android.os.SystemClock
@@ -34,6 +38,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,10 +59,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.audio.EldDecoder
@@ -121,6 +128,8 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 private const val TAG = "LibrePodsService"
+private val NOT_WEARING_DELAY = 10.seconds
+private val MAX_AUDIO_CONNECTION_TIME = 30.seconds
 
 private const val PCM_BYTES_PER_MS = 64 * Short.SIZE_BYTES // 64 kHz mono, see EldDecoder
 private const val HRM_ALERT_NOTIFICATION_ID = 999
@@ -1678,62 +1687,83 @@ class LibrePodsService: Service() {
             islandWindow.close()
         }
 
-        var justEnabledA2dp = false
-
         when {
             old == EarPresence.NONE -> {
-                Log.d(
-                    TAG,
-                    "User put in at least one component, enabling audio for device ${device.macAddress.toRedactedString()}"
-                )
-                device.enableAudio()
-                device.connectA2dp()
-                justEnabledA2dp = true
-
-                device.waitForA2dpConnection(this) {
-                    MediaController.sendPlay()
-                    MediaController.iPausedTheMedia = false
+                pendingDisconnection?.cancel()
+                if (!device.isAudioOutput()) {
+                    Log.d(TAG, "connecting the audio of ${device.macAddress.toRedactedString()}, it's worn again")
+                    device.enableAudio()
+                    device.connectAudio()
                 }
-
-                if (MediaController.getMusicActive()) {
-                    MediaController.userPlayedTheMedia = true
-                }
-                if (new == EarPresence.PARTIAL) {
-                    MediaController.sendPlay()
-                    MediaController.iPausedTheMedia = false
-                }
+                if (MediaController.getMusicActive()) MediaController.userPlayedTheMedia = true
+                resumeOn(device)
             }
 
             new == EarPresence.NONE -> {
+                pendingResume?.cancel()
                 MediaController.sendPause(force = true)
-                if (disconnectWhenNotWearing) {
-                    Log.d(
-                        TAG,
-                        "Disconnecting audio for device ${device.macAddress.toRedactedString()} because user took out all components and disconnectWhenNotWearing is true"
-                    )
-                    device.disableAudio()
-                    device.disconnectAudio()
-                }
+                if (disconnectWhenNotWearing) disconnectSoon(device)
+            }
+
+            new == EarPresence.FULL -> {
+                MediaController.userPlayedTheMedia = false
+                resumeOn(device)
+            }
+
+            else -> {
+                pendingResume?.cancel()
+                MediaController.userPlayedTheMedia = false
+                MediaController.sendPause()
             }
         }
+    }
 
-        when {
-            new == EarPresence.FULL -> {
-                Log.d("AirPodsParser", "User put in all components.")
-                MediaController.userPlayedTheMedia = false
-                if (!justEnabledA2dp) {
-                    MediaController.sendPlay()
-                    MediaController.iPausedTheMedia = false
+    private var pendingResume: Job? = null
+    private var pendingDisconnection: Job? = null
+
+    private fun Device<*, *, *>.isAudioOutput() =
+        getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { isAudioOutput(it) }
+
+    private fun Device<*, *, *>.isAudioOutput(output: AudioDeviceInfo) =
+        output.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && output.address.equals(macAddress.value, ignoreCase = true)
+
+    /** Plays again what ear detection paused, but never on the speaker of the phone: connecting the audio takes a few seconds. */
+    private fun resumeOn(device: Device<*, *, *>) {
+        pendingResume?.cancel()
+        pendingResume = serviceCoroutineScope.launch {
+            if (!device.isAudioOutput()) {
+                Log.d(TAG, "waiting for the audio of ${device.macAddress.toRedactedString()}")
+                withTimeoutOrNull(MAX_AUDIO_CONNECTION_TIME) { awaitAudioOutput(device) } ?: return@launch
+            }
+            MediaController.sendPlay()
+            MediaController.iPausedTheMedia = false
+        }
+    }
+
+    private suspend fun awaitAudioOutput(device: Device<*, *, *>) {
+        val audioManager = getSystemService(AudioManager::class.java)
+        suspendCancellableCoroutine { continuation ->
+            val callback = object : AudioDeviceCallback() {
+                // also called right away with the ones that are already there
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                    if (addedDevices.none { device.isAudioOutput(it) }) return
+                    audioManager.unregisterAudioDeviceCallback(this)
+                    if (continuation.isActive) continuation.resume(Unit)
                 }
             }
+            continuation.invokeOnCancellation { audioManager.unregisterAudioDeviceCallback(callback) }
+            audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+        }
+    }
 
-            old == EarPresence.FULL -> {
-                Log.d("AirPodsParser", "User took one out.")
-                MediaController.userPlayedTheMedia = false
-                if (new == EarPresence.PARTIAL) {
-                    MediaController.sendPause()
-                }
-            }
+    /** Not at once: connecting again takes a while, and buds are often moved around or put back right away. */
+    private fun disconnectSoon(device: Device<*, *, *>) {
+        pendingDisconnection?.cancel()
+        pendingDisconnection = serviceCoroutineScope.launch {
+            delay(NOT_WEARING_DELAY)
+            Log.d(TAG, "disconnecting the audio of ${device.macAddress.toRedactedString()}, it isn't worn")
+            device.disableAudio()
+            device.disconnectAudio()
         }
     }
 
@@ -1806,7 +1836,7 @@ class LibrePodsService: Service() {
             metadata.manufacturer.toByteArray()
         )
         shizuku.setMetadata(
-            macAddress, BluetoothMetadata.METADATA_COMPANION_APP, "me.kavishdevar.librepods".toByteArray()
+            macAddress, BluetoothMetadata.METADATA_COMPANION_APP, BuildConfig.APPLICATION_ID.toByteArray()
         )
         shizuku.setMetadata(
             macAddress,
