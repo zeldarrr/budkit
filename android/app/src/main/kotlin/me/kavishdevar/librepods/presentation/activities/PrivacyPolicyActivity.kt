@@ -58,7 +58,12 @@ class PrivacyPolicyActivity : ComponentActivity() {
             LibrePodsTheme(
                 design = Design(
                     system = settings.designSystem,
-                    iconStyle = settings.iconStyle
+                    iconStyle = settings.iconStyle,
+                    colorStyle = settings.colorStyle,
+                    paletteStyle = settings.paletteStyle,
+                    overrideMaterialColor = settings.overrideMaterialColor,
+                    contrastLevel = settings.contrastLevel,
+                    amoledMode = settings.amoledMode
                 ),
                 accessibilitySettings = settings.accessibilitySettings,
                 fontSettings = settings.fontSettings,
@@ -82,7 +87,7 @@ class PrivacyPolicyActivity : ComponentActivity() {
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(52.dp))
                                 .padding(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer
+                            color = MaterialTheme.colorScheme.surface
                         ) {
                             PrivacyPolicyPage { finish() }
                         }

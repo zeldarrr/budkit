@@ -26,12 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
@@ -43,12 +43,12 @@ fun ProxConnectSettingsRoute(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?,
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val settings by viewModel.uiState.collectMappedAsState { it.settings }
 
     ProxConnectSettingsScreen(
         navigateBack = navigateBack,
 
-        alwaysConnectWhenAccessoryDisconnected = uiState.settings.alwaysConnectWhenAccessoryDisconnected,
+        alwaysConnectWhenAccessoryDisconnected = settings.alwaysConnectWhenAccessoryDisconnected,
         onAlwaysConnectWhenAccessoryDisconnectedChanged = { enabled ->
             viewModel.updateSettings {
                 it.copy(
@@ -56,7 +56,7 @@ fun ProxConnectSettingsRoute(
                 )
             }
         },
-        connectOnPhoneWhenAccessoryDisconnected = uiState.settings.connectOnPhoneWhenAccessoryDisconnected,
+        connectOnPhoneWhenAccessoryDisconnected = settings.connectOnPhoneWhenAccessoryDisconnected,
         onConnectOnPhoneWhenAccessoryDisconnectedChanged = { enabled ->
             viewModel.updateSettings {
                 it.copy(
@@ -64,7 +64,7 @@ fun ProxConnectSettingsRoute(
                 )
             }
         },
-        connectOnPhoneWhenAccessoryIdle  = uiState.settings.connectOnPhoneWhenAccessoryIdle,
+        connectOnPhoneWhenAccessoryIdle  = settings.connectOnPhoneWhenAccessoryIdle,
         onConnectOnPhoneWhenAccessoryIdleChanged = { enabled ->
             viewModel.updateSettings {
                 it.copy(
@@ -72,7 +72,7 @@ fun ProxConnectSettingsRoute(
                 )
             }
         },
-        connectOnPhoneWhenAccessoryMusic  = uiState.settings.connectOnPhoneWhenAccessoryMusic,
+        connectOnPhoneWhenAccessoryMusic  = settings.connectOnPhoneWhenAccessoryMusic,
         onConnectOnPhoneWhenAccessoryMusicChanged = { enabled ->
             viewModel.updateSettings {
                 it.copy(
@@ -81,7 +81,7 @@ fun ProxConnectSettingsRoute(
             }
         },
 
-        connectOnMediaWhenAccessoryDisconnected = uiState.settings.connectOnMediaWhenAccessoryDisconnected,
+        connectOnMediaWhenAccessoryDisconnected = settings.connectOnMediaWhenAccessoryDisconnected,
         onConnectOnMediaWhenAccessoryDisconnectedChanged = { enabled ->
             viewModel.updateSettings {
                 it.copy(
@@ -89,7 +89,7 @@ fun ProxConnectSettingsRoute(
                 )
             }
         },
-        connectOnMediaWhenAccessoryIdle  = uiState.settings.connectOnMediaWhenAccessoryIdle,
+        connectOnMediaWhenAccessoryIdle  = settings.connectOnMediaWhenAccessoryIdle,
         onConnectOnMediaWhenAccessoryIdleChanged = { enabled ->
             viewModel.updateSettings {
                 it.copy(
@@ -97,7 +97,7 @@ fun ProxConnectSettingsRoute(
                 )
             }
         },
-        connectOnMediaWhenAccessoryMusic  = uiState.settings.connectOnMediaWhenAccessoryMusic,
+        connectOnMediaWhenAccessoryMusic  = settings.connectOnMediaWhenAccessoryMusic,
         onConnectOnMediaWhenAccessoryMusicChanged = { enabled ->
             viewModel.updateSettings {
                 it.copy(

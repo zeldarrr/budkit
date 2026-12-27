@@ -4,6 +4,7 @@
     android:id="@+id/listening_mode_widget"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_widget"
     android:theme="@style/Theme.LibrePods.AppWidgetContainer"
     tools:ignore="ContentDescription,NestedWeights">
 
@@ -28,20 +29,22 @@
             android:orientation="vertical">
 
             <ImageView
+                android:id="@+id/widget_off_icon"
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:src="@drawable/ic_noise_cancellation"
-                android:tint="@color/white" />
+                android:tint="@color/widget_on_container"
+                tools:ignore="UseAppTint" />
 
             <TextView
+                android:id="@+id/widget_off_text"
                 android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:shadowColor="@color/black"
-                android:shadowRadius="12"
                 android:text="@string/off"
-                android:textColor="@color/white"
+                android:textColor="@color/widget_on_container"
+                android:textFontWeight="600"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -58,20 +61,22 @@
             android:orientation="vertical">
 
             <ImageView
+                android:id="@+id/widget_transparency_icon"
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:src="@drawable/ic_transparency"
-                android:tint="@color/white" />
+                android:tint="@color/widget_on_container"
+                tools:ignore="UseAppTint" />
 
             <TextView
+                android:id="@+id/widget_transparency_text"
                 android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:shadowColor="@color/black"
-                android:shadowRadius="12"
                 android:text="@string/transparency"
-                android:textColor="@color/white"
+                android:textColor="@color/widget_on_container"
+                android:textFontWeight="600"
                 android:textSize="12sp"
                 tools:ignore="NestedWeights" />
         </LinearLayout>
@@ -90,21 +95,22 @@
             android:orientation="vertical">
 
             <ImageView
+                android:id="@+id/widget_adaptive_icon"
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:src="@drawable/ic_adaptive"
-                android:textSize="12sp"
-                android:tint="@color/white" />
+                android:tint="@color/widget_on_container"
+                tools:ignore="UseAppTint" />
 
             <TextView
+                android:id="@+id/widget_adaptive_text"
                 android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:shadowColor="@color/black"
-                android:shadowRadius="12"
                 android:text="@string/adaptive"
-                android:textColor="@color/white"
+                android:textColor="@color/widget_on_container"
+                android:textFontWeight="600"
                 android:textSize="12sp"
                 tools:ignore="NestedWeights" />
         </LinearLayout>
@@ -123,20 +129,22 @@
             android:orientation="vertical">
 
             <ImageView
+                android:id="@+id/widget_anc_icon"
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:src="@drawable/ic_noise_cancellation"
-                android:tint="@color/white" />
+                android:tint="@color/widget_on_container"
+                tools:ignore="UseAppTint" />
 
             <TextView
+                android:id="@+id/widget_anc_text"
                 android:layout_width="wrap_content"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:shadowColor="@color/black"
-                android:shadowRadius="12"
                 android:text="@string/noise_cancellation"
-                android:textColor="@color/white"
+                android:textColor="@color/widget_on_container"
+                android:textFontWeight="600"
                 android:textSize="12sp"
                 tools:ignore="NestedWeights" />
         </LinearLayout>

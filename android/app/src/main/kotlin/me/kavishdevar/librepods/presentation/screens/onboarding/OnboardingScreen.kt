@@ -1,81 +1,122 @@
 package me.kavishdevar.librepods.presentation.screens.onboarding
 
 import android.content.Context
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.RoundedPolygon
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.common.ShapeArtwork
+import me.kavishdevar.librepods.presentation.components.primitives.ShapedIcon
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
+import me.kavishdevar.librepods.presentation.icons.MaterialIcons
+import me.kavishdevar.librepods.presentation.icons.SettingsIcons
 import me.kavishdevar.librepods.utils.XposedState
 import me.kavishdevar.librepods.utils.bypassDeviceCheck
 import me.kavishdevar.librepods.utils.isSupported
+
+private enum class OnboardingPage {
+    Welcome,
+    PrivacyPolicy,
+    NotSupported,
+    Permissions
+}
 
 @Composable
 fun OnboardingScreen(
     onOnboardingComplete: () -> Unit,
 ) {
-    val sharedPreferences = LocalContext.current.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    val context = LocalContext.current
+    val sharedPreferences = remember(context) { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     val isSupported = isSupported(sharedPreferences) || XposedState.bluetoothScopeEnabled
 
-    val state = rememberCarouselState(
-        initialItem = 0,
-        itemCount = { 4 }
-    )
+    var page by rememberSaveable { mutableStateOf(OnboardingPage.Welcome) }
+    val previousPage = when (page) {
+        OnboardingPage.Welcome -> null
+        OnboardingPage.PrivacyPolicy -> OnboardingPage.Welcome
+        OnboardingPage.NotSupported -> OnboardingPage.PrivacyPolicy
+        OnboardingPage.Permissions -> if (isSupported) OnboardingPage.PrivacyPolicy else OnboardingPage.NotSupported
+    }
 
-    val topPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val scope = rememberCoroutineScope()
+    val transitionState = remember { SeekableTransitionState(page) }
 
-    val titles = listOf(
-        null,
-        stringResource(R.string.privacy_policy),
-        stringResource(R.string.not_supported),
-        stringResource(R.string.permissions),
-    )
+    LaunchedEffect(page) {
+        transitionState.animateTo(page)
+    }
 
-    val animationScope = rememberCoroutineScope()
-
-    BackHandler(enabled = state.canScrollBackward) {
-        animationScope.launch {
-            val targetItem = if (isSupported && state.currentItem == 3) 1 else state.currentItem - 1
-            state.animateScrollToItem(targetItem)
+    PredictiveBackHandler(enabled = previousPage != null) { progress ->
+        if (previousPage == null) return@PredictiveBackHandler
+        try {
+            progress.collect { transitionState.seekTo(it.progress, targetState = previousPage) }
+            page = previousPage
+        } catch (e: CancellationException) {
+            scope.launch { transitionState.animateTo(page) }
+            throw e
         }
     }
 
@@ -87,129 +128,211 @@ fun OnboardingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceContainer),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .background(MaterialTheme.colorScheme.surface)
+                .windowInsetsPadding(WindowInsets.safeDrawing),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(topPadding))
-            HorizontalUncontainedCarousel(
+            OnboardingProgress(
+                page = page,
+                isSupported = isSupported,
                 modifier = Modifier
+                    .widthIn(max = PageMaxWidth)
                     .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+            )
+
+            val slideSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+            val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
+            rememberTransition(transitionState, label = "onboarding").AnimatedContent(
+                modifier = Modifier
                     .weight(1f)
-                    .padding(12.dp),
-                state = state,
-                itemWidth = LocalWindowInfo.current.containerDpSize.width - 24.dp,
-                userScrollEnabled = false,
-            ) { index ->
-                val shape = rememberMaskShape(RoundedCornerShape(52.dp))
-                Surface(
-                    shape = shape,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(52.dp)),
-                    color = MaterialTheme.colorScheme.surfaceContainer
-                ) {
-                    Column(
-                        modifier = Modifier,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        titles[index]?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.displayMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                        when (index) {
-                            0 -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.welcome_to_appname),
-                                            style = MaterialTheme.typography.displayLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.app_name),
-                                            style = MaterialTheme.typography.displayLargeEmphasized,
-                                            color = MaterialTheme.colorScheme.tertiary,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = stringResource(R.string.app_description),
-                                            style = MaterialTheme.typography.bodyMediumEmphasized,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Spacer(modifier = Modifier.height(64.dp))
-                                        FilledTonalIconButton(
-                                            onClick = {
-                                                animationScope.launch {
-                                                    state.animateScrollToItem(1)
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .size(
-                                                    IconButtonDefaults.largeContainerSize(
-                                                        IconButtonDefaults.IconButtonWidthOption.Wide
-                                                    )
-                                                ),
-                                            shape = IconButtonDefaults.largeRoundShape
-                                        ) {
-                                            Icon(
-                                                Icons.AutoMirrored.Default.ArrowForward,
-                                                contentDescription = "forward",
-                                                modifier = Modifier.size(IconButtonDefaults.largeIconSize),
-                                            )
-                                        }
-                                    }
-                                }
+                    .widthIn(max = PageMaxWidth)
+                    .fillMaxWidth(),
+                transitionSpec = {
+                    val direction = if (targetState > initialState) SlideDirection.Start else SlideDirection.End
+                    (slideIntoContainer(direction, slideSpec) + fadeIn(fadeSpec))
+                        .togetherWith(slideOutOfContainer(direction, slideSpec) + fadeOut(fadeSpec))
+                        .using(SizeTransform(clip = false))
+                }
+            ) { currentPage ->
+                when (currentPage) {
+                    OnboardingPage.Welcome -> WelcomePage(
+                        onForward = { page = OnboardingPage.PrivacyPolicy }
+                    )
+
+                    OnboardingPage.PrivacyPolicy -> Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        OnboardingPageTitle(
+                            text = stringResource(R.string.privacy_policy),
+                            imageVector = SettingsIcons.Shield,
+                            polygon = MaterialShapes.Cookie6Sided
+                        )
+                        PrivacyPolicyPage(
+                            onForward = {
+                                page = if (isSupported) OnboardingPage.Permissions else OnboardingPage.NotSupported
                             }
-                            1 -> {
-                                PrivacyPolicyPage(
-                                    onForward = {
-                                        animationScope.launch {
-                                            if (isSupported) state.animateScrollToItem(3) else state.animateScrollToItem(2)
-                                        }
-                                    }
-                                )
+                        )
+                    }
+
+                    OnboardingPage.NotSupported -> Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        OnboardingPageTitle(
+                            text = stringResource(R.string.not_supported),
+                            imageVector = Icons.Default.Warning,
+                            polygon = MaterialShapes.SoftBurst
+                        )
+                        NotSupportedPage(
+                            bypassCompatibilityCheck = {
+                                bypassDeviceCheck(sharedPreferences)
                             }
-                            2 -> {
-                                NotSupportedPage(
-                                    bypassCompatibilityCheck = {
-                                        bypassDeviceCheck(sharedPreferences)
-                                    }
-                                )
-                            }
-                            3 -> {
-                                PermissionsPage(
-                                    onBackward = {
-                                        animationScope.launch {
-                                            if (state.canScrollBackward) state.animateScrollToItem(if (isSupported) 1 else 2)
-                                        }
-                                    },
-                                    onForward = onOnboardingComplete
-                                )
-                            }
-                        }
+                        )
+                    }
+
+                    OnboardingPage.Permissions -> Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        OnboardingPageTitle(
+                            text = stringResource(R.string.permissions),
+                            imageVector = Icons.Default.Lock,
+                            polygon = MaterialShapes.Cookie9Sided
+                        )
+                        PermissionsPage(
+                            onBackward = { if (previousPage != null) page = previousPage },
+                            onForward = onOnboardingComplete
+                        )
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(bottomPadding))
         }
+    }
+}
+
+private val PageMaxWidth = 640.dp
+
+/** How far the user is. The page for unsupported devices only counts on these devices. */
+@Composable
+private fun OnboardingProgress(
+    page: OnboardingPage,
+    isSupported: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val pages = OnboardingPage.entries.filter { !isSupported || it != OnboardingPage.NotSupported }
+    val progress by animateFloatAsState(
+        targetValue = (pages.indexOf(page) + 1f) / pages.size,
+        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        label = "onboardingProgress"
+    )
+
+    LinearWavyProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
+        modifier = modifier,
+        // the wave stands still: users read for some time here
+        waveSpeed = 0.dp
+    )
+}
+
+@Composable
+private fun OnboardingPageTitle(
+    text: String,
+    imageVector: ImageVector,
+    polygon: RoundedPolygon
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .padding(top = 8.dp, bottom = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShapedIcon(
+            imageVector = imageVector,
+            polygon = polygon,
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            size = 64.dp
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.headlineMediumEmphasized.copy(hyphens = Hyphens.Auto),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() }
+        )
+    }
+}
+
+@Composable
+private fun WelcomePage(
+    onForward: () -> Unit
+) {
+    val windowSize = LocalWindowInfo.current.containerDpSize
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            ShapeArtwork(
+                imageVector = MaterialIcons.AirPodsPro3,
+                size = min(windowSize.width * 0.8f, windowSize.height * 0.4f).coerceIn(160.dp, 340.dp)
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = stringResource(R.string.welcome_to_appname),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.displayLargeEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 28.sp,
+                    maxFontSize = MaterialTheme.typography.displayLargeEmphasized.fontSize
+                ),
+                modifier = Modifier.semantics { heading() }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.app_description),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        val buttonHeight = 80.dp
+        Button(
+            onClick = onForward,
+            shapes = ButtonDefaults.shapesFor(buttonHeight),
+            contentPadding = ButtonDefaults.contentPaddingFor(buttonHeight),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = buttonHeight)
+        ) {
+            Text(
+                text = stringResource(R.string.next_step),
+                style = MaterialTheme.typography.headlineSmallEmphasized
+            )
+            Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(buttonHeight)))
+            Icon(
+                imageVector = Icons.AutoMirrored.Default.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.iconSizeFor(buttonHeight))
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 

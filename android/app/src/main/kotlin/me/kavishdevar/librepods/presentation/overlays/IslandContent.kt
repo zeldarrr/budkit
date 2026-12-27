@@ -1,477 +1,620 @@
+/*
+    LibrePods - AirPods liberated from Apple’s ecosystem
+    Copyright (C) 2025 LibrePods contributors
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
 package me.kavishdevar.librepods.presentation.overlays
 
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeightIn
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.IslandSettings
-import me.kavishdevar.librepods.data.app.OverlayBackgroundColor
-import me.kavishdevar.librepods.data.app.OverlayBatteryStyle
-import me.kavishdevar.librepods.data.app.resolve
+import me.kavishdevar.librepods.core.devices.AirPodsModel
+import me.kavishdevar.librepods.core.devices.AirPodsSpec
+import me.kavishdevar.librepods.core.devices.AirPodsSpecs
+import me.kavishdevar.librepods.core.devices.Battery
+import me.kavishdevar.librepods.core.devices.BatteryComponent
+import me.kavishdevar.librepods.core.devices.BatterySource
+import me.kavishdevar.librepods.core.devices.BatteryStatus
+import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.apple.BlobShapes
+import me.kavishdevar.librepods.presentation.components.apple.LOW_BATTERY
+import me.kavishdevar.librepods.presentation.components.apple.MorphingBlob
 import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettings
+import me.kavishdevar.librepods.presentation.components.apple.label
+import me.kavishdevar.librepods.presentation.components.apple.noiseControlModeOf
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.icons.LocalIcons
-import me.kavishdevar.librepods.core.R as coreR
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
+/** What the island tells. */
+@Immutable
+data class IslandInfo(
+    val name: String,
+    val spec: AirPodsSpec,
+    val batteries: Set<Battery>,
+    val type: IslandType = IslandType.CONNECTED,
+    val reversed: Boolean = false,
+    val otherDeviceName: String? = null,
+
+    val showOffListeningMode: Boolean = false,
+    val listeningMode: Int = 3,
+    val adaptiveStrength: Int = 50
+)
+
+/** Where the island is on the screen, all from the top of the window. */
+@Immutable
+data class IslandPlacement(
+    val compactTop: Dp,
+    val expandedTop: Dp,
+    val expandedWidth: Dp,
+    // where it comes from
+    val cameraCenter: Dp = compactTop,
+    // what's left free in the middle of the pill, when it's around the camera
+    val cameraWidth: Dp? = null
+)
+
+/**
+ * A pill that comes out of the camera and opens into a card.
+ *
+ * Both contents are always there and [expansion][Animatable] goes from one to the other. It's only read when placing
+ * and drawing, so that opening it recomposes and measures nothing. The size of the layout, which the window has, only
+ * changes before opening and once closed.
+ *
+ * @param keepsSize whether the layout always has the size of the card. A window that changes its size also moves, and it
+ * isn't at the same time as its content: the pill is seen at the wrong place for a moment.
+ * @param onPillPlaced called with the bounds of the pill when it's closed
+ */
 @Composable
 fun IslandContent(
-    name: String,
-    type: IslandType,
-    batteryLevel: Int,
-    reversed: Boolean,
-    otherDeviceName: String?,
-
-    islandSettings: IslandSettings,
-    islandState: IslandState,
-
-    openApp: () -> Unit = {},
-    changeState: (IslandState, Boolean) -> Unit = { _, _ ->},
-    onClosed: () -> Unit = {},
-    resetTimer: () -> Unit = {},
-
-    showOffListeningMode: Boolean,
-    noiseControlModeValue: Int,
-    onNoiseControlModeChanged: (Int) -> Unit,
-    adaptiveStrength: Int = 0,
+    state: IslandState,
+    info: IslandInfo,
+    placement: IslandPlacement,
+    showListeningModes: Boolean,
+    onListeningModeChanged: (Int) -> Unit,
     onAdaptiveStrengthChanged: (Int) -> Unit,
+    onExpand: () -> Unit,
+    onDismiss: () -> Unit,
+    openApp: () -> Unit,
+    modifier: Modifier = Modifier,
+    onTouch: () -> Unit = {},
+    onOpenChanged: (Boolean) -> Unit = {},
+    onClosed: () -> Unit = {},
+    keepsSize: Boolean = false,
+    onPillPlaced: (Rect) -> Unit = {}
 ) {
-    val density = LocalDensity.current
+    val motion = MaterialTheme.motionScheme
+    val colors = MaterialTheme.colorScheme
+    val isMaterial = LocalDesign.current.system == DesignSystem.Material
+    val scope = rememberCoroutineScope()
 
-    val animWidth = remember { Animatable(0f) }
-    val animHeight = remember { Animatable(islandSettings.compactHeight) }
-    val animRadius = remember { Animatable(0f) }
-    val animBorderWidth = remember { Animatable(0f) }
+    val currentState by rememberUpdatedState(state)
+    val currentOnTouch by rememberUpdatedState(onTouch)
+    val currentOnExpand by rememberUpdatedState(onExpand)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnClosed by rememberUpdatedState(onClosed)
+    val currentOnOpenChanged by rememberUpdatedState(onOpenChanged)
 
-    val springSpec = spring<Float>(
-        dampingRatio = if (islandState == IslandState.CLOSE) Spring.DampingRatioNoBouncy else Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessLow
-    )
+    val appearance = remember { Animatable(0f) }
+    val expansion = remember { Animatable(0f) }
+    val drag = remember { Animatable(0f) }
 
-    LaunchedEffect(
-        islandState,
-        islandSettings.expandedWidth,
-        islandSettings.expandedHeight,
-        islandSettings.compactWidth,
-        islandSettings.compactHeight,
-        islandSettings.expandedBorderRadius,
-        islandSettings.compactBorderRadius,
-        islandSettings.expandedBorderWidth,
-        islandSettings.compactBorderWidth
-    ) {
-        val (targetW, targetH) = when (islandState) {
-            IslandState.EXPANDED -> islandSettings.expandedWidth to islandSettings.expandedHeight
-            IslandState.COMPACT -> islandSettings.compactWidth to islandSettings.compactHeight
-            IslandState.CLOSE -> 0f to islandSettings.compactHeight
-        }
+    // stays true until it's a pill again, or gone
+    var wasOpened by remember { mutableStateOf(false) }
 
-        val targetRadius = when (islandState) {
-            IslandState.EXPANDED -> islandSettings.expandedBorderRadius
-            IslandState.COMPACT -> islandSettings.compactBorderRadius
-            IslandState.CLOSE -> islandSettings.compactBorderRadius
-        }
-
-        val targetBorderWidth = when (islandState) {
-            IslandState.EXPANDED -> islandSettings.expandedBorderWidth
-            IslandState.COMPACT -> islandSettings.compactBorderWidth
-            IslandState.CLOSE -> islandSettings.compactBorderWidth
-        }
-
-        val wJob = launch { animWidth.animateTo(targetW, springSpec) }
-        val hJob = launch { animHeight.animateTo(targetH, springSpec) }
-        val rJob = launch { animRadius.animateTo(targetRadius, springSpec) }
-        val bJob = launch { animBorderWidth.animateTo(targetBorderWidth, springSpec) }
-
-        wJob.join()
-        hJob.join()
-        rJob.join()
-        bJob.join()
-
-        if (islandState == IslandState.CLOSE) {
-            onClosed()
-        }
-    }
-
-    val scale = remember { Animatable(0f) }
-
-    val widthDp = with(density) { animWidth.value.coerceAtLeast(1f).toDp() * (1f + scale.value * if (islandState == IslandState.EXPANDED) 0.01f else 0.1f) }
-    val heightDp = with(density) { animHeight.value.coerceAtLeast(1f).toDp() * (1f + scale.value * if (islandState == IslandState.EXPANDED) 0.01f else 0.05f) }
-    val borderWidthDp = with(density) { animBorderWidth.value.toDp() }
-
-    val padding = animateFloatAsState(
-        targetValue = when (islandState) {
-            IslandState.EXPANDED -> 16f
-            IslandState.COMPACT -> 8f
-            else -> 0f
-        },
-        animationSpec = tween(100)
-    )
-
-    val backgroundColor = islandSettings.expandedBackgroundColor.resolve()
-
-    val backgroundColorWithAlpha = animateColorAsState(
-        targetValue = when (islandState) {
-            IslandState.EXPANDED -> backgroundColor.copy(alpha = islandSettings.expandedBackgroundAlpha)
-            IslandState.COMPACT -> Color.Black
-            IslandState.CLOSE -> backgroundColor.copy(alpha = 0f)
-        },
-        animationSpec = tween(100)
-    )
-
-    val textColor = if (islandSettings.expandedBackgroundColor is OverlayBackgroundColor.Default) Color.White else contentColorFor(backgroundColor)
-    val shape = RoundedCornerShape(with(density) { animRadius.value.toDp() } )
-
-    val typeText = when (type) {
-        IslandType.CONNECTED -> stringResource(R.string.island_connected_text)
-        IslandType.TAKING_OVER -> stringResource(R.string.island_taking_over_text)
-        IslandType.MOVED_TO_REMOTE -> stringResource(R.string.island_moved_to_remote_text)
-        IslandType.MOVED_TO_OTHER_DEVICE -> {
-            if (otherDeviceName.isNullOrEmpty()) {
-                Log.w("IslandWindow", "Other device name is null or empty for MOVED_TO_OTHER_DEVICE type")
+    LaunchedEffect(state) {
+        when (state) {
+            IslandState.EXPANDED -> {
+                wasOpened = true
+                launch { drag.animateTo(0f, motion.fastSpatialSpec()) }
+                val isNew = appearance.value < 0.5f
+                launch { appearance.animateTo(1f, motion.fastSpatialSpec()) }
+                // the pill is there for a moment before it opens
+                if (isNew) delay(PILL_DURATION)
+                expansion.animateTo(1f, motion.defaultSpatialSpec())
             }
-            if (reversed) {
-                stringResource(R.string.island_moved_to_other_device_reversed_text)
-            } else {
-                stringResource(R.string.island_moved_to_other_device_text, otherDeviceName ?: "")
+
+            IslandState.COMPACT -> {
+                launch { drag.animateTo(0f, motion.fastSpatialSpec()) }
+                launch { appearance.animateTo(1f, motion.fastSpatialSpec()) }
+                expansion.animateTo(0f, motion.defaultSpatialSpec())
+                wasOpened = false
+            }
+
+            IslandState.CLOSE -> {
+                // nothing to bounce on when it goes back into the camera
+                launch { expansion.animateTo(0f, motion.defaultEffectsSpec()) }
+                if (expansion.value > 0.5f) delay(PILL_DURATION / 2)
+                appearance.animateTo(0f, motion.defaultEffectsSpec())
+                currentOnClosed()
             }
         }
     }
 
-    val listeningModeControlHeight = with(density) { if (islandSettings.showListeningModeControl) 72.dp.toPx() else 0f }
+    val isOpen by remember { derivedStateOf { currentState == IslandState.EXPANDED || wasOpened } }
+    LaunchedEffect(isOpen) { currentOnOpenChanged(isOpen) }
 
-    val bottomAlign = islandSettings.expandedHeight - listeningModeControlHeight > 200f &&
-        islandSettings.offsetY < 150f
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val press = animateFloatAsState(if (isPressed) 1f else 0f, motion.fastSpatialSpec(), label = "press")
 
-    val animationCoroutineScope = rememberCoroutineScope()
+    var sizes by remember { mutableStateOf(IslandSizes()) }
+    val expandedColor = if (isMaterial) colors.surfaceContainerHigh else Color.Black
+    val borderColor = colors.outlineVariant
 
-    Box(
-        modifier = Modifier
-            .requiredSize(width = widthDp, height = heightDp)
-            .padding(4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .background(backgroundColorWithAlpha.value, shape)
-                .border(
-                    width = borderWidthDp,
-                    color = textColor.copy(if (borderWidthDp > 0.dp) 0.2f else 0f),
-                    shape = shape
+    fun Density.bounds(width: Float): Rect {
+        val progress = expansion.value
+        val islandWidth = lerp(sizes.compact.width.toFloat(), sizes.expanded.width.toFloat(), progress)
+        val height = lerp(sizes.compact.height.toFloat(), sizes.expanded.height.toFloat(), progress).coerceAtLeast(0f)
+        val left = (width - islandWidth) / 2f
+        val top = lerp(placement.compactTop.toPx(), placement.expandedTop.toPx(), progress)
+        return Rect(left, top, left + islandWidth, top + height)
+    }
+
+    fun Density.radius(bounds: Rect): Float =
+        lerp(sizes.compact.height / 2f, EXPANDED_RADIUS.toPx(), expansion.value.coerceIn(0f, 1f)).coerceAtMost(bounds.minDimension / 2f)
+
+    Layout(
+        contents = listOf(
+            {
+                CompactIsland(
+                    info = info,
+                    cameraWidth = placement.cameraWidth,
+                    modifier = Modifier.onGloballyPositioned { if (!isOpen) onPillPlaced(it.boundsInWindow(clipBounds = false)) }
                 )
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            awaitPointerEvent()
-                            resetTimer()
-                        }
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { _, dragAmount ->
-                        if (dragAmount > 0) changeState(IslandState.EXPANDED, true)
-                        else changeState(
-                            if (islandSettings.keepCompactVisible) IslandState.COMPACT else IslandState.CLOSE,
-                            true
-                        )
-                    }
-                }
-                .padding(padding.value.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .pointerInput(islandState) {
-                        detectTapGestures(
-                            onPress = {
-                                scale.animateTo(1f, springSpec)
-                                tryAwaitRelease()
-                                scale.animateTo(0f)
-                            },
-                            onTap = {
-                                when (islandState) {
-                                    IslandState.EXPANDED -> {
-                                        if (islandSettings.expandedOpenAppOnTap) openApp()
-                                        else if (islandSettings.keepCompactVisible) changeState(
-                                            IslandState.COMPACT,
-                                            false
-                                        )
-                                    }
+            },
+            {
+                ExpandedIsland(
+                    info = info,
+                    showListeningModes = showListeningModes,
+                    onListeningModeChanged = onListeningModeChanged,
+                    onAdaptiveStrengthChanged = onAdaptiveStrengthChanged
+                )
+            }
+        ),
+        modifier = modifier
+            .graphicsLayer {
+                val bounds = bounds(size.width)
+                val appeared = appearance.value
 
-                                    IslandState.COMPACT -> {
-                                        if (islandSettings.compactOpenAppOnTap) openApp()
-                                        else changeState(IslandState.EXPANDED, true)
-                                    }
+                shape = IslandShape(bounds, radius(bounds))
+                clip = true
+                shadowElevation = 8.dp.toPx() * expansion.value.coerceIn(0f, 1f)
 
-                                    else -> {}
-                                }
-                            },
-                            onLongPress = {
-                                animationCoroutineScope.launch { scale.animateTo(0f) }
-                                when (islandState) {
-                                    IslandState.EXPANDED -> {
-                                        if (!islandSettings.expandedOpenAppOnTap) openApp()
-                                        else if (islandSettings.keepCompactVisible) changeState(
-                                            IslandState.COMPACT,
-                                            false
-                                        )
-                                    }
-
-                                    IslandState.COMPACT -> {
-                                        if (!islandSettings.compactOpenAppOnTap) openApp()
-                                        else changeState(IslandState.EXPANDED, true)
-                                    }
-
-                                    else -> {}
-                                }
-                            }
-                        )
-                    },
-                verticalAlignment = if (bottomAlign && islandState == IslandState.EXPANDED) Alignment.Bottom else Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                val useMonochrome = when (islandState) {
-                    IslandState.EXPANDED -> islandSettings.expandedUseMonochrome
-                    IslandState.COMPACT -> islandSettings.compactUseMonochrome
-                    IslandState.CLOSE -> islandSettings.compactUseMonochrome
-                }
-                AnimatedContent(
-                    targetState = useMonochrome,
-                ) {
-                    if (it) {
-                        Icon(
-                            imageVector = LocalIcons.current.AirPodsPro3,
-                            contentDescription = null,
-                            tint = textColor,
-                            modifier = Modifier.fillMaxHeight(0.8f)
-                        )
-                    } else {
-                        Image(
-                            bitmap = ImageBitmap.imageResource(coreR.drawable.img_airpods_pro_2_buds), // TODO: use correct icon for model
-                            contentDescription = null,
-                            modifier = Modifier
-                                .heightIn(max = 64.dp)
-                                .aspectRatio(1f)
-                                .fillMaxHeight(0.8f)
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = islandState == IslandState.EXPANDED,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp)
-                ) {
-                    Column {
-                        AnimatedVisibility(visible = islandSettings.fontSize > 15) {
-                            Text(
-                                text = typeText,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontSize = islandSettings.fontSize.sp * 0.65f,
-                                fontWeight = FontWeight.SemiBold,
-                                color = textColor.copy(0.6f),
-                            )
-                        }
-
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontSize = islandSettings.fontSize.sp,
-                            color = textColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-
-                val currentBatteryStyle = when (islandState) {
-                    IslandState.EXPANDED -> islandSettings.expandedBatteryStyle
-                    IslandState.COMPACT -> islandSettings.compactBatteryStyle
-                    IslandState.CLOSE -> islandSettings.compactBatteryStyle
-                }
-
-                val showRing = currentBatteryStyle == OverlayBatteryStyle.CIRCLE || currentBatteryStyle == OverlayBatteryStyle.CIRCLE_TEXT
-                val showText = currentBatteryStyle == OverlayBatteryStyle.TEXT || currentBatteryStyle == OverlayBatteryStyle.CIRCLE_TEXT
-
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .heightIn(max = 64.dp)
-                        .fillMaxHeight(0.8f)
-                        .aspectRatio(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val isDarkTheme = backgroundColor.luminance() < 0.5f
-                    val batteryColor =
-                        if (batteryLevel > 25) if (isDarkTheme) Color(0xFF2ED158) else Color(0xFF35C759)
-                        else if (isDarkTheme) Color(0xFFFC4244) else Color(0xFFfe373C)
-
-                    this@Row.AnimatedVisibility(
-                        visible = showRing,
-                        enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
-                        exit = fadeOut(animationSpec = tween(100)),
-                    ) {
-                        val strokeWidthPx = with(LocalDensity.current) { (maxHeight / 10f).toPx() }
-
-                        val progress = batteryLevel / 100f
-
-                        Canvas(
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            val startAngle = -90f
-                            val stroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
-
-                            drawArc(
-                                color = batteryColor.copy(0.2f),
-                                startAngle = 0f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                style = stroke
-                            )
-
-                            drawArc(
-                                color = batteryColor,
-                                startAngle = startAngle,
-                                sweepAngle = 360f * progress,
-                                useCenter = false,
-                                style = stroke
-                            )
-                        }
-                    }
-                    this@Row.AnimatedVisibility(
-                        visible = showText,
-                        enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
-                        exit = fadeOut(animationSpec = tween(100)),
-                    ) {
-                        val fontSize = with(LocalDensity.current) {
-                            (maxHeight / 2.5f).toSp()
-                        }
-                        Text(
-                            text = batteryLevel.toString(),
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = fontSize,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = batteryColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                alpha = (appeared * 2f).coerceIn(0f, 1f)
+                transformOrigin = TransformOrigin(0.5f, if (size.height > 0f) bounds.center.y / size.height else 0f)
+                val scale = lerp(0.3f, 1f, appeared) * lerp(1f, 0.97f, press.value)
+                scaleX = scale
+                scaleY = scale
+                translationY = (placement.cameraCenter.toPx() - bounds.center.y) * (1f - appeared).coerceIn(0f, 1f) + drag.value
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    currentOnTouch()
                 }
             }
+            .pointerInput(Unit) {
+                val threshold = 20.dp.toPx()
+                fun settle() = scope.launch { drag.animateTo(0f, motion.fastSpatialSpec()) }
+                detectVerticalDragGestures(
+                    onDragEnd = {
+                        when {
+                            drag.value < -threshold -> currentOnDismiss()
+                            drag.value > threshold / 3f && currentState == IslandState.COMPACT -> currentOnExpand()
+                        }
+                        settle()
+                    },
+                    onDragCancel = { settle() }
+                ) { change, amount ->
+                    change.consume()
+                    // it only follows the finger upwards
+                    val next = drag.value + if (drag.value + amount > 0f) amount / 5f else amount
+                    scope.launch { drag.snapTo(next) }
+                }
+            }
+            .clickable(interactionSource = interactionSource, indication = null) {
+                if (state == IslandState.EXPANDED) openApp() else onExpand()
+            }
+            .drawWithContent {
+                val progress = expansion.value.coerceIn(0f, 1f)
+                // black next to the camera
+                drawRect(lerp(Color.Black, expandedColor, progress))
+                drawContent()
 
-            AnimatedVisibility(
-                visible = islandSettings.showListeningModeControl && islandState == IslandState.EXPANDED,
-                enter = fadeIn(animationSpec = tween(180, delayMillis = 80)),
-                exit = fadeOut(animationSpec = tween(100)),
-                modifier = Modifier
-                    .requiredHeightIn(min = 20.dp, max = 64.dp)
-                    .requiredWidth(with(density) { islandSettings.expandedWidth.toDp() - padding.value.dp - 12.dp })
-                    .weight(1f)
-            ) {
-                LibrePodsTheme(
-                    design = LocalDesign.current,
-                    darkTheme = backgroundColor.luminance() < 0.5f
-                ){
-                    NoiseControlSettings(
-                        modifier = Modifier.fillMaxHeight(),
-                        showOffListeningMode = showOffListeningMode,
-                        noiseControlModeValue = noiseControlModeValue,
-                        onNoiseControlModeChanged = onNoiseControlModeChanged,
-                        adaptiveStrength = adaptiveStrength,
-                        onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
-                        showLabels = false
+                val bounds = bounds(size.width)
+                drawRoundRect(
+                    color = borderColor,
+                    topLeft = bounds.topLeft,
+                    size = Size(bounds.width, bounds.height),
+                    cornerRadius = CornerRadius(radius(bounds)),
+                    style = Stroke(1.dp.toPx())
+                )
+            }
+    ) { (compactMeasurables, expandedMeasurables), _ ->
+        val expandedWidth = placement.expandedWidth.roundToPx()
+        val compact = compactMeasurables.first().measure(Constraints(maxWidth = expandedWidth))
+        val expanded = expandedMeasurables.first().measure(Constraints.fixedWidth(expandedWidth))
+        sizes = IslandSizes(IntSize(compact.width, compact.height), IntSize(expanded.width, expanded.height))
+
+        // some room for the shadow, and for the spring that goes a bit too far
+        val margin = MARGIN.roundToPx()
+        val hasCardSize = isOpen || keepsSize
+        val width = (if (hasCardSize) expanded.width else compact.width) + 2 * margin
+        val height = margin + if (hasCardSize) {
+            placement.expandedTop.roundToPx() + expanded.height
+        } else {
+            placement.compactTop.roundToPx() + compact.height
+        }
+
+        layout(width, height) {
+            val progress = expansion.value
+            val bounds = bounds(width.toFloat())
+
+            // what isn't seen isn't placed, so that it can't be touched either
+            if (progress < COMPACT_END) {
+                compact.placeWithLayer(
+                    x = (width - compact.width) / 2,
+                    y = (bounds.center.y - compact.height / 2f).roundToInt()
+                ) { alpha = (1f - expansion.value / COMPACT_END).coerceIn(0f, 1f) }
+            }
+            if (progress > EXPANDED_START) {
+                expanded.placeWithLayer(
+                    x = (width - expanded.width) / 2,
+                    y = bounds.top.roundToInt()
+                ) {
+                    val visible = ((expansion.value - EXPANDED_START) / (1f - EXPANDED_START)).coerceIn(0f, 1f)
+                    alpha = visible
+                    scaleX = lerp(0.85f, 1f, visible)
+                    scaleY = scaleX
+                }
+            }
+        }
+    }
+}
+
+private val PILL_DURATION = 350.milliseconds
+private val MARGIN = 16.dp
+private val EXPANDED_RADIUS = 36.dp
+internal val COMPACT_HEIGHT = 40.dp
+private const val COMPACT_END = 0.4f
+private const val EXPANDED_START = 0.2f
+
+private data class IslandSizes(val compact: IntSize = IntSize.Zero, val expanded: IntSize = IntSize.Zero)
+
+private data class IslandShape(val bounds: Rect, val radius: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(bounds, CornerRadius(radius)))
+}
+
+/** The buds and their battery, on each side of the camera if it's in the middle. */
+@Composable
+private fun CompactIsland(info: IslandInfo, cameraWidth: Dp?, modifier: Modifier = Modifier) {
+    val battery = info.batteries.worn().minByOrNull { it.level }
+    val description = listOfNotNull(info.name, battery?.let { stringResource(R.string.battery_percentage, it.level) }).joinToString()
+
+    Row(
+        modifier = modifier
+            .height(COMPACT_HEIGHT)
+            .clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // the camera is only in the middle if both sides are as wide
+        val sideWidth = if (cameraWidth != null) Modifier.width(64.dp) else Modifier
+
+        Box(modifier = sideWidth.padding(start = 8.dp), contentAlignment = Alignment.CenterStart) {
+            Image(
+                painter = painterResource(info.spec.primaryImageRes),
+                contentDescription = null,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(cameraWidth ?: 12.dp))
+
+        Row(
+            modifier = sideWidth.padding(end = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (battery != null) {
+                Text(
+                    text = battery.level.toString(),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    color = Color.White,
+                    maxLines = 1
+                )
+                OverlayBatteryRing(
+                    battery = battery,
+                    color = batteryColor(battery, onDark = true),
+                    trackColor = Color.White.copy(alpha = 0.2f),
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpandedIsland(
+    info: IslandInfo,
+    showListeningModes: Boolean,
+    onListeningModeChanged: (Int) -> Unit,
+    onAdaptiveStrengthChanged: (Int) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val isMaterial = LocalDesign.current.system == DesignSystem.Material
+
+    // the mode that was just picked, which the icons alone don't tell
+    var pickedMode by remember { mutableStateOf<Int?>(null) }
+    val status = pickedMode?.let { stringResource(noiseControlModeOf(it).label) } ?: statusText(info)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                if (isMaterial) {
+                    MorphingBlob(
+                        shapes = BlobShapes.Connected,
+                        color = colors.primaryContainer,
+                        interval = 1_200.milliseconds,
+                        animated = true,
+                        modifier = Modifier.size(64.dp)
                     )
                 }
+                Image(
+                    painter = painterResource(info.spec.primaryImageRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(if (isMaterial) 44.dp else 56.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                AnimatedContent(
+                    targetState = status,
+                    transitionSpec = { fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec) },
+                    label = "status"
+                ) {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = if (isMaterial) colors.primary else Color.White.copy(alpha = 0.6f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = info.name,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = if (isMaterial) colors.onSurface else Color.White,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp, stepSize = 1.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            val batteries = info.batteries.worn()
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                batteries.forEach { IslandBattery(battery = it, showSide = batteries.size > 1) }
             }
         }
+
+        if (showListeningModes && info.type != IslandType.MOVED_TO_OTHER_DEVICE) {
+            NoiseControlSettings(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                showOffListeningMode = info.showOffListeningMode,
+                noiseControlModeValue = info.listeningMode,
+                onNoiseControlModeChanged = {
+                    pickedMode = it
+                    onListeningModeChanged(it)
+                },
+                adaptiveStrength = info.adaptiveStrength,
+                onAdaptiveStrengthChanged = onAdaptiveStrengthChanged,
+                showLabels = false
+            )
+        }
+    }
+}
+
+@Composable
+private fun IslandBattery(battery: Battery, showSide: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val isMaterial = LocalDesign.current.system == DesignSystem.Material
+
+    val side = when (battery.component) {
+        BatteryComponent.LEFT -> stringResource(R.string.left)
+        BatteryComponent.RIGHT -> stringResource(R.string.right)
+        else -> null
+    }.takeIf { showSide }
+    val description = listOfNotNull(side, stringResource(R.string.battery_percentage, battery.level)).joinToString()
+
+    Column(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        OverlayBatteryRing(
+            battery = battery,
+            color = batteryColor(battery, onDark = colors.surface.luminance() < 0.5f),
+            trackColor = if (isMaterial) colors.secondaryContainer else Color.White.copy(alpha = 0.2f),
+            strokeWidth = 4.dp,
+            modifier = Modifier.size(if (showSide) 44.dp else 52.dp)
+        ) {
+            Text(
+                text = battery.level.toString(),
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = if (isMaterial) colors.onSurface else Color.White,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 16.sp, stepSize = 1.sp),
+                maxLines = 1,
+                modifier = Modifier.widthIn(max = 30.dp)
+            )
+        }
+        if (side != null) {
+            Text(
+                text = side.take(1).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isMaterial) colors.onSurfaceVariant else Color.White.copy(alpha = 0.6f)
+            )
+        }
+    }
+}
+
+/** [onDark] is the actual background: the pill is black with a light theme too. */
+@Composable
+private fun batteryColor(battery: Battery, onDark: Boolean): Color {
+    val colors = MaterialTheme.colorScheme
+    val isLow = battery.level <= LOW_BATTERY && !battery.isCharging
+    if (LocalDesign.current.system == DesignSystem.Apple) return appleBatteryColor(battery)
+
+    val suits = onDark == colors.surface.luminance() < 0.5f
+    return if (isLow) {
+        if (suits) colors.error else colors.errorContainer
+    } else {
+        if (suits) colors.primary else colors.inversePrimary
+    }
+}
+
+@Composable
+private fun statusText(info: IslandInfo): String = when (info.type) {
+    IslandType.CONNECTED -> stringResource(R.string.island_connected_text)
+    IslandType.TAKING_OVER -> stringResource(R.string.island_taking_over_text)
+    IslandType.MOVED_TO_REMOTE -> stringResource(R.string.island_moved_to_remote_text)
+    IslandType.MOVED_TO_OTHER_DEVICE -> when {
+        info.reversed -> stringResource(R.string.island_moved_to_other_device_reversed_text)
+        else -> stringResource(R.string.island_moved_to_other_device_text, info.otherDeviceName.orEmpty())
+    }
+}
+
+/** For the previews, here and in the settings. */
+internal val SampleIslandInfo = IslandInfo(
+    name = "AirPods Pro",
+    spec = AirPodsSpecs.getSpec(AirPodsModel.AIRPODS_PRO_3),
+    batteries = setOf(
+        Battery(BatteryComponent.LEFT, 82, BatteryStatus.NOT_CHARGING, BatterySource.AACP, 0),
+        Battery(BatteryComponent.RIGHT, 81, BatteryStatus.NOT_CHARGING, BatterySource.AACP, 0)
+    )
+)
+
+@Composable
+private fun IslandContentPreview(state: IslandState, darkTheme: Boolean) {
+    LibrePodsTheme(darkTheme = darkTheme) {
+        IslandContent(
+            state = state,
+            info = SampleIslandInfo,
+            placement = IslandPlacement(compactTop = 8.dp, expandedTop = 8.dp, expandedWidth = 380.dp),
+            showListeningModes = true,
+            onListeningModeChanged = {},
+            onAdaptiveStrengthChanged = {},
+            onExpand = {},
+            onDismiss = {},
+            openApp = {}
+        )
     }
 }
 
 @Preview
 @Composable
-fun IslandContentPreview(){
-    IslandContent(
-        name = "Kavish's AirPods Pro 3",
-        type = IslandType.CONNECTED,
-        batteryLevel = 75,
-        reversed = false,
-        otherDeviceName = null,
+fun IslandContentPreview() = IslandContentPreview(state = IslandState.EXPANDED, darkTheme = true)
 
-        islandState = IslandState.EXPANDED,
-        islandSettings = IslandSettings(),
+@Preview
+@Composable
+fun IslandContentLightPreview() = IslandContentPreview(state = IslandState.EXPANDED, darkTheme = false)
 
-        openApp = {},
-        changeState = { _, _ -> },
-        onClosed = {},
-        resetTimer = {},
-
-        showOffListeningMode = false,
-        noiseControlModeValue = 0,
-        onNoiseControlModeChanged = {},
-        adaptiveStrength = 0,
-        onAdaptiveStrengthChanged = {}
-    )
-}
+@Preview
+@Composable
+fun IslandContentCompactPreview() = IslandContentPreview(state = IslandState.COMPACT, darkTheme = false)

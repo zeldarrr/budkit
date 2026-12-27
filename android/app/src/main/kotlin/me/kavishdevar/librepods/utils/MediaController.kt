@@ -21,6 +21,8 @@
 package me.kavishdevar.librepods.utils
 
 import android.content.SharedPreferences
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.os.Handler
@@ -28,17 +30,15 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import androidx.core.content.edit
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 // TODO: fragile play/pause, don't refactor unless needed. userPlayedMedia and iPaused etc. probably should not be here
 object MediaController {
-    private var initialVolume: Int? = null
     private lateinit var audioManager: AudioManager
     var iPausedTheMedia = false
     var userPlayedTheMedia = false
-    private lateinit var sharedPreferences: SharedPreferences
     private val handler = Handler(Looper.getMainLooper())
-    private lateinit var preferenceChangeListener: SharedPreferences.OnSharedPreferenceChangeListener
 
     var pausedWhileTakingOver = false
     var pausedForOtherDevice = false
@@ -55,47 +55,28 @@ object MediaController {
         Log.d("MediaController", "Cleared pausedForOtherDevice after timeout, resuming normal playback monitoring")
     }
 
-    private var relativeVolume: Boolean = false
-    private var conversationAwarenessVolume: Int = 2
-    private var conversationAwarenessPauseMusic: Boolean = false
-
     var recentlyLostOwnership: Boolean = false
 
     private var lastPlayWithReplay: Boolean = false
     private var lastPlayTime: Long = 0L
 
-    private var localMac: String? = null
-
     private var musicPlayed: () -> Unit = {}
+    private var playbackChanged: (isActive: Boolean) -> Unit = {}
 
-    fun initialize(audioManager: AudioManager, sharedPreferences: SharedPreferences, localMac: String?, musicPlayed: () -> Unit) {
-        this.localMac = localMac
+    fun initialize(
+        audioManager: AudioManager,
+        preferences: SharedPreferences,
+        musicPlayed: () -> Unit,
+        playbackChanged: (isActive: Boolean) -> Unit
+    ) {
         if (this::audioManager.isInitialized) {
             return
         }
         this.audioManager = audioManager
-        this.sharedPreferences = sharedPreferences
-        this.musicPlayed = MediaController.musicPlayed
+        this.preferences = preferences
+        this.musicPlayed = musicPlayed
+        this.playbackChanged = playbackChanged
         Log.d("MediaController", "Initializing MediaController")
-        relativeVolume = sharedPreferences.getBoolean("relative_conversation_awareness_volume", false)
-        conversationAwarenessVolume = sharedPreferences.getInt("conversation_awareness_volume", (audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) / 0.4).toInt())
-        conversationAwarenessPauseMusic = sharedPreferences.getBoolean("conversation_awareness_pause_music", false)
-
-        preferenceChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            when (key) {
-                "relative_conversation_awareness_volume" -> {
-                    relativeVolume = sharedPreferences.getBoolean("relative_conversation_awareness_volume", false)
-                }
-                "conversation_awareness_volume" -> {
-                    conversationAwarenessVolume = sharedPreferences.getInt("conversation_awareness_volume", (audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 0.4).toInt())
-                }
-                "conversation_awareness_pause_music" -> {
-                    conversationAwarenessPauseMusic = sharedPreferences.getBoolean("conversation_awareness_pause_music", false)
-                }
-            }
-        }
-
-        sharedPreferences.registerOnSharedPreferenceChangeListener(preferenceChangeListener)
 
         audioManager.registerAudioPlaybackCallback(cb, null)
     }
@@ -160,8 +141,6 @@ object MediaController {
                         pausedForOtherDevice = false
                         userPlayedTheMedia = true
                         if (!pausedWhileTakingOver) {
-//                            TODO
-//                            ServiceManager.getService()?.takeOver("music")
                             musicPlayed()
                         }
                     } else {
@@ -176,11 +155,7 @@ object MediaController {
             }
 
             if (configs != null && !iPausedTheMedia) {
-                if (localMac.isNullOrBlank()) return
-//                ServiceManager.getService()?.aacpManager?.sendMediaInformataion(
-//                    localMac,
-//                    isActive
-//                )
+                playbackChanged(isActive)
                 Log.d("MediaController", "User changed media state themselves; will wait for ear detection pause before auto-play")
                 handler.postDelayed({
                     userPlayedTheMedia = audioManager.isMusicActive
@@ -195,8 +170,6 @@ object MediaController {
                 if (lastKnownIsMusicActive != true) {
                     if (!recentlyLostOwnership) {
                         Log.d("MediaController", "Music/movie is active and not pausedWhileTakingOver; requesting takeOver")
-//                        TODO
-//                        ServiceManager.getService()?.takeOver("music")
                         musicPlayed()
                     } else {
                         Log.d("MediaController", "Skipping take-over due to recent ownership loss")
@@ -222,6 +195,27 @@ object MediaController {
             Log.d("MediaController", "Sending play because music is not active")
             sendPlay()
         }
+    }
+
+    /** Like a press on the stem, this is a choice of the user and works no matter who started or paused the media. */
+    @Synchronized
+    fun togglePlayback() {
+        Log.d("MediaController", "Toggling playback")
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+    }
+
+    /**
+     * Pauses until the user plays something again. Ear detection won't resume it.
+     *
+     * @return whether something was playing
+     */
+    @Synchronized
+    fun pauseForSleep(): Boolean {
+        if (!audioManager.isMusicActive) return false
+        sendPause(force = true)
+        iPausedTheMedia = false
+        return true
     }
 
     @Synchronized
@@ -316,90 +310,162 @@ object MediaController {
         }
     }
 
-//    @Synchronized
-//    fun startSpeaking() {
-//        Log.d("MediaController", "Starting speaking max vol: ${audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}, current vol: ${audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)}, conversationAwarenessVolume: $conversationAwarenessVolume, relativeVolume: $relativeVolume")
-//
-//        if (initialVolume == null) {
-//            initialVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-//            Log.d("MediaController", "Initial Volume: $initialVolume")
-//            val targetVolume = if (relativeVolume) {
-//                (initialVolume!! * conversationAwarenessVolume / 100)
-//            } else if (initialVolume!! > (audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * conversationAwarenessVolume / 100)) {
-//                (audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * conversationAwarenessVolume / 100)
-//            } else {
-//                initialVolume!!
-//            }
-//            smoothVolumeTransition(initialVolume!!, targetVolume)
-//            if (conversationAwarenessPauseMusic) {
-//                sendPause(force = true)
-//            }
-//        }
-//        Log.d("MediaController", "Initial Volume: $initialVolume")
-//    }
+    /**
+     * The media volume while it is lowered for a conversation. It never goes above [originalVolume], and is left alone as
+     * soon as something else changes it, or if the sound now goes to another output.
+     */
+    private class Ducking(val originalVolume: Int, val output: Set<String>, var expectedVolume: Int = originalVolume)
 
-//    @Synchronized
-//    fun stopSpeaking() {
-//        Log.d("MediaController", "Stopping speaking, initialVolume: $initialVolume")
-//        if (initialVolume != null) {
-//            smoothVolumeTransition(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC), initialVolume!!)
-//            if (conversationAwarenessPauseMusic) {
-//                sendPlay()
-//            }
-//            initialVolume = null
-//        }
-//    }
+    // Kept while the volume is lowered, to restore it even if the app gets killed or AirPods disconnect in the meantime
+    private const val PREF_ORIGINAL_VOLUME = "ducking_original_volume"
+    private const val PREF_EXPECTED_VOLUME = "ducking_expected_volume"
+    private const val PREF_OUTPUT = "ducking_output"
+    private lateinit var preferences: SharedPreferences
 
-    @Synchronized
-    fun setVolume(volumePercent: Int) {
-        val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val targetVolume = maxVolume * volumePercent / 100
+    private var isSpeaking = false
+    private var ducking: Ducking? = null
+    private var volumeRamp: Runnable? = null
 
-        smoothVolumeTransition(
-            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC),
-            targetVolume,
-        )
-    }
+    private val mediaAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+    private val navigationAttributes =
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).build()
 
-    @Synchronized
-    fun startSpeaking() {
-        if (initialVolume == null) {
-            initialVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+    private fun mediaVolume() = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+
+    // Android remembers the volume of each output, and an output keeps its address when it reconnects
+    private fun mediaOutput(): Set<String> {
+        var devices = audioManager.getAudioDevicesForAttributes(mediaAttributes)
+        // MediaSpatializer, or another app, takes the sound before it is played. This isn't taken, and goes to the same
+        // output with the same volume
+        if (devices.any { it.type == AudioDeviceInfo.TYPE_REMOTE_SUBMIX }) {
+            devices = audioManager.getAudioDevicesForAttributes(navigationAttributes)
         }
-
-        Log.d(
-            "MediaController",
-            "Starting speaking, initial volume: $initialVolume",
-        )
+        return devices.map { "${it.type}:${it.address}" }.toSet()
     }
-
 
     @Synchronized
-    fun stopSpeaking() {
-        val original = initialVolume ?: return
-
-        smoothVolumeTransition(
-            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC),
-            original,
-        )
-
-        initialVolume = null
+    fun startSpeaking(volumePercent: Int, relative: Boolean, pauseMusic: Boolean) {
+        if (!isSpeaking) {
+            isSpeaking = true
+            // still set if the volume is being restored from the last time
+            if (activeDucking() == null) ducking = interruptedDucking() ?: Ducking(mediaVolume(), mediaOutput())
+            if (pauseMusic) sendPause(force = true)
+        }
+        setSpeakingVolume(volumePercent, relative)
     }
 
-    private fun smoothVolumeTransition(fromVolume: Int, toVolume: Int) {
-        Log.d("MediaController", "Smooth volume transition from $fromVolume to $toVolume")
-        val step = if (fromVolume < toVolume) 1 else -1
-        val delay = 50L
-        var currentVolume = fromVolume
+    @Synchronized
+    fun setSpeakingVolume(volumePercent: Int, relative: Boolean) {
+        if (!isSpeaking) return
+        val original = activeDucking()?.originalVolume ?: return
+        val reference = if (relative) original else audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        // a low volume isn't supposed to become silence
+        rampVolume((reference * volumePercent / 100).coerceIn(original.coerceAtMost(1), original))
+    }
 
-        handler.post(object : Runnable {
+    @Synchronized
+    fun stopSpeaking(resumeMusic: Boolean) {
+        if (!isSpeaking) return
+        isSpeaking = false
+        activeDucking()?.let { rampVolume(it.originalVolume) }
+        if (resumeMusic) sendPlay()
+    }
+
+    /**
+     * For when AirPods disconnect during a conversation. The volume can only be changed once they are the output again, see
+     * [restoreInterruptedVolume].
+     */
+    @Synchronized
+    fun resetSpeaking() {
+        isSpeaking = false
+        cancelRamp()
+        ducking = null
+    }
+
+    /**
+     * Restores the volume if a conversation was cut short by the app being killed or by AirPods disconnecting.
+     *
+     * @return false if it has to be tried again, because the sound doesn't go to the same output yet
+     */
+    @Synchronized
+    fun restoreInterruptedVolume(): Boolean {
+        if (ducking != null || !preferences.contains(PREF_ORIGINAL_VOLUME)) return true
+        if (preferences.getStringSet(PREF_OUTPUT, null) != mediaOutput()) return false
+
+        val interrupted = interruptedDucking()
+        if (interrupted == null) {
+            Log.d("MediaController", "The volume was changed since the interrupted conversation, leaving it alone")
+            endDucking()
+        } else {
+            Log.i("MediaController", "Restoring the volume from before an interrupted conversation")
+            ducking = interrupted
+            rampVolume(interrupted.originalVolume)
+        }
+        return true
+    }
+
+    private fun interruptedDucking(): Ducking? {
+        val original = preferences.getInt(PREF_ORIGINAL_VOLUME, -1)
+        val expected = preferences.getInt(PREF_EXPECTED_VOLUME, -1)
+        if (original == -1 || expected != mediaVolume()) return null
+        return preferences.getStringSet(PREF_OUTPUT, null)?.takeIf { it == mediaOutput() }
+            ?.let { Ducking(original, it, expected) }
+    }
+
+    private fun saveDucking(ducking: Ducking) = preferences.edit {
+        putInt(PREF_ORIGINAL_VOLUME, ducking.originalVolume)
+        putInt(PREF_EXPECTED_VOLUME, ducking.expectedVolume)
+        putStringSet(PREF_OUTPUT, ducking.output)
+    }
+
+    private fun cancelRamp() {
+        volumeRamp?.let { handler.removeCallbacks(it) }
+        volumeRamp = null
+    }
+
+    private fun endDucking() {
+        cancelRamp()
+        ducking = null
+        preferences.edit {
+            remove(PREF_ORIGINAL_VOLUME)
+            remove(PREF_EXPECTED_VOLUME)
+            remove(PREF_OUTPUT)
+        }
+    }
+
+    private fun activeDucking(): Ducking? {
+        val current = ducking ?: return null
+        if (mediaVolume() == current.expectedVolume && mediaOutput() == current.output) return current
+
+        Log.d("MediaController", "The volume or the output changed during a conversation, leaving it alone")
+        endDucking()
+        return null
+    }
+
+    private fun rampVolume(target: Int) {
+        Log.d("MediaController", "Changing the volume to $target")
+        cancelRamp()
+
+        val ramp = object : Runnable {
             override fun run() {
-                if (currentVolume != toVolume) {
-                    currentVolume += step
-                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, currentVolume, 0)
-                    handler.postDelayed(this, delay)
+                synchronized(MediaController) {
+                    // cancelled while it was waiting for the lock
+                    if (volumeRamp !== this) return
+                    val ducking = activeDucking() ?: return
+
+                    if (ducking.expectedVolume != target) {
+                        ducking.expectedVolume += if (ducking.expectedVolume < target) 1 else -1
+                        saveDucking(ducking)
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, ducking.expectedVolume, 0)
+                        handler.postDelayed(this, 50)
+                    } else {
+                        volumeRamp = null
+                        if (!isSpeaking) endDucking()
+                    }
                 }
             }
-        })
+        }
+        volumeRamp = ramp
+        handler.post(ramp)
     }
 }

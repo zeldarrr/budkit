@@ -42,6 +42,26 @@ val displayEmphasized = robotoFlex(
     wdth = 150f,
 )
 
+val headline = robotoFlex(
+    wght = 750f,
+    wdth = 110f,
+    grad = 100f,
+)
+
+// narrower than displayEmphasized, so that long translated titles still fit
+val headlineEmphasized = robotoFlex(
+    wght = 900f,
+    wdth = 122f,
+    grad = 150f,
+)
+
+// titles inside the content: the wide display fonts are hard to read at these sizes
+val titleEmphasized = robotoFlex(
+    wght = 700f,
+    wdth = 120f,
+    grad = 100f,
+)
+
 val body = robotoFlex()
 
 val bodyEmphasized = robotoFlex(
@@ -68,9 +88,9 @@ val RobotoFlexExpressiveTypography = Typography().run {
         titleMedium = titleMedium.copy(fontFamily = display),
         titleLarge = titleLarge.copy(fontFamily = display),
 
-        titleSmallEmphasized = titleSmallEmphasized.copy(fontFamily = displayEmphasized),
-        titleMediumEmphasized = titleMediumEmphasized.copy(fontFamily = displayEmphasized),
-        titleLargeEmphasized = titleLargeEmphasized.copy(fontFamily = displayEmphasized),
+        titleSmallEmphasized = titleSmallEmphasized.copy(fontFamily = titleEmphasized),
+        titleMediumEmphasized = titleMediumEmphasized.copy(fontFamily = titleEmphasized),
+        titleLargeEmphasized = titleLargeEmphasized.copy(fontFamily = headlineEmphasized),
 
         displaySmall = displaySmall.copy(fontFamily = display),
         displayMedium = displayMedium.copy(fontFamily = display),
@@ -79,6 +99,14 @@ val RobotoFlexExpressiveTypography = Typography().run {
         displaySmallEmphasized = displaySmallEmphasized.copy(fontFamily = displayEmphasized),
         displayMediumEmphasized = displayMediumEmphasized.copy(fontFamily = displayEmphasized),
         displayLargeEmphasized = displayLargeEmphasized.copy(fontFamily = displayEmphasized),
+
+        headlineSmall = headlineSmall.copy(fontFamily = headline),
+        headlineMedium = headlineMedium.copy(fontFamily = headline),
+        headlineLarge = headlineLarge.copy(fontFamily = headline),
+
+        headlineSmallEmphasized = headlineSmallEmphasized.copy(fontFamily = headlineEmphasized),
+        headlineMediumEmphasized = headlineMediumEmphasized.copy(fontFamily = headlineEmphasized),
+        headlineLargeEmphasized = headlineLargeEmphasized.copy(fontFamily = headlineEmphasized),
 
         bodySmall = bodySmall.copy(fontFamily = body),
         bodyMedium = bodyMedium.copy(fontFamily = body),

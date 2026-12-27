@@ -39,23 +39,24 @@ LibrePods allows you to use AirPods features that are exclusive to Apple devices
 | Ear detection                                               | ✅     | ✅       |
 | Battery status                                              | ✅     | ✅       |
 | Renaming AirPods <details><summary>Note for Android</summary>On Android, you need to re-pair your AirPods after renaming them because Android might not use the latest name.</details>                                            | ✅     | ✅       |
-| Loud Sound Reduction                                        | 🔴     | ⚪       |
+| [Loud Sound Reduction](#accessibility-settings-and-hearing-aid) | ⚪     | ⚪       |
 | Head Gestures                                               | ⛔     | ✅       |
 | Conversational Awareness                                    | ✅     | ✅       |
 | Automatically connect to AirPods                            | ✅     | ✅       |
 | Hearing Aid                                                 | 🔴     | ⚪       |
-| Transparency Mode customization                             | 🔴     | ⚪       |
+| [Transparency Mode customization](#accessibility-settings-and-hearing-aid) | ⚪     | ⚪       |
 | Multi-device connectivity (Bluetooth Multipoint; 2 devices only) | ⚪     | ⚪       |
 | <details><summary>Other accessibility configs (click to expand)</summary><ul><li>Press speed</li><li>Press and Hold duration</li><li>Noise Cancellation with single AirPod</li><li>Volume control on swipe</li><li>Volume swipe speed</li></ul></details>       | 🔴     | ✅       |
 | <details><summary>Other general configs</summary><ul><li>Press and Hold to cycle between listening modes/invoke digital assistant (invoking digital assistant needs a recent firmware)</li><li>Configure call controls</li><li>Personalized volume</li><li>Loud Sound Reduction (needs <a href="#vendorid-spoofing">VendorID spoofing</a>)</li><li>Microphone side</li><li>Pause media when falling asleep (needs a recent firmware)</li><li>Enable <code>Off listening mode</code> to switch to <code>Off</code></li></ul></details>                   | 🔴     | ✅       |
-| [Head-tracked Spatial Audio](#spatial-audio)                | ❓     | ❓       |
-| [Heart Rate Monitoring](#heart-rate-monitoring)             | ⛔     | 🔴       |
-| [Find My](#find-my)                                         | ❓     | ❓       |
-| [High quality two-way audio](#high-quality-two-way-audio)   | 🔴     | 🔴       |
+| [Head-tracked Spatial Audio](#spatial-audio)                | ❓     | 🟡       |
+| [Heart Rate Monitoring](#heart-rate-monitoring-airpods-pro-3-and-later) | ⛔     | ✅       |
+| [Find My](#find-my)                                         | ❓     | 🟡       |
+| [High quality two-way audio](#high-quality-two-way-audio)   | 🔴     | 🟡       |
 
 | Symbol | Meaning                                                             |
 | ------ | ------------------------------------------------------------------- |
 | ✅     | Implemented and works well                                          |
+| 🟡     | Implemented with limitations or not fully tested yet; see its section |
 | ⚪     | Needs [VendorID spoofing](#vendorid-spoofing); use at your own risk |
 | 🔴     | Not implemented yet; planned                                        |
 | ⛔     | Will not be implemented                                             |
@@ -63,26 +64,32 @@ LibrePods allows you to use AirPods features that are exclusive to Apple devices
 
 ## Find My
 
-The following features related to Find My are planned, but require further RE and might need root on Android:
+LibrePods can't add AirPods to Apple's Find My network. On Android, it has two features of its own instead:
 
-- Add your AirPods to the Find My network
-- Play sound through charging case to find it
-- Notify when leaving behind
-- Toggle case charging sounds
+- Playing a sound through the buds to find them. They must be connected and out of the case. It refuses to play while a bud is in an ear.
+- A notification when AirPods are left behind, once they have been out of reach for a while.
+
+Playing a sound through the charging case, and toggling the case charging sounds, need further RE.
 
 ## Spatial Audio
 
-The app does not currently provide head tracking information to Android for the OS to perform HRTF. This has not been explored completely, and it might need root. 
+On Android, there are two kinds of head-tracked spatial audio. Both need [Shizuku](https://shizuku.rikka.app), but not root.
 
-Spatializing stereo sound is beyond this project's scope and will never be available. Many OEMs have an implementation of their own for this.
+- **Spatial Audio for everything** plays the media of other apps, including stereo music, as if it came from speakers in a room, which stay in place when you turn your head. LibrePods does this itself, so it doesn't depend on the phone. The sound faces you again after you look somewhere else for a few seconds. With videos, the sound comes a bit late (about 0.3 s), since apps can't know about the delay of Bluetooth anymore.
+- **Head-Tracked Spatial Audio** gives the head movements to the spatial audio of Android, through a virtual head tracking sensor. The phone must support it, and it must be turned on for your AirPods in the Bluetooth settings of the phone. On many phones, only surround sound (5.1) is affected. Android centers the sound again whenever the phone itself moves.
 
 ## Heart Rate Monitoring (AirPods Pro 3 and later)
-This is being worked upon, check the #⁠reverse-engineering channel on the LibrePods Discord server for more information. If it is ever implemented, it will most likely need root on Android.
+
+On Android, the app shows and records your heart rate, with a graph of the last hour, day, or week. It can also write it to Health Connect, and notify you when it is above a threshold. Root isn't needed.
+
+This is for informational purposes only and is not intended as medical advice.
 
 ## High quality two-way audio
 On iOS/iPadOS, you can continue using A2DP while AirPods send the audio stream from its microphone over AACP. 
 
-Since this needs deeper integration with audio on Android, it will most likely need root.
+On Android, the built-in recorder uses this stream. With [Shizuku](https://shizuku.rikka.app), LibrePods can also give it to other apps that record audio, in place of the microphone of the phone. Phone and VoIP calls aren't supported: Android always uses the hands-free profile for these.
+
+AirPods report head movements too slowly while their microphone is in use, so spatial audio stops following your head in the meantime.
 
 # Installation
 
@@ -93,17 +100,25 @@ Since this needs deeper integration with audio on Android, it will most likely n
 
 Turns out, if you change the VendorID in DID Profile to that of Apple, you get access to several special features!
 
-You can do this on Linux by editing the DeviceID in `/etc/bluetooth/main.conf`. Add this line to the config file `DeviceID = bluetooth:004C:0000:0000`. For android you can enable the `act as Apple device` setting in the app's settings (shown only when Xposed is available and LibrePods module is enabled).
+You can do this on Linux by editing the DeviceID in `/etc/bluetooth/main.conf`. Add this line to the config file `DeviceID = bluetooth:004C:0000:0000`, or run [`linux/apple-identity.sh`](/linux/apple-identity.sh). For android you can enable the `act as Apple device` setting in the app's settings (shown only when Xposed is available and LibrePods module is enabled).
+
+On Android, this needs root: the ID is part of the Bluetooth service of the system, and neither an app nor Shizuku can change it. Announcing Apple's ID in a GATT Device Information service, which an app can do, isn't enough: AirPods Pro 3 never read it.
 
 ## Multi-device Connectivity
 
 Upto two devices can be simultaneously connected to AirPods, for audio and control both. Seamless connection switching. The same notification shows up on Apple device when Android takes over the AirPods as if it were an Apple device ("Move to iPhone"). Android also shows a popup when the other device takes over.
 
+Every device has to use VendorID spoofing for this. In a test with AirPods Pro 3, a computer that used it and a phone that didn't, the last one to connect took over and the other one was disconnected.
+
 ## Accessibility Settings and Hearing Aid
 
 Accessibility settings like customizing transparency mode (amplification, balance, tone, conversation boost, and ambient noise reduction), and loud sound reduction can be configured.
 
+AirPods keep these settings. So if your phone can't use VendorID spoofing, you can change them from a Linux computer with [`linux/airpods-settings.py`](/linux/airpods-settings.py), and they will still apply on the phone. This was tested with AirPods Pro 3. The camera remote doesn't need VendorID spoofing or root, only Shizuku.
+
 All hearing aid customizations can be done from Android (linux soon), including setting the audiogram result. The app doesn't provide a way to take a hearing test because it requires much more precision. It is much better to use an already available audiogram result. 
+
+With AirPods Pro 3 on firmware 81.267, turning the hearing aid on and off worked, but the audiogram and the amplification didn't change: AirPods accepted the new values, then kept the old ones.
 
 # Protocol and Reverse Engineering
 
@@ -119,8 +134,13 @@ These parts of the app were completely AI-generated:
 - Head Gestures - all of it, including logic and the UI
 - The offset setup with r2+the xposed module (both versions)
 - Troubleshooter and LogCollector
+- Heart rate history and graph
+- Head-tracked spatial audio, including the spatializer, and the high quality microphone for other apps, including everything in the `shizuku` package
+- The Material 3 Expressive design of the app, its overlays and widgets
+- Double and triple press actions, and pausing when AirPods detect sleep
+- Smart routing between devices, camera remote, left-behind alert and finding the buds with a sound
 
-Rest everything- the background service, the Bluetooth manager classes (AACP and ATT), the entire UI, even the smallest components were written manually.
+Rest everything- the background service, the Bluetooth manager classes (AACP and ATT), the UI before its Material 3 Expressive redesign, even the smallest components were first written manually. AI has since reworked the ATT manager and optimized the background service.
 
 Some parts of the UI components were borrowed from [Kyant0's demo app](https://github.com/Kyant0/AndroidLiquidGlass/tree/master/catalog), which is licensed under [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 

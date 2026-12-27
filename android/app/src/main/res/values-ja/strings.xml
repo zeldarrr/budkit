@@ -5,7 +5,6 @@
     <string name="accessibility">アクセシビリティ</string>
     <string name="tone_volume">トーン音量</string>
     <string name="tone_volume_description">AirPodsで再生されるサウンドエフェクトの音量を調整します。</string>
-    <string name="audio">オーディオ</string>
     <string name="adaptive_audio">適応型オーディオ</string>
     <string name="customize_adaptive_audio">適応型オーディオをカスタマイズ</string>
     <string name="adaptive_audio_description">適応型オーディオは、周囲の環境に合わせて動的に反応し、外部のノイズを消去したり取り込んだりします。適応型オーディオをカスタマイズして、取り込むノイズの量を増減できます。</string>
@@ -33,7 +32,6 @@
     <string name="airpods_not_connected">AirPodsが接続されていません</string>
     <string name="airpods_not_connected_description">設定にアクセスするにはAirPodsを接続してください。</string>
     <string name="back">戻る</string>
-    <string name="customizations">カスタマイズ</string>
     <string name="relative_conversation_awareness_volume">相対的な音量</string>
     <string name="relative_conversation_awareness_volume_description">最大音量ではなく、現在の音量に対する割合（％）で音量を下げます。</string>
     <string name="conversation_awareness_pause_music">音楽を一時停止</string>
@@ -49,7 +47,6 @@
     <string name="island_moved_to_other_device_reversed_text">通知から再接続</string>
     <string name="head_tracking">ヘッドトラッキング</string>
     <string name="head_gestures_details">うなずいて電話に出たり、首を横に振って着信を拒否したりできます。</string>
-    <string name="general_settings_header">一般</string>
     <string name="qs_click_behavior_title">クイック設定タイルの動作</string>
     <string name="qs_click_behavior_dialog_desc">タップしてリスニングモードのダイアログを表示します。</string>
     <string name="qs_click_behavior_cycle_desc">タップしてモードを順番に切り替えます。</string>
@@ -65,25 +62,10 @@
     <string name="saved_logs">保存されたログ</string>
     <string name="no_logs_found">保存されたログが見つかりません</string>
     <string name="takeover_header">自動接続の設定</string>
-    <string name="takeover_airpods_state">AirPodsが次の状態のときに接続する:</string>
-    <string name="takeover_disconnected">未接続</string>
-    <string name="takeover_disconnected_desc">AirPodsがどのデバイスにも接続されていないとき</string>
-    <string name="takeover_idle">待機中</string>
-    <string name="takeover_idle_desc">デバイスに接続されているが、メディア再生や通話をしていないとき</string>
-    <string name="takeover_music">メディア再生中</string>
-    <string name="takeover_music_desc">他のデバイスがAirPodsでメディアを再生しているとき</string>
-    <string name="takeover_call">通話中</string>
-    <string name="takeover_call_desc">他のデバイスがAirPodsで通話しているとき</string>
-    <string name="takeover_phone_state">スマートフォンが次の状態のときにAirPodsに接続する:</string>
-    <string name="takeover_ringing_call">着信中</string>
-    <string name="takeover_ringing_call_desc">スマートフォンの着信音が鳴り始めたとき</string>
-    <string name="takeover_media_start">メディア再生の開始時</string>
-    <string name="takeover_media_start_desc">スマートフォンでメディアの再生を開始したとき</string>
     <string name="undo">元に戻す</string>
     <string name="customize_transparency_mode_description">周囲の音が聞き取りやすくなるように、AirPods Proの外部音取り込みモードをカスタマイズできます。</string>
     <string name="loud_sound_reduction_description">「大きな音の低減」により、外部音取り込みモードや適応型モードの使用中に、周囲の大きな騒音にさらされるのを積極的に軽減できます。オフモードでは機能しません。</string>
     <string name="loud_sound_reduction">大きな音の低減</string>
-    <string name="call_controls">通話コントロール</string>
     <string name="automatically_connect">このデバイスに自動的に接続</string>
     <string name="automatically_connect_description">有効にすると、AirPodsはこのデバイスに自動的に接続しようとします。無効の場合、最後に接続していたのがこのデバイスのときのみ自動接続します。</string>
     <string name="sleep_detection">入眠時にメディアを一時停止</string>
@@ -94,9 +76,6 @@
     <string name="microphone_automatic">自動</string>
     <string name="microphone_always_right">常に右</string>
     <string name="microphone_always_left">常に左</string>
-    <string name="answer_call">電話に出る</string>
-    <string name="mute_unmute">消音/消音解除</string>
-    <string name="hang_up">通話を終了</string>
     <string name="press_once">1回押す</string>
     <string name="press_twice">2回押す</string>
     <string name="hearing_aid">ヒアリング補助</string>
@@ -112,9 +91,7 @@
     <string name="volume_swipe_speed">音量スワイプの速度</string>
     <string name="volume_swipe_speed_description">意図しない音量調整を防ぐため、スワイプ間の待機時間を選択します。</string>
     <string name="equalizer">イコライザ</string>
-    <string name="apply_eq_to">イコライザの適用対象</string>
     <string name="phone">通話</string>
-    <string name="media">メディア</string>
     <string name="band_label">バンド %d</string>
     <string name="default_option">デフォルト</string>
     <string name="slower">遅く</string>
@@ -177,13 +154,7 @@
     <string name="digital_assistant">デジタルアシスタント</string>
     <string name="on">オン</string>
     <string name="camera_remote">カメラリモート</string>
-    <string name="camera_control">カメラコントロール</string>
-    <string name="camera_control_description">「1回押す」または「長押し」を使用して、写真の撮影やビデオ撮影の開始・停止などを行えます。AirPodsをカメラ操作に使用する場合、「1回押す」を選択するとメディア操作のジェスチャが利用できなくなり、「長押し」を選択するとリスニングモードとデジタルアシスタントのジェスチャが利用できなくなります。</string>
     <string name="camera_control_app_description">カメラ検出用のカスタムアプリのパッケージ名を設定します</string>
-    <string name="set_custom_camera_package">カスタムカメラのパッケージ名を設定</string>
-    <string name="enter_custom_camera_package">カメラアプリのパッケージ名（Application ID）を入力してください:</string>
-    <string name="custom_camera_package">カスタムカメラのパッケージ名</string>
-    <string name="custom_camera_package_set_success">カスタムカメラのパッケージ名を正常に設定しました</string>
     <string name="app_listener_service_label">カメラリスナー</string>
     <string name="app_listener_service_description">カメラの起動を検出してAirPodsのカメラコントロールを有効にするためのLibrePodsのリスナーサービスです。</string>
     <string name="open_source_licenses">オープンソースライセンス</string>
@@ -202,7 +173,6 @@
     <string name="model_number">モデル番号</string>
     <string name="serial_number">シリアル番号</string>
     <string name="version">バージョン</string>
-    <string name="hearing_health">聴覚の健康</string>
     <string name="hearing_protection">聴覚保護</string>
     <string name="workspace_use">作業環境での使用</string>
     <string name="ppe">EN 352 保護</string>
@@ -214,21 +184,7 @@
     <string name="listening_mode_transparency_description">周囲の音を取り込みます</string>
     <string name="listening_mode_adaptive_description">周囲のノイズを動的に調整します</string>
     <string name="listening_mode_noise_cancellation_description">周囲の音を遮断します</string>
-    <string name="unlock_advanced_features">高度な機能をアンロック</string>
-    <string name="buy_price">購入 %s</string>
-    <string name="restore_purchases">購入を復元</string>
-    <string name="ear_detection_description">AirPodsを耳から外すとオーディオの再生を自動的に停止し、再び装着すると再生を再開します。</string>
     <string name="battery">バッテリー</string>
-    <string name="battery_description">アプリと通知で正確なバッテリー状況を確認できます。</string>
-    <string name="listening_mode_description">アプリやクイック設定から直接リスニングモードを切り替えられます。</string>
-    <string name="advanced_device_settings">高度なデバイス設定</string>
-    <string name="advanced_device_settings_description">パーソナライズされた音量、適応型オーディオ、入眠時にメディアを一時停止、その他のアクセシビリティ設定などをカスタマイズできます。</string>
-    <string name="automatic_connection">自動接続</string>
-    <string name="automatic_connection_description">AirPodsへの自動接続を有効化およびカスタマイズします。</string>
-    <string name="customizations_description">ウィジェット内のスマートフォンバッテリー表示、会話感知の音量調整、今後追加される機能など、アプリのカスタマイズ機能にアクセスできます。</string>
-    <string name="support_the_development">開発を支援する</string>
-    <string name="support_development_description">LibrePodsは個人開発者によって開発されています。アップグレードすることでアプリの継続的な開発を支援できます。</string>
-    <string name="feature_availability_disclaimer">利用できる機能は、お使いのAirPodsのモデルおよびファームウェアのバージョンによって異なります。</string>
     <string name="contact">お問い合わせ</string>
     <string name="email">メール</string>
     <string name="discord">Discord</string>
@@ -243,7 +199,6 @@
     <string name="bypass_compatibility_check">互換性チェックをスキップ</string>
     <string name="bypass_compatiblity_check_confirmation">お使いのデバイスがネイティブでサポートされているか、Xposedモジュールが有効になっていることを確認しましたか？</string>
     <string name="not_supported">非対応</string>
-    <string name="name_your_own_price">（任意の金額を指定）</string>
     <string name="compatibility_play_dialog_confirmation">
         このデバイスはプラットフォームの制限によりサポートされていない可能性があり、Xposedフレームワークが必要です。続行するには下のチェックボックスをオンにして「OK」と入力してください。
     </string>
@@ -253,10 +208,6 @@
     <string name="device_info">デバイス情報</string>
     <string name="build_id">ビルドID</string>
     <string name="manufacturer">メーカー</string>
-    <string name="free_features">無料機能</string>
-    <string name="advanced_features">高度な機能</string>
-    <string name="digital_assistant_on_long_press">長押しでデジタルアシスタントを起動</string>
-    <string name="digital_assistant_on_long_press_description">AirPods Proのステム（軸部分）を長押ししたときにデジタルアシスタントを起動します。</string>
     <string name="customizations_unavailable">カスタマイズは利用できません。アクセスするにはAirPodsを少なくとも1回接続してください。</string>
     <string name="xposed_available">Xposed利用可能</string>
     <string name="app_enabled_in_xposed">Xposedでアプリが有効</string>
@@ -265,7 +216,6 @@
     <string name="optimized_charging">最適化された充電上限</string>
     <string name="optimized_charging_description">AirPodsが毎日の使用状況を学習し、最適化された上限まで充電するタイミングと、フル充電を許可するタイミングを判断します。この上限は日々の使用状況に適応し、長期的にバッテリーの寿命を延ばします。\n非対応のAirPodsや古いファームウェアバージョンのAirPodsでは、この設定が反映されない場合があります。</string>
     <string name="enable_app_in_xposed_or_update_device">続行するには、デバイスをアップデートするか、XposedでLibrePodsを有効にしてからアプリを開き直してください。</string>
-    <string name="play_foss_premium_banner">アプリがGoogle Play版に更新されたため、高度な機能は%1$d日後に無効になります。FOSS版を使い続けるには元の入手先から更新してください。期間終了後にアップグレードを直接購入するか、すでにプロジェクトを支援されている場合はこちらをタップしてプロモーションコードをリクエストしてください。</string>
     <string name="custom">カスタム</string>
     <string name="recommended">推奨</string>
     <string name="appearance">外観</string>

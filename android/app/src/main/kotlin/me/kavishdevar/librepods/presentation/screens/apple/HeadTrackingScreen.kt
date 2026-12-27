@@ -19,7 +19,6 @@
 package me.kavishdevar.librepods.presentation.screens.apple
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -30,6 +29,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,13 +38,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -57,11 +58,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -70,25 +68,32 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.sample
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.data.apple.BuddyState
+import me.kavishdevar.librepods.core.devices.ComponentStatus
 import me.kavishdevar.librepods.core.utils.HeadTracking
 import me.kavishdevar.librepods.core.utils.PostureTracker
-import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.apple.AngularVelocityPlot
+import me.kavishdevar.librepods.presentation.components.apple.ExpressiveButton
+import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
+import me.kavishdevar.librepods.presentation.components.apple.HeadPoseHero
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.rememberMotionHistory
 import me.kavishdevar.librepods.presentation.components.primitives.MaterialButtonStyle
 import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
 import me.kavishdevar.librepods.presentation.components.primitives.StyledIconButton
@@ -96,30 +101,30 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffol
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.design.sectionHeader
 import me.kavishdevar.librepods.presentation.icons.LocalIcons
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+
+private enum class GestureTest { IDLE, DETECTING, YES, NO }
 
 @Composable
 fun HeadTrackingScreen(
     viewModel: AppleViewModel,
-    navigateBack: (() -> Unit)?,
-    navigateToPurchase: () -> Unit
+    navigateBack: (() -> Unit)?
 ) {
-    val design = LocalDesign.current
+    val material = LocalDesign.current.system == DesignSystem.Material
+    val debugMode = LocalDebugMode.current
 
-    val uiState by viewModel.uiState.collectAsState()
-
-    val state = uiState.state
-    val settings = uiState.settings
+    val headTrackingState by viewModel.uiState.collectMappedAsState { it.state.headTrackingState }
+    val settings by viewModel.uiState.collectMappedAsState { it.settings }
+    val isWorn by viewModel.uiState.collectMappedAsState { ui -> ui.state.componentState.any { it.status == ComponentStatus.IN_EAR } }
 
     DisposableEffect(Unit) {
         viewModel.startHeadTracking()
@@ -128,45 +133,43 @@ fun HeadTrackingScreen(
         }
     }
 
-    val backdrop = rememberLayerBackdrop()
+    // here so that it survives while the plot is scrolled away
+    val motionHistory = rememberMotionHistory()
 
-    var gestureText by remember { mutableStateOf("") }
-    val coroutineScope = rememberCoroutineScope()
-
-    var lastClickTime by remember { mutableLongStateOf(0L) }
-
-    val scrollState = rememberScrollState()
+    val active = headTrackingState == BuddyState.ACTIVE
+    val toggleDescription = stringResource(if (active) R.string.stop_head_tracking else R.string.start_head_tracking)
 
     StyledScaffold(
         title = stringResource(R.string.head_gestures),
         navigateBack = navigateBack,
+        liveContent = active,
         actionButtons = listOf(
             { hazeInput ->
-                if (design.system == DesignSystem.Material) {
+                if (material) {
                     FilledTonalIconToggleButton(
-                        checked = state.headTrackingState == BuddyState.ACTIVE,
+                        checked = active,
                         onCheckedChange = { if (it) viewModel.startHeadTracking() else viewModel.stopHeadTracking() },
+                        shapes = IconButtonDefaults.toggleableShapes(),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Uniform)),
-                        shape = IconButtonDefaults.mediumRoundShape,
-                        enabled = state.headTrackingState != BuddyState.WAITING
+                        enabled = headTrackingState != BuddyState.WAITING
                     ) {
                         Icon(
-                            imageVector = if (state.headTrackingState == BuddyState.ACTIVE) MaterialIcons.Pause else Icons.Default.PlayArrow,
-                            contentDescription = "Play/Pause",
+                            imageVector = if (active) MaterialIcons.Pause else Icons.Default.PlayArrow,
+                            contentDescription = toggleDescription,
                             modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
                         )
                     }
                 } else {
                     StyledIconButton(
-                        onClick = if (state.headTrackingState != BuddyState.ACTIVE) viewModel::startHeadTracking else viewModel::stopHeadTracking,
+                        onClick = if (active) viewModel::stopHeadTracking else viewModel::startHeadTracking,
                         hazeInput = hazeInput,
-                        enabled = state.headTrackingState != BuddyState.WAITING
+                        enabled = headTrackingState != BuddyState.WAITING
                     ) {
                         Icon(
-                            imageVector = if (state.headTrackingState == BuddyState.ACTIVE) LocalIcons.current.Pause else LocalIcons.current.Play,
-                            contentDescription = "Play/Pause",
+                            imageVector = if (active) LocalIcons.current.Pause else LocalIcons.current.Play,
+                            contentDescription = toggleDescription,
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onBackground
                         )
@@ -175,83 +178,108 @@ fun HeadTrackingScreen(
             }
         )
     ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp)
-                .verticalScroll(scrollState),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 8.dp, bottom = bottomPadding + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (material) 8.dp else 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(topPadding))
-
-            Column (
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .layerBackdrop(backdrop)
-                    .padding(top = 8.dp)
-            ) {
-
-                if (!uiState.isPremium) {
-                    StyledButton(
-                        onClick = navigateToPurchase,
-                        backdrop = rememberLayerBackdrop(),
-                        modifier = Modifier.fillMaxWidth(),
-                        maxScale = 0.05f,
-                        surfaceColor = MaterialTheme.colorScheme.primary
-                    ) {
-                        Text(
-                            stringResource(R.string.unlock_advanced_features),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                StyledToggle(
-                    label = "Posture alert",
-                    checked = settings.postureAlertEnabled,
-                    onCheckedChange = { viewModel.setPostureAlertEnabled(it) },
-                    enabled = uiState.isPremium || settings.postureAlertEnabled,
-                    header = true
+            fun gestureTest() = item(key = "gestureTest") {
+                GestureTestSection(
+                    detectGestures = viewModel::detectHeadGestures,
+                    recenter = if (material && active) HeadTracking::recenter else null
                 )
+            }
 
-                Spacer(modifier = Modifier.height(16.dp))
+            fun gestures() = item(key = "gestures") {
                 StyledToggle(
                     label = stringResource(R.string.head_gestures),
                     checked = settings.headGesturesEnabled,
                     onCheckedChange = { viewModel.setHeadGesturesEnabled(it) },
-                    enabled = uiState.isPremium || settings.headGesturesEnabled,
                     description = stringResource(R.string.head_gestures_details),
                     header = true
                 )
+            }
 
-                Spacer(modifier = Modifier.height(16.dp))
-                PitchYawRatePlot()
+            // there's no switch for the posture alert: nothing uses that setting yet
 
-                Spacer(modifier = Modifier.height(16.dp))
+            if (material) {
+                item(key = "head") { HeadPoseHero(state = headTrackingState, isWorn = isWorn) }
+                gestureTest()
+            }
 
-                LaunchedEffect(gestureText) {
-                    if (gestureText.isNotEmpty()) {
-                        lastClickTime = System.currentTimeMillis()
-                        delay(3.seconds)
-                        if (System.currentTimeMillis() - lastClickTime >= 3000) {
-                            gestureText = ""
-                        }
+            gestures()
+
+            item(key = "plot") { AngularVelocityPlot(history = motionHistory) }
+
+            if (!material) gestureTest()
+
+            if (debugMode) {
+                item(key = "debug") {
+                    HeadTrackingDebug(
+                        interval = settings.headTrackingInterval,
+                        setInterval = viewModel::setHeadTrackingInterval
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Asks for a gesture and tells which one it was. */
+@Composable
+private fun GestureTestSection(
+    detectGestures: (callback: (Boolean) -> Unit) -> Unit,
+    recenter: (() -> Unit)?
+) {
+    val material = LocalDesign.current.system == DesignSystem.Material
+
+    var test by remember { mutableStateOf(GestureTest.IDLE) }
+    val startTest = {
+        test = GestureTest.DETECTING
+        detectGestures { yes -> test = if (yes) GestureTest.YES else GestureTest.NO }
+    }
+
+    LaunchedEffect(test) {
+        if (test == GestureTest.YES || test == GestureTest.NO) {
+            delay(3.seconds)
+            test = GestureTest.IDLE
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (material) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ExpressiveButton(
+                    text = stringResource(R.string.test_head_gestures),
+                    icon = ExpressiveIcons.Swipe,
+                    onClick = startTest,
+                    modifier = Modifier.weight(1f)
+                )
+                if (recenter != null) {
+                    FilledTonalIconButton(
+                        onClick = recenter,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.size(ButtonDefaults.MediumContainerHeight)
+                    ) {
+                        Icon(
+                            imageVector = ExpressiveIcons.MyLocation,
+                            contentDescription = stringResource(R.string.recenter)
+                        )
                     }
                 }
             }
-            val gestureTextValue = stringResource(R.string.shake_your_head_or_nod)
+        } else {
             StyledButton(
-                onClick = {
-                    gestureText = gestureTextValue
-                    coroutineScope.launch {
-                        viewModel.detectHeadGestures { gestureText = if (it) "\"Yes\" gesture detected." else "\"No\" gesture detected." }
-                    }
-                },
-                backdrop = backdrop,
-                modifier = Modifier
-                    .fillMaxWidth(),
+                onClick = startTest,
+                backdrop = rememberLayerBackdrop(),
+                modifier = Modifier.fillMaxWidth(),
                 maxScale = 0.05f,
                 materialButtonStyle = MaterialButtonStyle.Outlined
             ) {
@@ -261,262 +289,108 @@ fun HeadTrackingScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
-            ) {
-                AnimatedContent(
-                    targetState = gestureText,
-                    transitionSpec = {
-                        (fadeIn(
-                            animationSpec = tween(300)
-                        ) + slideInVertically(
-                            initialOffsetY = { 40 },
-                            animationSpec = tween(300)
-                        )).togetherWith(fadeOut(animationSpec = tween(150)))
-                    }
-                ) { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
+        }
 
-            if (LocalDebugMode.current) {
-                val neckPosture = PostureTracker.neckPosture.collectAsState()
-
-                Spacer(modifier = Modifier.height(16.dp))
-
+        val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        AnimatedContent(
+            targetState = test,
+            transitionSpec = {
+                slideInVertically(spatialSpec) { it / 2 } + fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec)
+            },
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            label = "gesture"
+        ) { current ->
+            if (current != GestureTest.IDLE) {
                 Text(
-                    text = neckPosture.value.toDebugString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                StyledButton(
-                    onClick = {
-                        HeadTracking.motionReport.value?.let{
-                            PostureTracker.calibrateUpright(it)
+                    text = stringResource(
+                        when (current) {
+                            GestureTest.YES -> R.string.yes_gesture_detected
+                            GestureTest.NO -> R.string.no_gesture_detected
+                            else -> R.string.shake_your_head_or_nod
                         }
-                    },
-                    materialButtonStyle = MaterialButtonStyle.Outlined,
-                ) {
-                    Text(
-                        text = "recal upright posture",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                QuaternionVisualizer()
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                val sliderValue = remember {
-                    mutableFloatStateOf(settings.headTrackingInterval.inWholeMilliseconds.toFloat())
-                }
-
-                LaunchedEffect(sliderValue) {
-                    snapshotFlow { sliderValue.floatValue }
-                        .debounce(100.milliseconds)
-                        .collect { value ->
-                            viewModel.setHeadTrackingInterval(value.toInt().milliseconds)
-                        }
-                }
-
-                StyledSlider(
-                    label = "[debug] head tracking interval",
-                    value = sliderValue.floatValue,
-                    onValueChange = { sliderValue.floatValue = it },
-                    valueRange = 10f..200f,
-                    snapPoints = listOf(40f),
-                    independent = true,
-                    description = "how often airpods report sensor information",
-                    enabled = uiState.isPremium
+                    ),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.height(bottomPadding))
         }
     }
 }
 
-
-
 @Composable
-private fun PitchYawRatePlot() {
-    val report by HeadTracking.motionReport.collectAsState()
-    val maxPoints = 100
-    val points = remember { mutableStateListOf<Pair<Float, Float>>() }
-    var maxAbs by remember { mutableFloatStateOf(3.5f) }
-
-    LaunchedEffect(report) {
-        val r = report ?: return@LaunchedEffect
-        val q = r.quaternion
-        if (q.size == 4 && q[0] == 0f && q[1] == 0f && q[2] == 0f && q[3] == 1f) return@LaunchedEffect
-
-        val (rx, ry, rz) = r.rotationRate
-        val pitchRate = rz
-        val yawRate = (rx * 0.78f) + (ry * 0.62f)
-
-        points.add(Pair(yawRate, pitchRate))
-        if (points.size > maxPoints) {
-            points.removeAt(0)
-        }
-
-        val currentMax = points.maxOfOrNull { maxOf(abs(it.first), abs(it.second)) } ?: 3.5f
-        maxAbs = maxOf(currentMax * 1.2f, 2.5f)
-    }
-
-    val yawColor = MaterialTheme.colorScheme.primary
-    val pitchColor = MaterialTheme.colorScheme.tertiary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-
-    val design = LocalDesign.current
-
+private fun HeadTrackingDebug(
+    interval: Duration,
+    setInterval: (Duration) -> Unit
+) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .background(if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                .padding(horizontal = 16.dp)
-                .padding(
-                    top = 4.dp,
-                    bottom = if (design.system == DesignSystem.Material) 12.dp else 4.dp
-                )
+        NeckPostureText()
+
+        StyledButton(
+            onClick = {
+                HeadTracking.motionReport.value?.let{
+                    PostureTracker.calibrateUpright(it)
+                }
+            },
+            materialButtonStyle = MaterialButtonStyle.Outlined,
         ) {
             Text(
-                text = stringResource(R.string.angular_velocity),
-                color = if (design.system == DesignSystem.Material) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                style = MaterialTheme.typography.labelMediumEmphasized
+                text = "recal upright posture",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
             )
         }
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(240.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            shape = RoundedCornerShape(if (design.system == DesignSystem.Material) 16.dp else 28.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-            ) {
-                val latest = points.lastOrNull() ?: Pair(0f, 0f)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        LegendDot(
-                            color = pitchColor,
-                            label = String.format(Locale.US, "Pitch %+.2f rad/s", latest.second)
-                        )
-                        LegendDot(
-                            color = yawColor,
-                            label = String.format(Locale.US, "Yaw %+.2f rad/s", latest.first)
-                        )
-                    }
-                    Text(
-                        text = "±${String.format(Locale.US, "%.1f", maxAbs)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = onSurface.copy(alpha = 0.5f)
-                    )
+
+        QuaternionVisualizer()
+
+        val sliderValue = remember { mutableFloatStateOf(interval.inWholeMilliseconds.toFloat()) }
+
+        LaunchedEffect(sliderValue) {
+            snapshotFlow { sliderValue.floatValue }
+                .debounce(100.milliseconds)
+                .collect { value ->
+                    setInterval(value.toInt().milliseconds)
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val width = size.width
-                    val height = size.height
-                    val zeroY = height / 2f
-                    val yScale = (height * 0.45f) / maxAbs
-                    val xScale = width / (maxPoints - 1).coerceAtLeast(1)
-
-                    val gridColor = onSurface.copy(alpha = 0.08f)
-                    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-
-                    for (step in listOf(-1f, -0.5f, 0.5f, 1f)) {
-                        val y = zeroY - (step * maxAbs * yScale)
-                        drawLine(
-                            color = gridColor,
-                            start = Offset(0f, y),
-                            end = Offset(width, y),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                    }
-
-                    val thresholdYOffset = 0.85f * yScale
-                    drawLine(
-                        color = onSurface.copy(alpha = 0.2f),
-                        start = Offset(0f, zeroY - thresholdYOffset),
-                        end = Offset(width, zeroY - thresholdYOffset),
-                        strokeWidth = 1.dp.toPx(),
-                        pathEffect = dashEffect
-                    )
-                    drawLine(
-                        color = onSurface.copy(alpha = 0.2f),
-                        start = Offset(0f, zeroY + thresholdYOffset),
-                        end = Offset(width, zeroY + thresholdYOffset),
-                        strokeWidth = 1.dp.toPx(),
-                        pathEffect = dashEffect
-                    )
-
-                    drawLine(
-                        color = onSurface.copy(alpha = 0.25f),
-                        start = Offset(0f, zeroY),
-                        end = Offset(width, zeroY),
-                        strokeWidth = 1.5.dp.toPx()
-                    )
-
-                    if (points.size > 1) {
-                        val yawPath = Path()
-                        val pitchPath = Path()
-
-                        points.forEachIndexed { index, (yaw, pitch) ->
-                            val x = index * xScale
-                            val yYaw = zeroY - (yaw * yScale)
-                            val yPitch = zeroY - (pitch * yScale)
-
-                            if (index == 0) {
-                                yawPath.moveTo(x, yYaw)
-                                pitchPath.moveTo(x, yPitch)
-                            } else {
-                                yawPath.lineTo(x, yYaw)
-                                pitchPath.lineTo(x, yPitch)
-                            }
-                        }
-
-                        val stroke = Stroke(
-                            width = 2.2.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round
-                        )
-                        drawPath(path = yawPath, color = yawColor, style = stroke)
-                        drawPath(path = pitchPath, color = pitchColor, style = stroke)
-                    }
-                }
-            }
         }
+
+        StyledSlider(
+            label = "[debug] head tracking interval",
+            value = sliderValue.floatValue,
+            onValueChange = { sliderValue.floatValue = it },
+            valueRange = 10f..200f,
+            snapPoints = listOf(40f),
+            independent = true,
+            description = "how often airpods report sensor information"
+        )
     }
+}
+
+@Composable
+private fun NeckPostureText() {
+    val neckPosture by remember { PostureTracker.neckPosture.sample(250.milliseconds) }.collectAsState(null)
+
+    Text(
+        text = neckPosture?.toDebugString().orEmpty(),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface
+    )
 }
 
 @Composable
 private fun QuaternionVisualizer() {
-    val report by HeadTracking.motionReport.collectAsState()
-    val headQ by HeadTracking.headQuaternion.collectAsState()
+    // only read while drawing, except for the text
+    val headQ = HeadTracking.headQuaternion.collectAsState()
+    val readout by remember { HeadTracking.headQuaternion.sample(250.milliseconds) }.collectAsState(headQ.value)
 
     val colorX = MaterialTheme.colorScheme.primary
     val colorY = MaterialTheme.colorScheme.secondary
@@ -525,9 +399,6 @@ private fun QuaternionVisualizer() {
     val onSurface = MaterialTheme.colorScheme.onSurface
 
     val design = LocalDesign.current
-
-    val rawQ = report?.quaternion ?: listOf(0f, 0f, 0f, 1f)
-    val isIdentity = rawQ.size == 4 && rawQ[0] == 0f && rawQ[1] == 0f && rawQ[2] == 0f && rawQ[3] == 1f
 
     Card(
         modifier = Modifier
@@ -550,7 +421,7 @@ private fun QuaternionVisualizer() {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
                     val radius = size.minDimension * 0.42f
-                    val q = headQ.toList()
+                    val q = headQ.value
 
                     drawCircle(
                         color = onSurface.copy(alpha = 0.08f),
@@ -636,10 +507,10 @@ private fun QuaternionVisualizer() {
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                QuaternionBar(label = "X", value = headQ[0], color = colorX)
-                QuaternionBar(label = "Y", value = headQ[1], color = colorY)
-                QuaternionBar(label = "Z", value = headQ[2], color = colorZ)
-                QuaternionBar(label = "W", value = headQ[3], color = colorW)
+                QuaternionBar(label = "X", value = { headQ.value[0] }, readout = readout[0], color = colorX)
+                QuaternionBar(label = "Y", value = { headQ.value[1] }, readout = readout[1], color = colorY)
+                QuaternionBar(label = "Z", value = { headQ.value[2] }, readout = readout[2], color = colorZ)
+                QuaternionBar(label = "W", value = { headQ.value[3] }, readout = readout[3], color = colorW)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -652,7 +523,7 @@ private fun QuaternionVisualizer() {
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable { if (!isIdentity) HeadTracking.recenter() }
+                            .clickable { HeadTracking.recenter() }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -662,7 +533,7 @@ private fun QuaternionVisualizer() {
 }
 
 @Composable
-private fun QuaternionBar(label: String, value: Float, color: Color) {
+private fun QuaternionBar(label: String, value: () -> Float, readout: Float, color: Color) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -679,10 +550,10 @@ private fun QuaternionBar(label: String, value: Float, color: Color) {
                 .weight(1f)
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color.White.copy(alpha = 0.1f))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
         ) {
             val midX = size.width / 2f
-            val barExtent = (value.coerceIn(-1f, 1f) * midX)
+            val barExtent = (value().coerceIn(-1f, 1f) * midX)
             val startX = minOf(midX, midX + barExtent)
             val endX = maxOf(midX, midX + barExtent)
 
@@ -695,28 +566,11 @@ private fun QuaternionBar(label: String, value: Float, color: Color) {
             )
         }
         Text(
-            text = String.format(Locale.US, "%+.2f", value),
-            color = Color.White.copy(alpha = 0.85f),
+            text = String.format(Locale.US, "%+.2f", readout),
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 11.sp,
             modifier = Modifier.width(40.dp),
             textAlign = TextAlign.End
-        )
-    }
-}
-
-@Composable
-private fun LegendDot(color: Color, label: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Canvas(modifier = Modifier.size(8.dp)) {
-            drawCircle(color = color)
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

@@ -15,7 +15,7 @@ object PostureTracker {
     val neckPosture = _neckPosture.asStateFlow()
 
     fun calibrateUpright(report: AppleMotionReport) {
-        val (pitch, roll) = computeAbsoluteGravityAngles(report.filteredAcceleration)
+        val (pitch, roll) = computeAbsoluteGravityAngles(report)
         neutralPitchDeg = pitch
         neutralRollDeg = roll
     }
@@ -24,7 +24,7 @@ object PostureTracker {
         report: AppleMotionReport,
         slouchThresholdDeg: Int = 20
     ) {
-        val (absPitch, absRoll) = computeAbsoluteGravityAngles(report.filteredAcceleration)
+        val (absPitch, absRoll) = computeAbsoluteGravityAngles(report)
         val flexion = absPitch - neutralPitchDeg
 
         _neckPosture.value = NeckPosture(
@@ -35,12 +35,9 @@ object PostureTracker {
         )
     }
 
-    private fun computeAbsoluteGravityAngles(filteredAccel: List<Float>): Pair<Float, Float> {
-        val (gx, gy, gz) = filteredAccel
-
-        val gDown = (gx * 0.71f) + (gy * 0.70f)
-        val gForward = gz
-        val gSide = (-gx * 0.70f) + (gy * 0.71f)
+    private fun computeAbsoluteGravityAngles(report: AppleMotionReport): Pair<Float, Float> {
+        val (gSide, gForward, gUp) = report.headFrame.toHead(report.filteredAcceleration)
+        val gDown = -gUp
 
         val absolutePitchDeg = Math.toDegrees(
             atan2(gForward.toDouble(), sqrt((gDown * gDown + gSide * gSide).toDouble()))

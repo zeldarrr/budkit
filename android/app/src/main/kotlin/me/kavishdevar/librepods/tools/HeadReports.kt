@@ -1,0 +1,58 @@
+/*
+    LibrePods - AirPods liberated from Apple’s ecosystem
+    Copyright (C) 2025 LibrePods contributors
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+package me.kavishdevar.librepods.tools
+
+import android.util.Log
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import me.kavishdevar.librepods.core.devices.AppleDevice
+import me.kavishdevar.librepods.core.devices.ComponentStatus
+import me.kavishdevar.librepods.core.utils.HeadTracking
+import kotlin.time.Duration.Companion.seconds
+
+private const val MAX_ATTEMPTS = 6
+
+/** Makes AirPods report the movements of the head for as long as they are worn, until it's cancelled. */
+suspend fun AppleDevice.keepReportingHead() {
+    state.map { state -> state.componentState.any { it.status == ComponentStatus.IN_EAR } }
+        .distinctUntilChanged()
+        .collectLatest { isWorn ->
+            if (!isWorn) {
+                stopHeadTracking()
+                return@collectLatest
+            }
+
+            var failures = 0
+            while (failures < MAX_ATTEMPTS) {
+                startHeadTracking()
+                // Other features, like head gestures, stop the reports once they are done with them. Only checked from
+                // time to time, this runs for as long as the AirPods are worn.
+                while (true) {
+                    val last = HeadTracking.motionReport.value
+                    delay(1.seconds * (failures + 1))
+                    if (HeadTracking.motionReport.value === last) break
+                    failures = 0
+                }
+                failures++
+            }
+            Log.w("HeadReports", "AirPods aren't reporting head movements, giving up")
+        }
+}

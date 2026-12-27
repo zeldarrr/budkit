@@ -18,36 +18,39 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
-import android.util.Log
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.data.StemAction
-import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
+import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.apple.ChoiceGroup
+import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
+import me.kavishdevar.librepods.presentation.components.apple.PageHero
+import me.kavishdevar.librepods.presentation.components.apple.ShapedIcon
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import kotlin.experimental.and
 
@@ -55,22 +58,18 @@ import kotlin.experimental.and
 fun LongPress(
     viewModel: AppleViewModel,
     name: String,
-    navigateBack: (() -> Unit)?,
-    navigateToPurchase: () -> Unit
+    navigateBack: (() -> Unit)?
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val settings by viewModel.uiState.collectMappedAsState { it.settings }
 
-    val state = uiState.state
-    val settings = uiState.settings
+    val modes by viewModel.uiState.collectMappedAsState {
+        it.state.controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.get(0)?.toInt() ?: 0
+    }
+    val offAllowed by viewModel.uiState.collectMappedAsState {
+        it.state.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.get(0) == 1.toByte()
+    }
 
-    val modesByte = state.controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.get(0) ?: 0
-
-    Log.d("PressAndHoldSettingsScreen", "Current modes state: ${modesByte.toString(2)}")
-    Log.d("PressAndHoldSettingsScreen", "Off mode: ${(modesByte and 0x01) != 0.toByte()}")
-    Log.d("PressAndHoldSettingsScreen", "Transparency mode: ${(modesByte and 0x04) != 0.toByte()}")
-    Log.d("PressAndHoldSettingsScreen", "Noise Cancellation mode: ${(modesByte and 0x02) != 0.toByte()}")
-    Log.d("PressAndHoldSettingsScreen", "Adaptive mode: ${(modesByte and 0x08) != 0.toByte()}")
-
+    val material = LocalDesign.current.system == DesignSystem.Material
     val longPressAction = if (name == stringResource(R.string.left)) settings.leftLongPressAction else settings.rightLongPressAction
 
     val scrollState = rememberScrollState()
@@ -91,75 +90,43 @@ fun LongPress(
         ) {
             Spacer(modifier = Modifier.height(topPadding))
 
-            StyledList {
-                styledListItem(
-                    contentText = stringResource(R.string.listening_mode),
-                    selected = longPressAction == StemAction.CYCLE_listening_mode_MODES,
-                    onClick = {
-                        viewModel.setLongPressAction(
-                            side,
-                            StemAction.CYCLE_listening_mode_MODES
-                        )
-                    }
-                )
-
-                styledListItem(
-                    contentText = stringResource(R.string.digital_assistant),
-                    selected = longPressAction == StemAction.DIGITAL_ASSISTANT,
-                    onClick = {
-                        viewModel.setLongPressAction(
-                            side,
-                            StemAction.DIGITAL_ASSISTANT
-                        )
-                    },
-                    enabled = uiState.isPremium
-                )
+            if (material) {
+                PageHero(icon = ExpressiveIcons.TouchApp)
             }
 
-            if (!uiState.isPremium) {
-                Spacer(modifier = Modifier.height(24.dp))
-                StyledButton(
-                    onClick = navigateToPurchase,
-                    backdrop = rememberLayerBackdrop(),
-                    modifier = Modifier.fillMaxWidth(),
-                    maxScale = 0.05f,
-                    surfaceColor = MaterialTheme.colorScheme.primary
-                ) {
-                    Text(
-                        stringResource(R.string.unlock_advanced_features),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+            ChoiceGroup(
+                title = stringResource(R.string.press_and_hold),
+                options = mapOf(
+                    StemAction.CYCLE_listening_mode_MODES to stringResource(R.string.listening_mode),
+                    StemAction.DIGITAL_ASSISTANT to stringResource(R.string.digital_assistant),
+                    StemAction.PLAY_PAUSE to stringResource(R.string.play_pause),
+                    StemAction.NEXT_TRACK to stringResource(R.string.next_track),
+                    StemAction.PREVIOUS_TRACK to stringResource(R.string.previous_track)
+                ),
+                selected = longPressAction,
+                onSelected = { viewModel.setLongPressAction(side, it) }
+            )
 
             if (longPressAction == StemAction.CYCLE_listening_mode_MODES) {
-                Spacer(modifier = Modifier.height(32.dp))
-
-                val currentByte = state.controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.get(0)?.toInt() ?: 0
+                Spacer(modifier = Modifier.height(if (material) 24.dp else 32.dp))
 
                 StyledList(
                     title = stringResource(R.string.listening_mode),
                     description = stringResource(R.string.press_and_hold_listening_mode_description)
                 ) {
-                    if (state.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.get(0) == 1.toByte()) {
+                    if (offAllowed) {
                         styledListItem(
                             contentText = stringResource(R.string.off),
                             supportingText = stringResource(R.string.listening_mode_off_description),
-                            selected = (currentByte and 0x01) != 0,
+                            selected = (modes and 0x01) != 0,
                             onClick = {
                                 viewModel.toggleListeningMode(0x01)
                             },
                             orientation = StyledListItemOrientation.Vertical,
                             leadingContent = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_noise_cancellation),
-                                    contentDescription = "Icon",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .height(42.dp)
-                                        .wrapContentWidth()
+                                ModeIcon(
+                                    painter = if (material) rememberVectorPainter(ExpressiveIcons.NoiseControlOff) else painterResource(R.drawable.ic_noise_cancellation),
+                                    selected = (modes and 0x01) != 0
                                 )
                             }
                         )
@@ -168,19 +135,15 @@ fun LongPress(
                     styledListItem(
                         contentText = stringResource(R.string.transparency),
                         supportingText = stringResource(R.string.listening_mode_transparency_description),
-                        selected = (currentByte and 0x04) != 0,
+                        selected = (modes and 0x04) != 0,
                         onClick = {
                             viewModel.toggleListeningMode(0x04)
                         },
                         orientation = StyledListItemOrientation.Vertical,
                         leadingContent = {
-                            Icon(
+                            ModeIcon(
                                 painter = painterResource(R.drawable.ic_transparency),
-                                contentDescription = "Icon",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .height(42.dp)
-                                    .wrapContentWidth()
+                                selected = (modes and 0x04) != 0
                             )
                         }
                     )
@@ -188,19 +151,15 @@ fun LongPress(
                     styledListItem(
                         contentText = stringResource(R.string.adaptive),
                         supportingText = stringResource(R.string.listening_mode_adaptive_description),
-                        selected = (currentByte and 0x08) != 0,
+                        selected = (modes and 0x08) != 0,
                         onClick = {
                             viewModel.toggleListeningMode(0x08)
                         },
                         orientation = StyledListItemOrientation.Vertical,
                         leadingContent = {
-                            Icon(
+                            ModeIcon(
                                 painter = painterResource(R.drawable.ic_adaptive),
-                                contentDescription = "Icon",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .height(42.dp)
-                                    .wrapContentWidth()
+                                selected = (modes and 0x08) != 0
                             )
                         }
                     )
@@ -208,25 +167,94 @@ fun LongPress(
                     styledListItem(
                         contentText = stringResource(R.string.noise_cancellation),
                         supportingText = stringResource(R.string.listening_mode_noise_cancellation_description),
-                        selected = (currentByte and 0x02) != 0,
+                        selected = (modes and 0x02) != 0,
                         onClick = {
                             viewModel.toggleListeningMode(0x02)
                         },
                         orientation = StyledListItemOrientation.Vertical,
                         leadingContent = {
-                            Icon(
+                            ModeIcon(
                                 painter = painterResource(R.drawable.ic_noise_cancellation),
-                                contentDescription = "Icon",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .height(42.dp)
-                                    .wrapContentWidth()
+                                selected = (modes and 0x02) != 0
                             )
                         }
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(if (material) 16.dp else 32.dp))
+            PressActionList(
+                title = stringResource(R.string.press_twice),
+                action = if (side == "left") settings.leftDoublePressAction else settings.rightDoublePressAction,
+                onActionChanged = { action ->
+                    viewModel.updateSettings {
+                        if (side == "left") it.copy(leftDoublePressAction = action) else it.copy(rightDoublePressAction = action)
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(if (material) 16.dp else 32.dp))
+            PressActionList(
+                title = stringResource(R.string.press_three_times),
+                description = stringResource(R.string.press_actions_description),
+                action = if (side == "left") settings.leftTriplePressAction else settings.rightTriplePressAction,
+                onActionChanged = { action ->
+                    viewModel.updateSettings {
+                        if (side == "left") it.copy(leftTriplePressAction = action) else it.copy(rightTriplePressAction = action)
+                    }
+                }
+            )
+
             Spacer(modifier = Modifier.height(bottomPadding))
         }
+    }
+}
+
+@Composable
+private fun PressActionList(
+    title: String,
+    description: String? = null,
+    action: StemAction,
+    onActionChanged: (StemAction) -> Unit
+) {
+    val labels = mapOf(
+        StemAction.NEXT_TRACK to stringResource(R.string.next_track),
+        StemAction.PREVIOUS_TRACK to stringResource(R.string.previous_track),
+        StemAction.PLAY_PAUSE to stringResource(R.string.play_pause),
+        StemAction.CYCLE_listening_mode_MODES to stringResource(R.string.listening_mode),
+        StemAction.DIGITAL_ASSISTANT to stringResource(R.string.digital_assistant)
+    )
+
+    ChoiceGroup(
+        title = title,
+        description = description,
+        options = labels,
+        selected = action,
+        onSelected = onActionChanged
+    )
+}
+
+@Composable
+private fun ModeIcon(painter: Painter, selected: Boolean) {
+    val colors = MaterialTheme.colorScheme
+
+    if (LocalDesign.current.system == DesignSystem.Material) {
+        ShapedIcon(
+            painter = painter,
+            shape = if (selected) MaterialShapes.Cookie9Sided else MaterialShapes.Circle,
+            size = 48.dp,
+            iconSize = 32.dp,
+            containerColor = if (selected) colors.primary else colors.secondaryContainer,
+            contentColor = if (selected) colors.onPrimary else colors.onSecondaryContainer
+        )
+    } else {
+        Icon(
+            painter = painter,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier
+                .height(42.dp)
+                .wrapContentWidth()
+        )
     }
 }

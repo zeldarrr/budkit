@@ -4,7 +4,6 @@
     <string name="accessibility">Acessibilidade</string>
     <string name="tone_volume">Volume do Tom</string>
     <string name="tone_volume_description">Ajuste o volume do tom dos efeitos sonoros reproduzidos pelos AirPods.</string>
-    <string name="audio">Áudio</string>
     <string name="adaptive_audio">Áudio Adaptativo</string>
     <string name="customize_adaptive_audio">Personalizar Áudio Adaptativo</string>
     <string name="adaptive_audio_description">O áudio adaptativo responde dinamicamente ao seu ambiente e cancela ou permite ruídos externos. Você pode personalizar o Áudio Adaptativo para permitir mais ou menos ruído.</string>
@@ -32,7 +31,6 @@
     <string name="airpods_not_connected">AirPods não conectados</string>
     <string name="airpods_not_connected_description">Por favor, conecte seus AirPods para acessar as configurações.</string>
     <string name="back">Voltar</string>
-    <string name="customizations">Personalizações</string>
     <string name="relative_conversation_awareness_volume">Volume relativo</string>
     <string name="relative_conversation_awareness_volume_description">Reduz para uma porcentagem do volume atual em vez do volume máximo.</string>
     <string name="conversation_awareness_pause_music">Pausar Música</string>
@@ -48,7 +46,6 @@
     <string name="island_moved_to_other_device_reversed_text">Reconectar pela notificação</string>
     <string name="head_tracking">Rastreamento de Cabeça</string>
     <string name="head_gestures_details">Acene para atender chamadas e balance a cabeça para recusar.</string>
-    <string name="general_settings_header">Geral</string>
     <string name="qs_click_behavior_title">Ação do Bloco de Configurações Rápidas</string>
     <string name="qs_click_behavior_dialog_desc">Mostrar diálogo de controle de ruído ao tocar.</string>
     <string name="qs_click_behavior_cycle_desc">Alternar entre modos ao tocar.</string>
@@ -64,25 +61,10 @@
     <string name="saved_logs">Logs Salvos</string>
     <string name="no_logs_found">Nenhum log salvo encontrado</string>
     <string name="takeover_header">Preferências de Auto-conexão</string>
-    <string name="takeover_airpods_state">Conectar aos seus AirPods quando o status for:</string>
-    <string name="takeover_disconnected">Desconectado</string>
-    <string name="takeover_disconnected_desc">Os AirPods não estão conectados a um dispositivo</string>
-    <string name="takeover_idle">Inativo</string>
-    <string name="takeover_idle_desc">Um dispositivo está conectado aos seus AirPods, mas não está reproduzindo mídia ou em uma chamada</string>
-    <string name="takeover_music">Reproduzindo mídia</string>
-    <string name="takeover_music_desc">Um dispositivo está reproduzindo mídia nos seus AirPods</string>
-    <string name="takeover_call">Em chamada</string>
-    <string name="takeover_call_desc">Um dispositivo está em uma chamada com seus AirPods</string>
-    <string name="takeover_phone_state">Conectar aos AirPods quando seu telefone estiver:</string>
-    <string name="takeover_ringing_call">Recebendo uma chamada</string>
-    <string name="takeover_ringing_call_desc">Seu telefone começa a tocar</string>
-    <string name="takeover_media_start">Iniciando reprodução de mídia</string>
-    <string name="takeover_media_start_desc">Seu telefone começa a reproduzir mídia</string>
     <string name="undo">Desfazer</string>
     <string name="customize_transparency_mode_description">Você pode personalizar o modo de Transparência para seus AirPods Pro para ajudá-lo a ouvir o que está ao seu redor.</string>
     <string name="loud_sound_reduction_description">A Redução de Som Alto pode reduzir ativamente sua exposição a ruídos ambientais altos quando estiver nos modos Transparência e Adaptativo. A Redução de Som Alto não está ativa no modo Desligado.</string>
     <string name="loud_sound_reduction">Redução de Som Alto</string>
-    <string name="call_controls">Controles de Chamada</string>
     <string name="automatically_connect">Conectar a este dispositivo automaticamente</string>
     <string name="automatically_connect_description">Quando habilitado, os AirPods tentarão conectar a este dispositivo automaticamente. Caso contrário, eles tentarão conectar automaticamente apenas quando conectados pela última vez.</string>
     <string name="sleep_detection">Pausar mídia ao adormecer</string>
@@ -93,9 +75,6 @@
     <string name="microphone_automatic">Automático</string>
     <string name="microphone_always_right">Sempre Direito</string>
     <string name="microphone_always_left">Sempre Esquerdo</string>
-    <string name="answer_call">Atender chamada</string>
-    <string name="mute_unmute">Silenciar/Ativar Som</string>
-    <string name="hang_up">Desligar</string>
     <string name="press_once">Pressionar Uma Vez</string>
     <string name="press_twice">Pressionar Duas Vezes</string>
     <string name="hearing_aid">Auxiliar de Audição</string>
@@ -111,9 +90,7 @@
     <string name="volume_swipe_speed">Velocidade de Deslize de Volume</string>
     <string name="volume_swipe_speed_description">Para evitar ajustes de volume não intencionais, selecione o tempo de espera preferido entre deslizes.</string>
     <string name="equalizer">Equalizador</string>
-    <string name="apply_eq_to">Aplicar EQ a</string>
     <string name="phone">Telefone</string>
-    <string name="media">Mídia</string>
     <string name="band_label">Banda %d</string>
     <string name="default_option">Padrão</string>
     <string name="slower">Mais Lento</string>
@@ -171,13 +148,7 @@
     <string name="digital_assistant">Assistente Digital</string>
     <string name="on">Ligado</string>
     <string name="camera_remote">Controle Remoto da Câmera</string>
-    <string name="camera_control">Controle da Câmera</string>
-    <string name="camera_control_description">Capture uma foto, inicie ou pare a gravação e mais usando Pressionar Uma Vez ou Pressionar e Segurar. Ao usar AirPods para ações da câmera, se você selecionar Pressionar Uma Vez, os gestos de controle de mídia estarão indisponíveis, e se você selecionar Pressionar e Segurar, os gestos de modo de escuta e Assistente Digital estarão indisponíveis.</string>
     <string name="camera_control_app_description">Defina um pacote de aplicativo personalizado para detecção de câmera</string>
-    <string name="set_custom_camera_package">Definir ID do Aplicativo de Câmera Personalizado</string>
-    <string name="enter_custom_camera_package">Digite o ID do aplicativo da câmera:</string>
-    <string name="custom_camera_package">ID do Aplicativo de Câmera Personalizado</string>
-    <string name="custom_camera_package_set_success">ID do aplicativo de câmera personalizado definido com sucesso</string>
     <string name="app_listener_service_label">Ouvinte de câmera</string>
     <string name="app_listener_service_description">Serviço de ouvinte do LibrePods para detectar quando a câmera está ativa para ativar o controle da câmera nos AirPods.</string>
     <string name="open_source_licenses">Licenças de Código Aberto</string>
@@ -196,7 +167,6 @@
     <string name="model_number">Número do Modelo</string>
     <string name="serial_number">Número de Série</string>
     <string name="version">Versão</string>
-    <string name="hearing_health">Saúde Auditiva</string>
     <string name="hearing_protection">Proteção Auditiva</string>
     <string name="workspace_use">Uso no Local de Trabalho</string>
     <string name="ppe">Proteção EN 352</string>
@@ -213,5 +183,4 @@
     <string name="show_bottom_sheet_popup_description">Exibe o pop-up estilo iOS na parte inferior quando os AirPods se conectam.</string>
     <string name="show_island_popup">Pop-up Dynamic Island</string>
     <string name="show_island_popup_description">Exibe o pop-up estilo Dynamic Island no topo da tela em eventos de conexão e transferência.</string>
-    <string name="play_foss_premium_banner">O seu aplicativo foi atualizado para a versão do Google Play; os recursos avançados serão desativados em %1$d dias. Atualize a partir da sua fonte original para permanecer na versão FOSS, aguarde o fim deste período para comprar o upgrade diretamente ou toque aqui para solicitar um código promocional se você já apoia o projeto.</string>
 </resources>

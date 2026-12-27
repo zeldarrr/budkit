@@ -13,8 +13,8 @@ protobuf {
     generateProtoTasks {
         all().forEach { task ->
             task.builtins {
-                create("java")
-                create("kotlin")
+                create("java") { option("lite") }
+                create("kotlin") { option("lite") }
             }
         }
     }
@@ -24,6 +24,7 @@ kotlin {
     compilerOptions {
         optIn.addAll(
             "kotlinx.coroutines.FlowPreview",
+            "kotlinx.coroutines.ExperimentalCoroutinesApi",
             "kotlinx.serialization.ExperimentalSerializationApi"
         )
     }
@@ -57,5 +58,5 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.serialization.cbor)
-    implementation(libs.protobuf.kotlin)
+    implementation(libs.protobuf.kotlin.lite)
 }

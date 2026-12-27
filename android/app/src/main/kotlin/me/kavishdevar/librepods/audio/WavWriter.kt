@@ -16,24 +16,44 @@ class WavWriter(
         throw Exception("Failed to open file for writing", e)
     }
     private var dataSize = 0L
+    private var savedDataSize = 0L
+    private var isClosed = false
 
     init {
         writeHeader()
     }
 
+    @Synchronized
     fun write(pcm: ByteArray) {
+        // the last frames can come after the end of the recording
+        if (isClosed) return
+
         raf.write(pcm)
         dataSize += pcm.size
+
+        // other apps can't read it without its size, so it can't wait for the end: the app may not get there
+        if (dataSize - savedDataSize >= sampleRate * channels * bitsPerSample / 8) {
+            writeSize()
+            raf.seek(HEADER_SIZE + dataSize)
+        }
     }
 
+    @Synchronized
     override fun close() {
+        if (isClosed) return
+        isClosed = true
+
+        writeSize()
+        raf.close()
+    }
+
+    private fun writeSize() {
         raf.seek(4)
         raf.writeIntLE((36 + dataSize).toInt())
 
         raf.seek(40)
         raf.writeIntLE(dataSize.toInt())
-
-        raf.close()
+        savedDataSize = dataSize
     }
 
     private fun writeHeader() {
@@ -60,6 +80,13 @@ class WavWriter(
 
         raf.writeBytes("data")
         raf.writeIntLE(0)
+    }
+
+    companion object {
+        private const val HEADER_SIZE = 44L
+
+        /** Of a file with the default format, in milliseconds. */
+        fun durationOf(file: File): Long = (file.length() - HEADER_SIZE).coerceAtLeast(0) * 1000 / (64_000 * Short.SIZE_BYTES)
     }
 }
 

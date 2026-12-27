@@ -338,6 +338,7 @@ sealed interface Device<S: DeviceState, T: DeviceSettings, M: DeviceMetadata> {
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to reconnect A2DP", e)
+                        bluetoothAdapter.closeProfileProxy(BluetoothProfile.A2DP, a2dp)
                     }
                 }
 

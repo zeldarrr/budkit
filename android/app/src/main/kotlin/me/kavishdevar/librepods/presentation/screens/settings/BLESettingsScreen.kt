@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,15 +23,21 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.primitives.ShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
+import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
-import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun BLESettingsScreenRoute(
@@ -76,11 +86,28 @@ fun BLESettingsScreen(
         ) {
             Spacer(modifier = Modifier.height(topPadding))
 
-            Text(
-                text = stringResource(R.string.do_not_change),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
+            if (LocalDesign.current.system == DesignSystem.Material) {
+                StyledListItem(
+                    contentText = stringResource(R.string.do_not_change),
+                    leadingContent = {
+                        ShapedIcon(
+                            imageVector = Icons.Default.Warning,
+                            polygon = MaterialShapes.SoftBurst,
+                            containerColor = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.do_not_change),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
 
             StyledList(title = stringResource(R.string.scanMode)) {
                 styledListItem(
@@ -110,6 +137,7 @@ fun BLESettingsScreen(
 
             LaunchedEffect(sliderValue) {
                 snapshotFlow { sliderValue.floatValue }
+                    .drop(1)
                     .debounce(1.seconds)
                     .collect { newValue ->
                         onReportDelayChanged(newValue.toLong())
@@ -122,7 +150,7 @@ fun BLESettingsScreen(
                 onValueChange = { sliderValue.floatValue = it },
                 valueRange = 50f..2500f,
                 snapPoints = listOf(50f, 100f, 250f, 500f, 750f, 1000f, 1500f, 2000f, 2500f),
-                description = sliderValue.floatValue.toString() + "ms",
+                description = "${sliderValue.floatValue.roundToInt()} ms",
                 independent = true // i thought I got rid of all this lol <- TODO
             )
 

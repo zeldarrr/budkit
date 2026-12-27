@@ -18,7 +18,12 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,7 +53,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -76,10 +80,13 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.ColorStyle
+import me.kavishdevar.librepods.core.bluetooth.aacp.types.CustomEq
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.apple.EqualizerBands
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
@@ -97,27 +104,24 @@ fun EqualizerRoute(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val customEq by viewModel.uiState.collectMappedAsState { it.state.customEq }
 
     EqualizerScreen(
-        uiState = uiState,
+        customEq = customEq,
         navigateBack = navigateBack,
         setCustomEqEnabled = viewModel::setCustomEqEnabled,
         setCustomEq = viewModel::setCustomEq
     )
 }
+
 @Composable
 fun EqualizerScreen(
-    uiState: AppleUiState,
+    customEq: CustomEq,
     navigateBack: (() -> Unit)?,
     setCustomEqEnabled: (Boolean) -> Unit,
     setCustomEq: (Int, Int, Int) -> Unit
 ) {
-    val state = uiState.state
-
-    val customEq = state.customEq
-
-    val scrollState = rememberScrollState()
+    val enabled = customEq.isEnabled()
 
     StyledScaffold(
         title = stringResource(R.string.equalizer),
@@ -125,45 +129,11 @@ fun EqualizerScreen(
     ) { topPadding, bottomPadding ->
         Column(
             modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            val height = 200.dp
-            val maxOffset = with(LocalDensity.current) { height.toPx() } / 2
-
-            val offsets = remember(state.customEq) {
-                listOf(
-                    mutableFloatStateOf(lerp(maxOffset, -maxOffset, customEq.low.toFloat() / 100)),
-                    mutableFloatStateOf(lerp(maxOffset, -maxOffset, customEq.mid.toFloat() / 100)),
-                    mutableFloatStateOf(lerp(maxOffset, -maxOffset, customEq.high.toFloat() / 100))
-                )
-            }
-
-            LaunchedEffect(offsets) {
-                snapshotFlow {
-                    Triple(
-                        offsets[0].floatValue,
-                        offsets[1].floatValue,
-                        offsets[2].floatValue
-                    )
-                }
-                    .debounce(100.milliseconds) // nice, should've been using this since the very beginning
-                    .collect { (lowF, midF, highF) ->
-                        val low =
-                            100 - ((lowF / (2 * maxOffset) + 0.5f) * 100).roundToInt()
-                        val mid =
-                            100 - ((midF / (2 * maxOffset) + 0.5f) * 100).roundToInt()
-                        val high =
-                            100 - ((highF / (2 * maxOffset) + 0.5f) * 100).roundToInt()
-
-                        setCustomEq(low, mid, high)
-                    }
-            }
-
             Spacer(modifier = Modifier.height(topPadding))
-
-            val enabled = customEq.isEnabled()
 
             StyledList {
                 styledListItem(
@@ -179,46 +149,98 @@ fun EqualizerScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Crossfade (
-                customEq.isEnabled()
-            ) { visible ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .visible(visible),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+            if (LocalDesign.current.system == DesignSystem.Material) {
+                val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+                val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
+                AnimatedVisibility(
+                    visible = enabled,
+                    enter = scaleIn(spatialSpec, initialScale = 0.9f) + fadeIn(effectsSpec),
+                    exit = scaleOut(spatialSpec, targetScale = 0.9f) + fadeOut(effectsSpec)
                 ) {
-
-                    EqualizerCard(
-                        lowOffset = offsets[0],
-                        midOffset = offsets[1],
-                        highOffset = offsets[2]
-                    )
-
-                    val resetButtonEnabled = remember { derivedStateOf { !offsets.all { it.floatValue == 0f } } }
-
-                    StyledButton(
-                        onClick = {
-                            offsets[0].floatValue = 0f
-                            offsets[1].floatValue = 0f
-                            offsets[2].floatValue = 0f
-                        },
-                        backdrop = rememberLayerBackdrop(),
-                        modifier = Modifier.fillMaxWidth(),
-                        isInteractive = false,
-                        enabled = resetButtonEnabled.value
-                    ) {
-                        Text(
-                            text = stringResource(R.string.reset),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    EqualizerBands(customEq = customEq, setCustomEq = setCustomEq)
                 }
+            } else {
+                AppleEqualizer(customEq = customEq, setCustomEq = setCustomEq)
             }
 
-            Spacer(modifier = Modifier.height(bottomPadding))
+            Spacer(modifier = Modifier.height(bottomPadding + 16.dp))
+        }
+    }
+}
+
+@Composable
+private fun AppleEqualizer(
+    customEq: CustomEq,
+    setCustomEq: (Int, Int, Int) -> Unit
+) {
+    val height = 200.dp
+    val maxOffset = with(LocalDensity.current) { height.toPx() } / 2
+
+    val offsets = remember(customEq) {
+        listOf(
+            mutableFloatStateOf(lerp(maxOffset, -maxOffset, customEq.low.toFloat() / 100)),
+            mutableFloatStateOf(lerp(maxOffset, -maxOffset, customEq.mid.toFloat() / 100)),
+            mutableFloatStateOf(lerp(maxOffset, -maxOffset, customEq.high.toFloat() / 100))
+        )
+    }
+
+    LaunchedEffect(offsets) {
+        snapshotFlow {
+            Triple(
+                offsets[0].floatValue,
+                offsets[1].floatValue,
+                offsets[2].floatValue
+            )
+        }
+            // what the device already has
+            .drop(1)
+            .debounce(100.milliseconds) // nice, should've been using this since the very beginning
+            .collect { (lowF, midF, highF) ->
+                val low =
+                    100 - ((lowF / (2 * maxOffset) + 0.5f) * 100).roundToInt()
+                val mid =
+                    100 - ((midF / (2 * maxOffset) + 0.5f) * 100).roundToInt()
+                val high =
+                    100 - ((highF / (2 * maxOffset) + 0.5f) * 100).roundToInt()
+
+                setCustomEq(low, mid, high)
+            }
+    }
+
+    Crossfade(customEq.isEnabled()) { visible ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .visible(visible),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            EqualizerCard(
+                lowOffset = offsets[0],
+                midOffset = offsets[1],
+                highOffset = offsets[2]
+            )
+
+            val resetButtonEnabled = remember(offsets) { derivedStateOf { !offsets.all { it.floatValue == 0f } } }
+
+            StyledButton(
+                onClick = {
+                    offsets[0].floatValue = 0f
+                    offsets[1].floatValue = 0f
+                    offsets[2].floatValue = 0f
+                },
+                backdrop = rememberLayerBackdrop(),
+                modifier = Modifier.fillMaxWidth(),
+                isInteractive = false,
+                enabled = resetButtonEnabled.value
+            ) {
+                Text(
+                    text = stringResource(R.string.reset),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }
@@ -402,7 +424,7 @@ fun EqualizerCard(
                         }
                     }
 
-                    val backgroundColor = if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
+                    val backgroundColor = MaterialTheme.colorScheme.surface
 
                     Canvas(
                         modifier = Modifier
@@ -638,7 +660,7 @@ fun EqualizerCard(
                                     )
                                     .border(
                                         2.5.dp,
-                                        if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
+                                        MaterialTheme.colorScheme.surface,
                                         CircleShape
                                     )
                                     .draggable(
@@ -694,13 +716,13 @@ fun EqualizerScreenPreviewApple() {
             system = DesignSystem.Apple,
         )
     ) {
-        val state = remember { mutableStateOf(AppleUiState()) }
+        val customEq = remember { mutableStateOf(AppleUiState().state.customEq) }
 
         EqualizerScreen(
-            uiState = state.value,
+            customEq = customEq.value,
             navigateBack = null,
-            setCustomEqEnabled = { state.value = state.value.copy(state = state.value.state.copy(customEq = state.value.state.customEq.copy(state = if (it) 2 else 1))) },
-            setCustomEq = {low, mid, high -> state.value = state.value.copy(state = state.value.state.copy(customEq = state.value.state.customEq.copy(low = low, mid = mid, high = high)))}
+            setCustomEqEnabled = { customEq.value = customEq.value.copy(state = if (it) 2 else 1) },
+            setCustomEq = { low, mid, high -> customEq.value = customEq.value.copy(low = low, mid = mid, high = high) }
         )
     }
 }
@@ -713,13 +735,13 @@ fun EqualizerScreenPreviewMaterial() {
             system = DesignSystem.Material
         )
     ) {
-        val state = remember { mutableStateOf(AppleUiState()) }
+        val customEq = remember { mutableStateOf(AppleUiState().state.customEq) }
 
         EqualizerScreen(
-            uiState = state.value,
+            customEq = customEq.value,
             navigateBack = null,
-            setCustomEqEnabled = { state.value = state.value.copy(state = state.value.state.copy(customEq = state.value.state.customEq.copy(state = if (it) 2 else 1))) },
-            setCustomEq = {low, mid, high -> state.value = state.value.copy(state = state.value.state.copy(customEq = state.value.state.customEq.copy(low = low, mid = mid, high = high)))}
+            setCustomEqEnabled = { customEq.value = customEq.value.copy(state = if (it) 2 else 1) },
+            setCustomEq = { low, mid, high -> customEq.value = customEq.value.copy(low = low, mid = mid, high = high) }
         )
     }
 }

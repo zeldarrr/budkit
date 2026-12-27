@@ -2,7 +2,9 @@ package me.kavishdevar.librepods.core.devices
 
 import androidx.annotation.IntRange
 import kotlinx.serialization.Serializable
+import me.kavishdevar.librepods.core.data.SpatialProfile
 import me.kavishdevar.librepods.core.data.StemAction
+import me.kavishdevar.librepods.core.data.StemPressType
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -22,6 +24,25 @@ data class AppleSettings(
 
     val leftLongPressAction: StemAction = StemAction.CYCLE_listening_mode_MODES, // left_long_press_action
     val rightLongPressAction: StemAction = StemAction.CYCLE_listening_mode_MODES, // right_long_press_action
+
+    val leftDoublePressAction: StemAction = StemAction.NEXT_TRACK,
+    val rightDoublePressAction: StemAction = StemAction.NEXT_TRACK,
+
+    val leftTriplePressAction: StemAction = StemAction.PREVIOUS_TRACK,
+    val rightTriplePressAction: StemAction = StemAction.PREVIOUS_TRACK,
+
+    val cameraAction: StemPressType? = null,
+
+    val leftBehindAlertEnabled: Boolean = false,
+    val lostBudAlertEnabled: Boolean = false,
+
+    val spatialAudioEnabled: Boolean = false, // Android's own, for surround sound
+    val mediaSpatializerEnabled: Boolean = false, // ours, for everything
+    val spatialProfile: SpatialProfile = SpatialProfile(),
+    val virtualMicrophoneEnabled: Boolean = false,
+
+    val intercomBoost: Float = 32f, // dB
+    val headMouseSpeed: Float = 1f,
 
     val showIslandPopup: Boolean = true, // show_island_popup
     val showBottomSheetPopup: Boolean = true, // show_bottom_sheet_popup

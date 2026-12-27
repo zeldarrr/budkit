@@ -71,6 +71,7 @@ class GestureDetector {
         Log.d(TAG, "Starting gesture detection...")
         isRunning = true
         resetState()
+        GestureFeedback.prepare()
 
         processingJob = CoroutineScope(Dispatchers.Default).launch {
             motionReports.filterNotNull().collect { report ->
@@ -102,10 +103,10 @@ class GestureDetector {
         if (q[0] == 0f && q[1] == 0f && q[2] == 0f && q[3] == 1f) return null
 
         val now = report.sensorTimestampUs.toLong() / 1000L
-        val (rx, ry, rz) = report.rotationRate
+        val (nod, _, turn) = report.headRotationRate()
 
-        val vertVel = rz
-        val horizVel = (rx * 0.78f) + (ry * 0.62f)
+        val vertVel = nod
+        val horizVel = -turn
 
         if (extremes.isNotEmpty() && (now - extremes.last().timestampMs) > GESTURE_TIMEOUT_MS) {
             extremes.clear()

@@ -18,21 +18,24 @@
 
 package me.kavishdevar.librepods.presentation.viewmodel
 
+import android.bluetooth.BluetoothDevice
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
-import me.kavishdevar.librepods.billing.BillingManager
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
 import me.kavishdevar.librepods.core.data.StemAction
-import me.kavishdevar.librepods.core.data.heartrate.HeartRateSample
 import me.kavishdevar.librepods.core.data.recording.Recording
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.AppleMetadata
@@ -41,10 +44,21 @@ import me.kavishdevar.librepods.core.devices.AppleState
 import me.kavishdevar.librepods.data.xposed.XposedRemotePrefProvider
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.database.app.AppStateEntity
+import me.kavishdevar.librepods.database.heartrate.HeartRateBucket
+import me.kavishdevar.librepods.findmy.LastPlaces
 import me.kavishdevar.librepods.repository.AppDataRepository
 import me.kavishdevar.librepods.repository.HeartRateRepository
 import me.kavishdevar.librepods.repository.RecordingRepository
+import me.kavishdevar.librepods.tools.HeadMouse
+import me.kavishdevar.librepods.tools.Intercom
+import me.kavishdevar.librepods.tools.ToolService
+import me.kavishdevar.librepods.utils.FindSoundPlayer
+import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 data class AppleUiState(
@@ -55,13 +69,25 @@ data class AppleUiState(
     val appState: AppStateEntity = AppStateEntity(),
     val appSettings: AppSettingsEntity = AppSettingsEntity(),
 
-    val isPremium: Boolean = false,
     val vendorIdHook: Boolean = false,
     val recordings: List<Recording> = emptyList(),
+)
 
-    val heartRateSamples: List<HeartRateSample> = emptyList(),
+enum class HeartRateRange(
+    val duration: Duration,
+    val bucket: Duration,
+    val refreshInterval: Duration
+) {
+    HOUR(1.hours, 1.minutes, 5.seconds),
+    DAY(1.days, 30.minutes, 1.minutes),
+    WEEK(7.days, 3.hours, 5.minutes)
+}
 
-    val heartRateRange: ClosedRange<Long>? = null,
+data class HeartRateHistory(
+    val range: HeartRateRange,
+    val start: Instant,
+    val end: Instant,
+    val buckets: List<HeartRateBucket>
 )
 
 class AppleViewModel(
@@ -70,25 +96,25 @@ class AppleViewModel(
     private val recordingRepository: RecordingRepository,
     private val heartRateRepository: HeartRateRepository
 ) : ViewModel(), DeviceViewModel {
-    val billingManager = BillingManager
-
     val events = device.events
 
     private var attObserveJob: Job? = null
 
-    private val _heartRateRange = MutableStateFlow<ClosedRange<Long>?>(null)
+    private val _heartRateRange = MutableStateFlow(HeartRateRange.HOUR)
+    val heartRateRange = _heartRateRange.asStateFlow()
 
-    private val heartRateSamples: Flow<List<HeartRateSample>> = _heartRateRange
+    val heartRateHistory: StateFlow<HeartRateHistory?> = _heartRateRange
         .transformLatest { range ->
-            if (range == null) {
-                emit(emptyList())
-            } else {
-                val startInstant = Instant.fromEpochMilliseconds(range.start)
-                val endInstant = Instant.fromEpochMilliseconds(range.endInclusive)
-                val samples = heartRateRepository.get(startInstant, endInstant)
-                emit(samples)
+            while (true) {
+                emit(loadHeartRateHistory(range))
+                delay(range.refreshInterval)
             }
         }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            null
+        )
 
     private val deviceDetails = combine(
         device.state,
@@ -107,22 +133,16 @@ class AppleViewModel(
 
     val uiState = combine(
         deviceDetails,
-        appData,
-        billingManager.provider.isPremium,
-        _heartRateRange,
-        heartRateSamples
-    ) { (state, settings, metadata), (appState, appSettings), isPremium, heartRateRange, heartRateSamples ->
+        appData
+    ) { (state, settings, metadata), (appState, appSettings) ->
         AppleUiState(
             state = state,
             settings = settings,
             metadata = metadata,
-            isPremium = isPremium,
             vendorIdHook = XposedRemotePrefProvider.create().getBoolean(
                 "vendor_id_hook",
                 false
             ), // TODO: make this a Flow (even if it means polling every few seconds?)
-            heartRateRange = heartRateRange,
-            heartRateSamples = heartRateSamples,
             appState = appState,
             appSettings = appSettings
         )
@@ -133,14 +153,36 @@ class AppleViewModel(
             state = device.state.value,
             settings = device.settings.value,
             metadata = device.metadata.value,
-            isPremium = billingManager.provider.isPremium.value,
             vendorIdHook = XposedRemotePrefProvider.create()
                 .getBoolean("vendor_id_hook", false)
         )
     )
 
     fun disconnect() = device.disconnect()
+
+    val isPlayingFindSound = FindSoundPlayer.playing
+        .map { it == device.macAddress }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val connectionState = device.connectionState
+    val signal = device.signal
+    val macAddress = device.macAddress
+
+    fun forgetPlace(lastPlaces: LastPlaces) {
+        viewModelScope.launch { lastPlaces.forget(device.macAddress) }
+    }
+
+    fun startIntercom(context: Context, direction: Intercom.Direction) = ToolService.start(context, Intercom(device, direction))
+
+    fun startHeadMouse(context: Context, host: BluetoothDevice) = ToolService.start(context, HeadMouse(device, host))
+
+    fun toggleFindSound(context: Context) {
+        if (isPlayingFindSound.value) FindSoundPlayer.stop() else FindSoundPlayer.play(context, device)
+    }
+
     fun recordings(): List<Recording> = recordingRepository.recordings()
+
+    fun deleteRecording(recording: Recording): Boolean = recordingRepository.delete(recording)
 
     fun setControlCommand(identifier: ControlCommandIdentifier, value: ByteArray): Boolean =
         device.setControlCommand(identifier, value)
@@ -194,8 +236,22 @@ class AppleViewModel(
 
     fun startHr() = device.startHr()
     fun stopHr() = device.stopHr()
-    fun setHrRange(range: ClosedRange<Long>) {
+    fun setHeartRateRange(range: HeartRateRange) {
         _heartRateRange.value = range
+    }
+
+    private suspend fun loadHeartRateHistory(range: HeartRateRange): HeartRateHistory {
+        val bucketMillis = range.bucket.inWholeMilliseconds
+        val currentBucket = Clock.System.now().toEpochMilliseconds() / bucketMillis
+        val end = Instant.fromEpochMilliseconds((currentBucket + 1) * bucketMillis)
+        val start = end - range.duration
+
+        return HeartRateHistory(
+            range = range,
+            start = start,
+            end = end,
+            buckets = heartRateRepository.getBuckets(start, end, range.bucket)
+        )
     }
 
     fun updateSettings( transform : (AppleSettings) -> AppleSettings) {

@@ -29,6 +29,7 @@ enum class StemPressBud(val value: Byte) {
     }
 }
 
+@Serializable
 enum class StemPressType(val value: Byte) {
     SINGLE_PRESS(0x05), DOUBLE_PRESS(0x06), TRIPLE_PRESS(0x07), LONG_PRESS(0x08);
 

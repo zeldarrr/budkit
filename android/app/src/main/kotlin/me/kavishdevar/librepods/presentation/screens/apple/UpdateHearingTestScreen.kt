@@ -19,17 +19,16 @@
 package me.kavishdevar.librepods.presentation.screens.apple
 
 import android.util.Log
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,7 +37,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +47,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,8 +61,13 @@ import me.kavishdevar.librepods.core.bluetooth.att.types.parseHearingAidSettings
 import me.kavishdevar.librepods.core.bluetooth.att.types.sendHearingAidSettings
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
+import me.kavishdevar.librepods.presentation.components.apple.PageHero
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
+import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.presentation.viewmodel.AppleUiState
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import kotlin.time.Duration.Companion.milliseconds
@@ -75,7 +79,7 @@ fun UpdateHearingTestRoute(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
 
     UpdateHearingTestScreen(
         uiState = uiState,
@@ -100,6 +104,8 @@ fun UpdateHearingTestScreen(
     ) { topPadding, bottomPadding ->
         Column(
             modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
                 .verticalScroll(verticalScrollState)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -107,11 +113,18 @@ fun UpdateHearingTestScreen(
         ) {
             Spacer(modifier = Modifier.height(topPadding))
 
-            Text(
-                text = stringResource(R.string.hearing_test_value_instruction),
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-            )
+            if (LocalDesign.current.system == DesignSystem.Material) {
+                PageHero(
+                    icon = ExpressiveIcons.GraphicEq,
+                    description = stringResource(R.string.hearing_test_value_instruction)
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.hearing_test_value_instruction),
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
             val tone = rememberSaveable { mutableFloatStateOf(0.5f) }
             val ambientNoiseReduction = rememberSaveable { mutableFloatStateOf(0.0f) }
             val ownVoiceAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
@@ -207,11 +220,15 @@ fun UpdateHearingTestScreen(
             val frequencies =
                 listOf("250Hz", "500Hz", "1kHz", "2kHz", "3kHz", "4kHz", "6kHz", "8kHz")
 
+            // Follows the font size, or the labels would take two lines. It has to be converted before multiplying it:
+            // Android enlarges small text more than big text.
+            val frequencyWidth = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.fontSize.toDp() } * 4
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Spacer(modifier = Modifier.width(60.dp))
+                Spacer(modifier = Modifier.width(frequencyWidth))
                 Text(
                     text = stringResource(R.string.left),
                     modifier = Modifier.weight(1f),
@@ -234,7 +251,7 @@ fun UpdateHearingTestScreen(
                     Text(
                         text = freq,
                         modifier = Modifier
-                            .width(60.dp)
+                            .width(frequencyWidth)
                             .align(Alignment.CenterVertically),
                         textAlign = TextAlign.End,
                         style = MaterialTheme.typography.labelSmall
@@ -252,6 +269,8 @@ fun UpdateHearingTestScreen(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         textStyle = MaterialTheme.typography.labelSmall,
+                        shape = MaterialTheme.shapes.large,
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
@@ -267,6 +286,8 @@ fun UpdateHearingTestScreen(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         textStyle = MaterialTheme.typography.labelSmall,
+                        shape = MaterialTheme.shapes.large,
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }

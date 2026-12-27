@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -37,12 +38,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,15 +53,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.att.types.TransparencySettings
+import me.kavishdevar.librepods.core.bluetooth.att.types.leftAmplification
 import me.kavishdevar.librepods.core.bluetooth.att.types.parseTransparencySettingsResponse
+import me.kavishdevar.librepods.core.bluetooth.att.types.rightAmplification
 import me.kavishdevar.librepods.core.bluetooth.att.types.sendTransparencySettings
-import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
@@ -81,15 +85,9 @@ fun TransparencySettingsScreen(
 ) {
     val design = LocalDesign.current
 
-    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val textColor = if (isDarkTheme) Color.White else Color.Black
     val verticalScrollState = rememberScrollState()
 
-    val trackColor = if (isDarkTheme) Color(0xFFB3B3B3) else Color(0xFF929491)
-    val activeTrackColor = if (isDarkTheme) Color(0xFF007AFF) else Color(0xFF3C6DF5)
-    val thumbColor = if (isDarkTheme) Color(0xFFFFFFFF) else Color(0xFFFFFFFF)
-
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
 
     val state = uiState.state
 
@@ -100,13 +98,13 @@ fun TransparencySettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
+                .background(MaterialTheme.colorScheme.surface)
                 .verticalScroll(verticalScrollState)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(topPadding))
-            val backgroundColor = if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
+            val backgroundColor = MaterialTheme.colorScheme.surface
 
             val enabled = rememberSaveable { mutableStateOf(false) }
             val amplificationSliderValue = rememberSaveable { mutableFloatStateOf(0.5f) }
@@ -128,7 +126,18 @@ fun TransparencySettingsScreen(
 //            )
 //        ) { mutableStateOf(FloatArray(8) { 0.5f }) }
 
-            val initialized = rememberSaveable { mutableStateOf(false) }
+            fun currentValues() = listOf(
+                enabled.value,
+                amplificationSliderValue.floatValue,
+                balanceSliderValue.floatValue,
+                toneSliderValue.floatValue,
+                conversationBoostEnabled.value,
+                ambientNoiseReductionSliderValue.floatValue,
+                eq.value
+            )
+
+            // What AirPods are known to have. Only a difference with it, so an edit of the user, is ever sent.
+            val syncedValues = remember { mutableStateOf<List<Any>?>(null) }
 
             val transparencySettings = remember {
                 mutableStateOf(
@@ -159,13 +168,15 @@ fun TransparencySettingsScreen(
                 ambientNoiseReductionSliderValue.floatValue,
                 eq.value
             ) {
-                if (!initialized.value) return@LaunchedEffect
+                val values = currentValues()
+                if (syncedValues.value == null || syncedValues.value == values) return@LaunchedEffect
+                syncedValues.value = values
                 transparencySettings.value = TransparencySettings(
                     enabled = enabled.value,
                     leftEQ = eq.value,
                     rightEQ = eq.value,
-                    leftAmplification = amplificationSliderValue.floatValue + if (balanceSliderValue.floatValue < 0) -balanceSliderValue.floatValue else 0f,
-                    rightAmplification = amplificationSliderValue.floatValue + if (balanceSliderValue.floatValue > 0) balanceSliderValue.floatValue else 0f,
+                    leftAmplification = leftAmplification(amplificationSliderValue.floatValue, balanceSliderValue.floatValue),
+                    rightAmplification = rightAmplification(amplificationSliderValue.floatValue, balanceSliderValue.floatValue),
                     leftTone = toneSliderValue.floatValue,
                     rightTone = toneSliderValue.floatValue,
                     leftConversationBoost = conversationBoostEnabled.value,
@@ -192,7 +203,7 @@ fun TransparencySettingsScreen(
                 if (!eq.value.contentEquals(parsedSettings.leftEQ)) {
                     eq.value = parsedSettings.leftEQ.copyOf()
                 }
-                initialized.value = true
+                syncedValues.value = currentValues()
             }
 
             if (uiState.vendorIdHook) {
@@ -269,90 +280,23 @@ fun TransparencySettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(backgroundColor, RoundedCornerShape(28.dp))
+                        .background(
+                            if (design.system == DesignSystem.Material) MaterialTheme.colorScheme.surfaceContainerHigh else backgroundColor,
+                            RoundedCornerShape(28.dp)
+                        )
                         .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     for (i in 0 until 8) {
-                        val eqValue = remember(eq.value[i]) { mutableFloatStateOf(eq.value[i]) }
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(38.dp)
-                        ) {
-                            Text(
-                                text = String.format("%.2f", eqValue.floatValue),
-                                fontSize = 12.sp,
-                                color = textColor,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-
-                            val sliderState = rememberSliderState(
-                                value = eqValue.floatValue,
-                                trackRange = 0f..100f
-                            )
-
-                            Slider(
-                                state = sliderState,
-                                onValueChange = { newVal ->
-                                    eqValue.floatValue = newVal
-                                    val newEQ = eq.value.copyOf()
-                                    newEQ[i] = eqValue.floatValue
-                                    eq.value = newEQ
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth(0.9f)
-                                    .height(36.dp),
-                                colors = SliderDefaults.colors(
-                                    thumbColor = thumbColor,
-                                    activeTrackColor = activeTrackColor,
-                                    inactiveTrackColor = trackColor
-                                ),
-                                thumb = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .shadow(4.dp, CircleShape)
-                                            .background(thumbColor, CircleShape)
-                                    )
-                                },
-                                track = {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(12.dp),
-                                        contentAlignment = Alignment.CenterStart
-                                    )
-                                    {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .background(trackColor, RoundedCornerShape(4.dp))
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(eqValue.floatValue / 100f)
-                                                .height(4.dp)
-                                                .background(
-                                                    activeTrackColor,
-                                                    RoundedCornerShape(4.dp)
-                                                )
-                                        )
-                                    }
-                                }
-                            )
-
-                            Text(
-                                text = stringResource(R.string.band_label, i + 1),
-                                fontSize = 12.sp,
-                                color = textColor,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
+                        EqualizerBandSlider(
+                            label = stringResource(R.string.band_label, i + 1),
+                            value = eq.value[i],
+                            onValueChange = { newVal ->
+                                val newEQ = eq.value.copyOf()
+                                newEQ[i] = newVal
+                                eq.value = newEQ
+                            }
+                        )
                     }
                 }
 
@@ -361,5 +305,99 @@ fun TransparencySettingsScreen(
 
             Spacer(modifier = Modifier.height(bottomPadding))
         }
+    }
+}
+
+@Composable
+private fun EqualizerBandSlider(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit
+) {
+    val valueText = String.format(LocalLocale.current.platformLocale, "%.2f", value)
+
+    if (LocalDesign.current.system == DesignSystem.Material) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Slider(
+                value = value,
+                onValueChange = onValueChange,
+                valueRange = 0f..100f,
+                modifier = Modifier.semantics { contentDescription = label }
+            )
+        }
+        return
+    }
+
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val trackColor = if (isDarkTheme) Color(0xFFB3B3B3) else Color(0xFF929491)
+    val activeTrackColor = if (isDarkTheme) Color(0xFF007AFF) else Color(0xFF3C6DF5)
+    val thumbColor = Color.White
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+    ) {
+        Text(
+            text = valueText,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor
+        )
+
+        val sliderState = remember { SliderState(value = value, trackRange = 0f..100f) }
+        sliderState.value = value
+
+        Slider(
+            state = sliderState,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = label },
+            thumb = {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .shadow(4.dp, CircleShape)
+                        .background(thumbColor, CircleShape)
+                )
+            },
+            track = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .background(trackColor, RoundedCornerShape(4.dp))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(value / 100f)
+                            .height(4.dp)
+                            .background(activeTrackColor, RoundedCornerShape(4.dp))
+                    )
+                }
+            }
+        )
+
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor
+        )
     }
 }

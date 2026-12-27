@@ -36,11 +36,6 @@ sealed interface Screen: NavKey {
     ): DeviceScreen
 
     @Serializable
-    data class Accessibility(
-        override val macAddress: MacAddress
-    ): DeviceScreen
-
-    @Serializable
     data class TransparencyCustomization(
         override val macAddress: MacAddress
     ): DeviceScreen
@@ -55,8 +50,57 @@ sealed interface Screen: NavKey {
         override val macAddress: MacAddress
     ): DeviceScreen
 
-//    @Serializable
-//    data object CameraControl: Screen
+    @Serializable
+    data class CameraControl(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class Sound(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class Controls(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class GestureSpeed(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class Connection(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class Popups(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class Find(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class About(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data object Help: Screen
+
+    @Serializable
+    data object AdvancedSettings: Screen
+
+    @Serializable
+    data object ExternalControl: Screen
+
+    @Serializable
+    data object AppAppearanceMore: Screen
 
     @Serializable
     data object OpenSourceLicenses: Screen
@@ -67,17 +111,9 @@ sealed interface Screen: NavKey {
     ): DeviceScreen
 
     @Serializable
-    data class VersionInfo(
-        override val macAddress: MacAddress
-    ): DeviceScreen
-
-    @Serializable
     data class HearingProtection(
         override val macAddress: MacAddress
     ): DeviceScreen
-
-    @Serializable
-    data object Purchase: Screen
 
     @Serializable
     data class Equalizer(
@@ -85,15 +121,33 @@ sealed interface Screen: NavKey {
     ): DeviceScreen
 
     @Serializable
-    data class LongPress(
-        override val macAddress: MacAddress,
-        val bud: String
+    data class SpatialSetup(
+        override val macAddress: MacAddress
     ): DeviceScreen
 
     @Serializable
-    data class CallControl(
+    data class Tools(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class Intercom(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class HeadMouse(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    /** @param destination what another app shared: a location, or the name of a place */
+    @Serializable
+    data class SoundGuide(val destination: String? = null): Screen
+
+    @Serializable
+    data class LongPress(
         override val macAddress: MacAddress,
-        val action: String
+        val bud: String
     ): DeviceScreen
 
     @Serializable
@@ -131,36 +185,11 @@ sealed interface Screen: NavKey {
     data object AppAppearance: Screen
 
     @Serializable
-    data object IslandSettings: Screen
-
-    @Serializable
-    data object IslandCompactCustomize: Screen
-
-    @Serializable
-    data object IslandCompactSizeAndPosition: Screen
-
-    @Serializable
-    data object IslandExpandedCustomize: Screen
-
-    @Serializable
-    data object IslandExpandedSizeAndPosition: Screen
-
-    @Serializable
     data object AppColorSettings: Screen
 
     @Serializable
     data object HazeSettings: Screen
 
-    @Serializable
-    data object ProxCardSizeAndPosition: Screen
-
-    @Serializable
-    data object ProxCardCustomize: Screen
-
-    @Serializable
-    data class OverlaySettings(
-        override val macAddress: MacAddress
-    ): DeviceScreen
     @Serializable
     data class ProxConnectSettings(
         override val macAddress: MacAddress

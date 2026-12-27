@@ -25,20 +25,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.presentation.components.primitives.StyledInputField
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
+import kotlin.time.Duration.Companion.seconds
 
+@OptIn(FlowPreview::class)
 @Composable
 fun RenameScreen(
     viewModel: AppleViewModel,
@@ -52,8 +57,8 @@ fun RenameScreen(
         keyboardController?.show()
     }
 
-    val uiState by viewModel.uiState.collectAsState()
-    val metadata = uiState.metadata
+    // only what it was when the screen was opened
+    val initialName = remember { viewModel.uiState.value.metadata.name }
 
     StyledScaffold(
         title = stringResource(R.string.name),
@@ -66,10 +71,23 @@ fun RenameScreen(
         ) {
             Spacer(modifier = Modifier.height(topPadding))
 
-            val textFieldState = rememberTextFieldState(initialText = metadata.name)
+            val textFieldState = rememberTextFieldState(initialText = initialName)
 
-            LaunchedEffect(textFieldState.text) {
-                viewModel.renameDevice(textFieldState.text.toString())
+            // AirPods are renamed once the user is done typing, not at every letter, and never to nothing
+            val rename = {
+                val name = textFieldState.text.toString().trim()
+                if (name.isNotEmpty() && name != viewModel.uiState.value.metadata.name) viewModel.renameDevice(name)
+            }
+
+            LaunchedEffect(textFieldState) {
+                snapshotFlow { textFieldState.text.toString() }
+                    .drop(1)
+                    .debounce(1.seconds)
+                    .collect { rename() }
+            }
+
+            DisposableEffect(textFieldState) {
+                onDispose { rename() }
             }
 
             StyledInputField(

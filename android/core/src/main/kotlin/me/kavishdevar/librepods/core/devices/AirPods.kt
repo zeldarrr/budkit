@@ -19,7 +19,6 @@
 package me.kavishdevar.librepods.core.devices
 
 import androidx.annotation.DrawableRes
-import androidx.annotation.RawRes
 import kotlinx.serialization.Serializable
 import me.kavishdevar.librepods.core.R
 
@@ -63,8 +62,9 @@ data class AirPodsSpec(
     val components: Set<ComponentSpec> = emptySet(),
     val genericIconName: String = "AirPodsPro3",
     @DrawableRes val primaryImageRes: Int = R.drawable.img_airpods_pro_2_buds,
+    @DrawableRes val leftImageRes: Int? = null,
+    @DrawableRes val rightImageRes: Int? = null,
     @DrawableRes val caseImageRes: Int? = R.drawable.img_airpods_pro_2_case,
-    @RawRes val videoResId: Int = R.raw.airpods_pro_2_prox_loop,
     val baseCapabilities: Set<BaseCapability>,
 )
 
@@ -93,6 +93,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPods",
             primaryImageRes = R.drawable.img_airpods_1_buds,
+            leftImageRes = R.drawable.img_airpods_1_left,
+            rightImageRes = R.drawable.img_airpods_1_right,
             caseImageRes = R.drawable.img_airpods_1_case,
             baseCapabilities = emptySet()
         ),
@@ -119,6 +121,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPods",
             primaryImageRes = R.drawable.img_airpods_2_buds,
+            leftImageRes = R.drawable.img_airpods_2_left,
+            rightImageRes = R.drawable.img_airpods_2_right,
             caseImageRes = R.drawable.img_airpods_2_case,
             baseCapabilities = emptySet()
         ),
@@ -145,6 +149,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPods3",
             primaryImageRes = R.drawable.img_airpods_3_buds,
+            leftImageRes = R.drawable.img_airpods_3_left,
+            rightImageRes = R.drawable.img_airpods_3_right,
             caseImageRes = R.drawable.img_airpods_3_case,
             baseCapabilities = setOf(
                 BaseCapability.HEAD_GESTURES
@@ -173,6 +179,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPods4",
             primaryImageRes = R.drawable.img_airpods_4_buds,
+            leftImageRes = R.drawable.img_airpods_4_left,
+            rightImageRes = R.drawable.img_airpods_4_right,
             caseImageRes = R.drawable.img_airpods_4_case,
             baseCapabilities = setOf(
                 BaseCapability.HEAD_GESTURES,
@@ -203,6 +211,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPods4",
             primaryImageRes = R.drawable.img_airpods_4_anc_buds,
+            leftImageRes = R.drawable.img_airpods_4_anc_left,
+            rightImageRes = R.drawable.img_airpods_4_anc_right,
             caseImageRes = R.drawable.img_airpods_4_anc_case,
             baseCapabilities = setOf(
                 BaseCapability.LISTENING_MODE,
@@ -237,6 +247,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPods4",
             primaryImageRes = R.drawable.img_airpods_5_buds,
+            leftImageRes = R.drawable.img_airpods_5_left,
+            rightImageRes = R.drawable.img_airpods_5_right,
             caseImageRes = R.drawable.img_airpods_5_case,
             baseCapabilities = setOf(
                 BaseCapability.LISTENING_MODE,
@@ -271,6 +283,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPods4",
             primaryImageRes = R.drawable.img_airpods_5_wireless_buds,
+            leftImageRes = R.drawable.img_airpods_5_wireless_left,
+            rightImageRes = R.drawable.img_airpods_5_wireless_right,
             caseImageRes = R.drawable.img_airpods_5_wireless_case,
             baseCapabilities = setOf(
                 BaseCapability.LISTENING_MODE,
@@ -306,6 +320,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPodsPro2",
             primaryImageRes = R.drawable.img_airpods_pro_1_buds,
+            leftImageRes = R.drawable.img_airpods_pro_1_left,
+            rightImageRes = R.drawable.img_airpods_pro_1_right,
             caseImageRes = R.drawable.img_airpods_pro_1_case,
             baseCapabilities = setOf(
                 BaseCapability.LISTENING_MODE
@@ -334,6 +350,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPodsPro2",
             primaryImageRes = R.drawable.img_airpods_pro_2_buds,
+            leftImageRes = R.drawable.img_airpods_pro_2_left,
+            rightImageRes = R.drawable.img_airpods_pro_2_right,
             caseImageRes = R.drawable.img_airpods_pro_2_case,
             baseCapabilities = setOf(
                 BaseCapability.LISTENING_MODE,
@@ -371,6 +389,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPodsPro2",
             primaryImageRes = R.drawable.img_airpods_pro_2_buds,
+            leftImageRes = R.drawable.img_airpods_pro_2_left,
+            rightImageRes = R.drawable.img_airpods_pro_2_right,
             caseImageRes = R.drawable.img_airpods_pro_2_case,
             baseCapabilities = setOf(
                 BaseCapability.LISTENING_MODE,
@@ -408,6 +428,8 @@ object AirPodsSpecs {
             ),
             genericIconName = "AirPodsPro3",
             primaryImageRes = R.drawable.img_airpods_pro_3_buds,
+            leftImageRes = R.drawable.img_airpods_pro_3_left,
+            rightImageRes = R.drawable.img_airpods_pro_3_right,
             caseImageRes = R.drawable.img_airpods_pro_3_case,
             baseCapabilities = setOf(
                 BaseCapability.LISTENING_MODE,

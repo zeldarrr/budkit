@@ -20,36 +20,31 @@ package me.kavishdevar.librepods.presentation.overlays
 
 import android.content.Context
 import android.graphics.PixelFormat
-import android.os.Handler
-import android.os.Looper
-import android.util.Log
+import android.graphics.Region
 import android.view.Gravity
-import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import me.kavishdevar.librepods.data.app.Design
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import me.kavishdevar.librepods.core.devices.Battery
+import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
-import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
-import me.kavishdevar.librepods.data.app.NightTheme
-import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
-import kotlin.math.roundToInt
+import kotlin.math.absoluteValue
+import kotlin.time.Duration.Companion.seconds
 
 enum class IslandType {
     CONNECTED,
@@ -64,339 +59,182 @@ enum class IslandState {
     CLOSE
 }
 
-@Suppress("unused")
+/** Shows [IslandContent] at the top of the screen for a few seconds. */
 class IslandWindow(
-    private var context: Context,
-    private var appSettings: AppSettingsEntity
-) {
-    private var windowManager: WindowManager = context.getSystemService(WindowManager::class.java)
-    private var composeView: ComposeView? = null
-    private var lifecycleOwner: IslandLifecycleOwner? = null
+    context: Context,
+    appSettings: AppSettingsEntity
+) : OverlayWindow(context, appSettings) {
+    private val scope = CoroutineScope(Dispatchers.Main.immediate)
+    private var closeJob: Job? = null
 
-    private var autoCloseHandler: Handler? = null
-    private var autoCloseRunnable: Runnable? = null
+    private var info by mutableStateOf(SampleIslandInfo)
+    private var state by mutableStateOf(IslandState.CLOSE)
+    private var isOpen = false
+    private var pillBounds: Rect? = null
 
-    private var currentAppSettings by mutableStateOf(appSettings)
+    // its touchable area is set instead. Android doesn't let touches through the other kind of window, even there
+    private val keepsSize: Boolean
+        get() = usesAccessibilityService
 
-    private var name by mutableStateOf("[Test] AirPods Pro")
-    private var type by mutableStateOf(IslandType.CONNECTED)
-    private var batteryLevel by mutableIntStateOf(70)
-    private var reversed by mutableStateOf(false)
-    private var otherDeviceName by mutableStateOf(null as String?)
-
-    private var showOffListeningMode by mutableStateOf(false)
-    private var noiseControlModeValue by mutableIntStateOf(4)
-    private var adaptiveStrength by mutableIntStateOf(30)
-
-    private var onNoiseControlModeChanged: (Int) -> Unit = { noiseControlModeValue = it }
-    private var onAdaptiveStrengthChanged: (Int) -> Unit = { adaptiveStrength = it }
-
+    private var onListeningModeChanged: (Int) -> Unit = {}
+    private var onAdaptiveStrengthChanged: (Int) -> Unit = {}
     private var openApp: () -> Unit = {}
 
-    var usingAccessibilityService by mutableStateOf(false)
-        private set
-
-    init {
-        usingAccessibilityService = context is LibrePodsAccessibilityService
-    }
-
-    var islandState by mutableStateOf(IslandState.CLOSE)
-        private set
-
-    val isVisible: Boolean
-        get() = composeView?.parent != null && composeView?.visibility == View.VISIBLE
-
-    fun updateContext(context: Context) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { updateContext(context) }
-            return
-        }
-
-        this.context = context
-        this.usingAccessibilityService = context is LibrePodsAccessibilityService
-        this.windowManager = context.getSystemService(WindowManager::class.java)
-
-        updateWindowParams(islandState)
-
-        composeView?.let { view ->
-            if (view.parent != null) {
-                windowManager.removeView(view)
-            }
-        }
-
-        setupComposeView()
-
-        if (composeView?.parent == null) {
-            val params = createLayoutParams(islandState)
-            try {
-                lifecycleOwner?.start()
-                windowManager.addView(composeView, params)
-                composeView?.visibility = View.VISIBLE
-            } catch (e: Exception) {
-                Log.e("IslandWindow", "Error adding overlay view: $e")
-            }
-        }
-    }
-
-    fun updateSettings(appSettings: AppSettingsEntity) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { updateSettings(appSettings) }
-            return
-        }
-
-        this.appSettings = appSettings
-        this.currentAppSettings = appSettings
-
-        updateWindowParams(islandState)
-    }
-
-    fun updateBattery(batteryPercentage: Int) {
-        this.batteryLevel = batteryPercentage
-    }
-
-    fun updateNoiseControl(mode: Int, strength: Int, showOff: Boolean = showOffListeningMode) {
-        this.noiseControlModeValue = mode
-        this.adaptiveStrength = strength
-        this.showOffListeningMode = showOff
-    }
-
-    fun changeState(state: IslandState) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { changeState(state) }
-            return
-        }
-
-        islandState = state
-        updateWindowParams(state)
-    }
+    private val staysVisible: Boolean
+        get() = usesAccessibilityService && appSettings.islandSettings.keepCompactVisible
 
     fun show(
-        name: String = this.name,
-        batteryLevel: Int = this.batteryLevel,
-        type: IslandType = IslandType.CONNECTED,
-        reversed: Boolean = this.reversed,
-        otherDeviceName: String? = this.otherDeviceName,
-        onReverseAction: () -> Unit = {},
-
-        openApp: () -> Unit = this.openApp,
-
-        showOffListeningMode: Boolean = this.showOffListeningMode,
-        noiseControlModeValue: Int = this.noiseControlModeValue,
-        onNoiseControlModeChanged: (Int) -> Unit = this.onNoiseControlModeChanged,
-        adaptiveStrength: Int = this.adaptiveStrength,
-        onAdaptiveStrengthChanged: (Int) -> Unit = this.onAdaptiveStrengthChanged,
-
-        forcedState: IslandState? = null,
-        keepOpen: Boolean = false
-    ) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post {
-                show(name, batteryLevel, type, reversed, otherDeviceName, onReverseAction,
-                    openApp, showOffListeningMode, noiseControlModeValue, onNoiseControlModeChanged,
-                    adaptiveStrength, onAdaptiveStrengthChanged, forcedState, keepOpen)
-            }
-            return
-        }
-
-        Log.d("IslandWindow", "Showing island window: accessibility = $usingAccessibilityService")
-
-        this.batteryLevel = batteryLevel
-
-        this.name = name
-        this.type = type
-        this.reversed = reversed
-        this.otherDeviceName = otherDeviceName
-
+        info: IslandInfo,
+        openApp: () -> Unit,
+        onListeningModeChanged: (Int) -> Unit = {},
+        onAdaptiveStrengthChanged: (Int) -> Unit = {}
+    ) = onMainThread {
+        this.info = info
         this.openApp = openApp
+        this.onListeningModeChanged = onListeningModeChanged
+        this.onAdaptiveStrengthChanged = onAdaptiveStrengthChanged
 
-        this.showOffListeningMode = showOffListeningMode
-        this.noiseControlModeValue = noiseControlModeValue
-        this.adaptiveStrength = adaptiveStrength
-
-        this.onNoiseControlModeChanged = {
-            this.noiseControlModeValue = it
-            onNoiseControlModeChanged(it)
-        }
-
-        this.onAdaptiveStrengthChanged = {
-            this.adaptiveStrength = it
-            onAdaptiveStrengthChanged(it)
-        }
-
-        if (composeView == null) {
-            setupComposeView()
-        }
-
-        if (composeView?.parent == null) {
-            val params = createLayoutParams(islandState)
-            try {
-                lifecycleOwner?.start()
-                windowManager.addView(composeView, params)
-                composeView?.visibility = View.VISIBLE
-            } catch (e: Exception) {
-                Log.e("IslandWindow", "Error adding overlay view: $e")
-            }
-        }
-
-        islandState = forcedState?: if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT
-
-        if (!keepOpen) resetTimer()
+        changeState(if (appSettings.islandSettings.enableExpanded) IslandState.EXPANDED else IslandState.COMPACT)
+        addView()
+        closeLater()
     }
 
-    private fun updateWindowParams(state: IslandState) {
-        if (composeView?.parent != null) {
-            val params = createLayoutParams(state)
-            windowManager.updateViewLayout(composeView, params)
+    fun updateBatteries(batteries: Set<Battery>) = onMainThread { info = info.copy(batteries = batteries) }
+
+    fun updateListeningMode(mode: Int, adaptiveStrength: Int, showOff: Boolean) = onMainThread {
+        info = info.copy(listeningMode = mode, adaptiveStrength = adaptiveStrength, showOffListeningMode = showOff)
+    }
+
+    fun close() = onMainThread {
+        closeJob?.cancel()
+        changeState(IslandState.CLOSE)
+    }
+
+    private fun dismiss() {
+        if (staysVisible && state == IslandState.EXPANDED) changeState(IslandState.COMPACT) else close()
+    }
+
+    private fun closeLater() {
+        closeJob?.cancel()
+        closeJob = scope.launch {
+            delay(DURATION)
+            changeState(if (staysVisible) IslandState.COMPACT else IslandState.CLOSE)
         }
     }
 
-    private fun createLayoutParams(state: IslandState = islandState): WindowManager.LayoutParams {
-        val windowType = if (context is android.accessibilityservice.AccessibilityService) {
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-        } else {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        }
-        return WindowManager.LayoutParams(
-            if (state == IslandState.EXPANDED) appSettings.islandSettings.expandedWidth.toInt()
-            else WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            windowType,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSPARENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = appSettings.islandSettings.offsetX.roundToInt()
-            y = appSettings.islandSettings.offsetY.roundToInt()
-
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
+    private fun changeState(state: IslandState) {
+        this.state = state
+        // the window has to be large enough before the content opens
+        if (state == IslandState.EXPANDED) onOpenChanged(true)
     }
 
-    private fun setupComposeView() {
-        lifecycleOwner = IslandLifecycleOwner()
+    private fun onOpenChanged(isOpen: Boolean) {
+        if (this.isOpen == isOpen) return
+        this.isOpen = isOpen
+        if (keepsSize) updateTouchableArea() else updateLayoutParams()
+    }
 
-        composeView = ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    /** Only the pill gets the touches when it's closed, what's around it belongs to the app below. */
+    private fun updateTouchableArea() {
+        val pill = pillBounds?.takeIf { !isOpen }
+        setTouchableRegion(pill?.let { Region(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) })
+    }
 
-            setViewTreeLifecycleOwner(lifecycleOwner)
-            setViewTreeSavedStateRegistryOwner(lifecycleOwner)
-            setViewTreeViewModelStoreOwner(lifecycleOwner)
+    override fun createLayoutParams() = WindowManager.LayoutParams(
+        // wrapping the content is limited to the width of a dialog
+        if (isOpen || keepsSize) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.WRAP_CONTENT,
+        windowType,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT
+    ).apply {
+        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        title = "LibrePods island"
+    }
 
-            setContent {
-                val darkTheme = when (currentAppSettings.nightMode) {
-                    NightTheme.Dark -> true
-                    NightTheme.Light -> false
-                    NightTheme.System -> isSystemInDarkTheme()
+    @Composable
+    override fun isDark(settings: AppSettingsEntity): Boolean =
+        // the one of Apple is always black
+        settings.designSystem == DesignSystem.Apple || super.isDark(settings)
+
+    @Composable
+    override fun Content() {
+        Box(contentAlignment = Alignment.TopCenter) {
+            IslandContent(
+                state = state,
+                info = info,
+                placement = rememberPlacement(),
+                showListeningModes = appSettings.islandSettings.showListeningModeControl,
+                onListeningModeChanged = {
+                    info = info.copy(listeningMode = it)
+                    onListeningModeChanged(it)
+                },
+                onAdaptiveStrengthChanged = {
+                    info = info.copy(adaptiveStrength = it)
+                    onAdaptiveStrengthChanged(it)
+                },
+                onExpand = {
+                    changeState(IslandState.EXPANDED)
+                    closeLater()
+                },
+                onDismiss = ::dismiss,
+                openApp = {
+                    openApp()
+                    dismiss()
+                },
+                onTouch = { if (state != IslandState.CLOSE) closeLater() },
+                onOpenChanged = ::onOpenChanged,
+                keepsSize = keepsSize,
+                onPillPlaced = {
+                    pillBounds = it
+                    if (keepsSize) updateTouchableArea()
+                },
+                onClosed = {
+                    // it may have been shown again in the meantime
+                    if (state == IslandState.CLOSE) removeView()
                 }
+            )
+        }
+    }
 
-                LibrePodsTheme(
-                    design = Design(
-                        system = currentAppSettings.designSystem,
-                        colorStyle = currentAppSettings.colorStyle,
-                        overrideMaterialColor = currentAppSettings.overrideMaterialColor,
-                        contrastLevel = currentAppSettings.contrastLevel
-                    ),
-                    accessibilitySettings = currentAppSettings.accessibilitySettings,
-                    fontSettings = currentAppSettings.fontSettings,
-                    darkTheme = darkTheme
-                ) {
-                    IslandContent(
-                        name = name,
-                        type = type,
-                        batteryLevel = batteryLevel,
-                        reversed = reversed,
-                        otherDeviceName = otherDeviceName,
+    /** The status bar gets the touches in its area: only the accessibility service can put the pill around the camera. */
+    @Composable
+    private fun rememberPlacement(): IslandPlacement {
+        val configuration = LocalConfiguration.current
+        val density = LocalDensity.current
 
-                        islandSettings = currentAppSettings.islandSettings,
-                        islandState = islandState,
+        return remember(configuration, density, usesAccessibilityService) {
+            with(density) {
+                val metrics = windowManager.maximumWindowMetrics
+                val insets = metrics.windowInsets
+                val statusBar = insets.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()
+                ).top.toDp()
 
-                        openApp = { openApp() },
-                        changeState = { state, updateBefore ->
-                            if (updateBefore) updateWindowParams(state)
-                            Log.d("Island", "Changing state: $islandState -> $state")
-                            islandState = state
-                            if (!updateBefore) updateWindowParams(state)
-                        },
-                        onClosed = { cleanupAndRemoveView() },
-                        resetTimer = { resetTimer() },
-
-                        showOffListeningMode = showOffListeningMode,
-                        noiseControlModeValue = noiseControlModeValue,
-                        onNoiseControlModeChanged = this@IslandWindow.onNoiseControlModeChanged,
-                        adaptiveStrength = this@IslandWindow.adaptiveStrength,
-                        onAdaptiveStrengthChanged = this@IslandWindow.onAdaptiveStrengthChanged
-                    )
+                val camera = insets.displayCutout?.boundingRectTop?.takeIf {
+                    !it.isEmpty && (it.centerX() - metrics.bounds.centerX()).absoluteValue.toDp() < 24.dp
                 }
+                val cameraCenter = camera?.centerY()?.toDp() ?: (statusBar / 2)
+
+                val belowStatusBar = statusBar + 4.dp
+                val aroundCamera = (cameraCenter - COMPACT_HEIGHT / 2).coerceAtLeast(0.dp)
+
+                IslandPlacement(
+                    compactTop = if (usesAccessibilityService && statusBar > 0.dp) aroundCamera else belowStatusBar,
+                    expandedTop = belowStatusBar,
+                    expandedWidth = minOf(metrics.bounds.width().toDp() - 24.dp, MAX_WIDTH),
+                    cameraCenter = cameraCenter,
+                    cameraWidth = camera?.width()?.toDp()?.takeIf { usesAccessibilityService }
+                )
             }
         }
     }
 
-    private fun resetTimer() {
-        autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
-        autoCloseHandler = Handler(Looper.getMainLooper())
-        autoCloseRunnable = Runnable {
-            if (appSettings.islandSettings.keepCompactVisible) {
-                islandState = IslandState.COMPACT
-                updateWindowParams(islandState)
-            } else {
-                close()
-            }
-        }
-        autoCloseHandler?.postDelayed(autoCloseRunnable!!, 4500)
-    }
-
-    fun close() {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { close() }
-            return
-        }
-
-        autoCloseRunnable?.let { autoCloseHandler?.removeCallbacks(it) }
-        islandState = IslandState.CLOSE
-        updateWindowParams(islandState)
-    }
-
-    private fun cleanupAndRemoveView() {
-        try {
-            composeView?.let { view ->
-                if (view.parent != null) {
-                    windowManager.removeView(view)
-                }
-            }
-            lifecycleOwner?.stop()
-        } catch (e: Exception) {
-            Log.e("IslandWindow", "Error removing view: $e")
-        } finally {
-            composeView = null
-            lifecycleOwner = null
-            islandState = IslandState.CLOSE
-        }
-    }
-}
-
-private class IslandLifecycleOwner: LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
-    private val savedStateRegistryController = SavedStateRegistryController.create(this)
-    private val store = ViewModelStore()
-
-    override val lifecycle: Lifecycle
-        field = LifecycleRegistry(this)
-    override val savedStateRegistry: SavedStateRegistry get() = savedStateRegistryController.savedStateRegistry
-    override val viewModelStore: ViewModelStore get() = store
-
-    fun start() {
-        savedStateRegistryController.performRestore(null)
-        lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-    }
-
-    fun stop() {
-        lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-        lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-        lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-        store.clear()
+    private companion object {
+        val DURATION = 5.seconds
+        val MAX_WIDTH = 420.dp
     }
 }

@@ -78,6 +78,10 @@ data class HearingAidSettings(
     }
 }
 
+/** The opposite of how the net amplification and the balance are read from both sides. */
+fun leftAmplification(net: Float, balance: Float) = net - balance / 2
+fun rightAmplification(net: Float, balance: Float) = net + balance / 2
+
 fun parseHearingAidSettingsResponse(data: ByteArray): HearingAidSettings? {
     if (data.size < 104) return null
     val buffer = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
@@ -131,10 +135,12 @@ fun parseHearingAidSettingsResponse(data: ByteArray): HearingAidSettings? {
 }
 
 fun sendHearingAidSettings(
-    currentData: ByteArray,
+    data: ByteArray,
     hearingAidSettings: HearingAidSettings,
     sender: (ATTHandle, ByteArray) -> Unit
 ) {
+    // the original belongs to the device state
+    val currentData = data.copyOf()
     try {
         Log.d(TAG, "Current data before update: ${currentData.joinToString(" ") { String.format("%02X", it) }}")
         if (currentData.size < 104) {

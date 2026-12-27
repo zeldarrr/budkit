@@ -1,8 +1,6 @@
 package me.kavishdevar.librepods.presentation.screens
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -33,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.material3.toPath
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,18 +44,18 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -73,17 +70,16 @@ import androidx.compose.ui.tooling.preview.Wallpapers.GREEN_DOMINATED_EXAMPLE
 import androidx.compose.ui.tooling.preview.Wallpapers.RED_DOMINATED_EXAMPLE
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
 import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.data.updates.UpdateItem
 import me.kavishdevar.librepods.data.updates.updates
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalDesign
-import kotlin.math.min
+import me.kavishdevar.librepods.presentation.design.MorphingShape
+import me.kavishdevar.librepods.presentation.design.rememberReducedMotion
 
 @Composable
 fun ReleaseNotesScreen(
@@ -109,7 +105,7 @@ fun ReleaseNotesScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(52.dp)),
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(52.dp)),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -253,22 +249,6 @@ fun ReleaseNotesScreen(
                         } else {
                             var pressed by remember { mutableStateOf(false) }
 
-                            val morph = remember {
-                                Morph(
-                                    MaterialShapes.Cookie7Sided.normalized(),
-                                    MaterialShapes.SoftBurst.normalized()
-                                )
-                            }
-
-                            val morphProgress by animateFloatAsState(
-                                targetValue = if (pressed) 1f else 0f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessMedium
-                                ),
-                                label = "morph",
-                            )
-
                             val rotationSpeed by animateFloatAsState(
                                 targetValue = if (pressed) 0f else 1f,
                                 animationSpec = tween(1200),
@@ -277,7 +257,11 @@ fun ReleaseNotesScreen(
 
                             var rotation by remember { mutableFloatStateOf(0f) }
 
-                            LaunchedEffect(Unit) {
+                            val reducedMotion = rememberReducedMotion()
+
+                            LaunchedEffect(reducedMotion) {
+                                if (reducedMotion) return@LaunchedEffect
+
                                 var lastFrame = withFrameNanos { it }
 
                                 while (true) {
@@ -289,11 +273,6 @@ fun ReleaseNotesScreen(
                                     rotation += 60f * rotationSpeed * dt
                                 }
                             }
-
-                            val path = remember { Path() }
-                            val matrix = remember { Matrix() }
-
-                            val tertiary = MaterialTheme.colorScheme.tertiary
 
                             Box(
                                 modifier = Modifier
@@ -309,10 +288,20 @@ fun ReleaseNotesScreen(
                                         )
                                     }
                             ) {
-                                Box(
+                                MorphingShape(
+                                    polygon = if (pressed) MaterialShapes.SoftBurst else MaterialShapes.Cookie7Sided,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    rotation = { rotation },
                                     modifier = Modifier
-                                        .size(260.dp)
+                                        .size(240.dp)
                                         .align(Alignment.Center)
+                                        .semantics {
+                                            role = Role.Button
+                                            onClick {
+                                                releaseNotesShown()
+                                                true
+                                            }
+                                        }
                                         .pointerInput(Unit) {
                                             detectTapGestures(
                                                 onTap = { releaseNotesShown() },
@@ -323,41 +312,10 @@ fun ReleaseNotesScreen(
                                                 }
                                             )
                                         }
-                                        .drawBehind {
-                                            val shapePath = morph.toPath(
-                                                progress = morphProgress,
-                                                path = path
-                                            )
-
-                                            val bounds = shapePath.getBounds()
-
-                                            val scale = min(
-                                                size.width / bounds.width,
-                                                size.height / bounds.height
-                                            ) * 0.9f
-
-                                            matrix.reset()
-                                            matrix.scale(scale, scale)
-
-                                            shapePath.transform(matrix)
-
-                                            shapePath.translate(
-                                                size.center -
-                                                    shapePath.getBounds().center
-                                            )
-
-                                            rotate(rotation) {
-                                                drawPath(
-                                                    path = shapePath,
-                                                    color = tertiary
-                                                )
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Default.ArrowForward,
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.next_step),
                                         modifier = Modifier.size(100.dp),
                                         tint = MaterialTheme.colorScheme.onTertiary
                                     )

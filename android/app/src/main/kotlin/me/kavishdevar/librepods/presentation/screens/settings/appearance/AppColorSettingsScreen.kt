@@ -1,6 +1,7 @@
 package me.kavishdevar.librepods.presentation.screens.settings.appearance
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,11 +23,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -42,36 +56,49 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import com.materialkolor.PaletteStyle
+import com.materialkolor.material3.rememberDynamicColorScheme
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
+import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
+import me.kavishdevar.librepods.presentation.components.primitives.StyledSectionTitle
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
+import me.kavishdevar.librepods.presentation.components.primitives.leadingShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalDesign
+import me.kavishdevar.librepods.presentation.design.MorphingShape
+import me.kavishdevar.librepods.presentation.icons.SettingsIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun AppColorSettingsRoute(
@@ -116,6 +143,18 @@ fun AppColorSettingsRoute(
     )
 }
 
+private val paletteStyles = listOf(
+    PaletteStyle.TonalSpot,
+    PaletteStyle.Neutral,
+    PaletteStyle.Vibrant,
+    PaletteStyle.Expressive,
+    PaletteStyle.Rainbow,
+    PaletteStyle.FruitSalad,
+    PaletteStyle.Monochrome,
+    PaletteStyle.Fidelity,
+    PaletteStyle.Content
+)
+
 @Composable
 fun AppColorSettingsScreen(
     navigateBack: (() -> Unit)? = null,
@@ -132,19 +171,27 @@ fun AppColorSettingsScreen(
 ) {
     val scrollState = rememberScrollState()
 
-    val initialHsl = FloatArray(3).apply {
-        ColorUtils.colorToHSL(selectedColor.toArgb(), this)
+    val m3eEnabled = LocalDesign.current.system == DesignSystem.Material
+
+    val initialHsl = remember {
+        FloatArray(3).apply {
+            ColorUtils.colorToHSL(selectedColor.toArgb(), this)
+        }
     }
 
     var hue by remember { mutableFloatStateOf(initialHsl[0]) }
     var saturation by remember { mutableFloatStateOf(initialHsl[1]) }
     var lightness by remember { mutableFloatStateOf(initialHsl[2]) }
 
-    LaunchedEffect(hue, saturation, lightness) {
+    val currentOnColorChanged by rememberUpdatedState(onColorChanged)
+    val currentOnContrastValueChange by rememberUpdatedState(onContrastValueChange)
+
+    LaunchedEffect(Unit) {
         snapshotFlow { Triple(hue, saturation, lightness) }
+            .drop(1) // the saved color
             .debounce(150.milliseconds)
             .collect { (h, s, l) ->
-                onColorChanged(
+                currentOnColorChanged(
                     Color.hsl(
                         hue = h.coerceIn(0f, 360f),
                         saturation = s.coerceIn(0f, 1f),
@@ -184,13 +231,12 @@ fun AppColorSettingsScreen(
 
     val contrastSliderValue = remember { mutableFloatStateOf(contrastValue) }
 
-    LaunchedEffect(
-        contrastSliderValue.floatValue
-    ) {
+    LaunchedEffect(Unit) {
         snapshotFlow { contrastSliderValue.floatValue }
+            .drop(1)
             .debounce(150.milliseconds)
             .collect {
-                onContrastValueChange(it)
+                currentOnContrastValueChange(it)
             }
     }
 
@@ -206,93 +252,64 @@ fun AppColorSettingsScreen(
         ) {
             Spacer(modifier = Modifier.height(topPadding))
 
-            StyledList {
-                styledListItem(
-                    contentText = stringResource(R.string.default_option),
-                    selected = colorStyle == ColorStyle.Default,
-                    onClick = { onColorStyleChanged(ColorStyle.Default) }
-                )
-                styledListItem(
-                    contentText = stringResource(R.string.wallpaper),
-                    selected = colorStyle == ColorStyle.Wallpaper,
-                    onClick = { onColorStyleChanged(ColorStyle.Wallpaper) }
-                )
-                styledListItem(
-                    contentText = stringResource(R.string.custom),
-                    selected = colorStyle == ColorStyle.Custom,
-                    onClick = { onColorStyleChanged(ColorStyle.Custom) }
-                )
+            if (m3eEnabled) {
+                PalettePreview(colorStyle)
             }
+
+            StyledChoiceGroup(
+                choices = listOf(
+                    StyledChoice(ColorStyle.Default, stringResource(R.string.default_option)),
+                    StyledChoice(ColorStyle.Wallpaper, stringResource(R.string.wallpaper)),
+                    StyledChoice(ColorStyle.Custom, stringResource(R.string.custom))
+                ),
+                selected = colorStyle,
+                onSelected = onColorStyleChanged
+            )
+
+            StyledToggle(
+                label = stringResource(R.string.black_background),
+                checked = amoledMode,
+                onCheckedChange = onAmoledModeChanged,
+                leadingContent = leadingShapedIcon(
+                    imageVector = SettingsIcons.DarkMode,
+                    polygon = MaterialShapes.Cookie9Sided
+                )
+            )
 
             AnimatedVisibility(visible = colorStyle == ColorStyle.Custom) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    StyledToggle(
-                        label = stringResource(R.string.black_background),
-                        checked = amoledMode,
-                        onCheckedChange = onAmoledModeChanged
-                    )
-
-                    val showPaletteStyles = remember { mutableStateOf(false) }
-
-                    StyledList(key = showPaletteStyles.value) {
-                        styledListItem(
-                            contentText = stringResource(R.string.palette_style),
-                            supportingText = paletteStyle.name,
-                            onClick = { showPaletteStyles.value = !showPaletteStyles.value }
+                    if (m3eEnabled) {
+                        PaletteStylePicker(
+                            styles = paletteStyles,
+                            selected = paletteStyle,
+                            onSelected = onPaletteStyleChanged,
+                            seedColor = selectedColor
                         )
+                    } else {
+                        val showPaletteStyles = remember { mutableStateOf(false) }
 
-                        if (showPaletteStyles.value) {
+                        StyledList(key = showPaletteStyles.value) {
                             styledListItem(
-                                contentText = PaletteStyle.TonalSpot.name,
-                                selected = paletteStyle == PaletteStyle.TonalSpot,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.TonalSpot) }
+                                contentText = stringResource(R.string.palette_style),
+                                supportingText = paletteStyle.name,
+                                onClick = { showPaletteStyles.value = !showPaletteStyles.value }
                             )
-                            styledListItem(
-                                contentText = PaletteStyle.Neutral.name,
-                                selected = paletteStyle == PaletteStyle.Neutral,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.Neutral) }
-                            )
-                            styledListItem(
-                                contentText = PaletteStyle.Vibrant.name,
-                                selected = paletteStyle == PaletteStyle.Vibrant,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.Vibrant) }
-                            )
-                            styledListItem(
-                                contentText = PaletteStyle.Expressive.name,
-                                selected = paletteStyle == PaletteStyle.Expressive,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.Expressive) }
-                            )
-                            styledListItem(
-                                contentText = PaletteStyle.Rainbow.name,
-                                selected = paletteStyle == PaletteStyle.Rainbow,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.Rainbow) }
-                            )
-                            styledListItem(
-                                contentText = PaletteStyle.FruitSalad.name,
-                                selected = paletteStyle == PaletteStyle.FruitSalad,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.FruitSalad) }
-                            )
-                            styledListItem(
-                                contentText = PaletteStyle.Monochrome.name,
-                                selected = paletteStyle == PaletteStyle.Monochrome,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.Monochrome) }
-                            )
-                            styledListItem(
-                                contentText = PaletteStyle.Fidelity.name,
-                                selected = paletteStyle == PaletteStyle.Fidelity,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.Fidelity) }
-                            )
-                            styledListItem(
-                                contentText = PaletteStyle.Content.name,
-                                selected = paletteStyle == PaletteStyle.Content,
-                                onClick = { onPaletteStyleChanged(PaletteStyle.Content) }
-                            )
+
+                            if (showPaletteStyles.value) {
+                                paletteStyles.forEach { style ->
+                                    styledListItem(
+                                        contentText = style.name,
+                                        selected = paletteStyle == style,
+                                        onClick = { onPaletteStyleChanged(style) }
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    if (LocalDesign.current.system == DesignSystem.Material) {
+                    if (m3eEnabled) {
                         StyledList {
                             styledListItem(
                                 content = {
@@ -438,19 +455,17 @@ private fun HSLSliderRow(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.bodyLargeEmphasized
             )
             Text(
                 text = valueText,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace
-                ),
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        HSLSlider(
+        GradientSlider(
+            label = label,
             value = value,
             valueRange = valueRange,
             gradientColors = gradientColors,
@@ -459,6 +474,156 @@ private fun HSLSliderRow(
     }
 }
 
+/** A Material slider with a color gradient as its track. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GradientSlider(
+    label: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    gradientColors: List<Color>,
+    onValueChange: (Float) -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val brush = remember(gradientColors) { Brush.horizontalGradient(gradientColors) }
+    val state = remember(valueRange) { SliderState(value, trackRange = valueRange) }
+    state.value = value.coerceIn(valueRange)
+
+    Slider(
+        state = state,
+        onValueChange = onValueChange,
+        interactionSource = interactionSource,
+        modifier = Modifier.semantics { contentDescription = label },
+        thumb = {
+            // the container color around the thumb cuts the track
+            Box(
+                modifier = Modifier
+                    .size(width = 16.dp, height = 44.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                SliderDefaults.Thumb(
+                    interactionSource = interactionSource,
+                    thumbSize = DpSize(4.dp, 44.dp)
+                )
+            }
+        },
+        track = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(brush, RoundedCornerShape(10.dp))
+            )
+        }
+    )
+}
+
+/** Shows the main colors of the current color scheme. */
+@Composable
+private fun PalettePreview(colorStyle: ColorStyle) {
+    val polygon = when (colorStyle) {
+        ColorStyle.Default -> MaterialShapes.Cookie4Sided
+        ColorStyle.Wallpaper -> MaterialShapes.Cookie9Sided
+        ColorStyle.Custom -> MaterialShapes.SoftBurst
+    }
+    val colorScheme = MaterialTheme.colorScheme
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colorScheme.surfaceContainerHigh, RoundedCornerShape(28.dp))
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf(
+            colorScheme.primary to colorScheme.primaryContainer,
+            colorScheme.secondary to colorScheme.secondaryContainer,
+            colorScheme.tertiary to colorScheme.tertiaryContainer
+        ).forEach { (color, container) ->
+            MorphingShape(
+                polygon = polygon,
+                color = container,
+                modifier = Modifier.size(80.dp)
+            ) {
+                MorphingShape(
+                    polygon = polygon,
+                    color = color,
+                    modifier = Modifier.size(44.dp)
+                )
+            }
+        }
+    }
+}
+
+/** The palette styles, each with the colors it gives for [seedColor]. */
+@Composable
+private fun PaletteStylePicker(
+    styles: List<PaletteStyle>,
+    selected: PaletteStyle,
+    onSelected: (PaletteStyle) -> Unit,
+    seedColor: Color
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val haptics = LocalHapticFeedback.current
+
+    Column {
+        StyledSectionTitle(
+            text = stringResource(R.string.palette_style),
+            appleStyle = MaterialTheme.typography.labelMediumEmphasized
+        )
+        LazyRow(
+            state = rememberLazyListState(initialFirstVisibleItemIndex = styles.indexOf(selected).coerceAtLeast(0)),
+            modifier = Modifier
+                .clip(RoundedCornerShape(28.dp))
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items(styles, key = { it.name }) { style ->
+                val isSelected = style == selected
+                val palette = rememberDynamicColorScheme(seedColor = seedColor, isDark = isDark, isAmoled = false, style = style)
+                val containerColor by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    label = "paletteStyleContainer"
+                )
+
+                Column(
+                    modifier = Modifier
+                        .widthIn(min = 104.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(containerColor)
+                        .selectable(selected = isSelected, role = Role.RadioButton) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelected(style)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MorphingShape(
+                        polygon = if (isSelected) MaterialShapes.Cookie9Sided else MaterialShapes.Circle,
+                        color = palette.primary,
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(14.dp).background(palette.secondaryContainer, CircleShape))
+                            Box(Modifier.size(14.dp).background(palette.tertiaryContainer, CircleShape))
+                        }
+                    }
+                    Text(
+                        text = style.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A glass thumb on a gradient, for the Apple rendering. */
 @Composable
 private fun HSLSlider(
     value: Float,

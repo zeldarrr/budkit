@@ -45,4 +45,6 @@ class RecordingRepository(
                 )
             }
             ?: emptyList()
+
+    fun delete(recording: Recording): Boolean = recording.file.delete()
 }

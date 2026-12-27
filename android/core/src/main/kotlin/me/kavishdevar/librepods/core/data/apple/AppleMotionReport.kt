@@ -1,5 +1,7 @@
 package me.kavishdevar.librepods.core.data.apple
 
+import me.kavishdevar.librepods.core.utils.HeadFrame
+
 data class AppleMotionReport(
     val version: Int,
     val flags: Int,
@@ -16,10 +18,14 @@ data class AppleMotionReport(
     val sequence: Int,
     val pitchDegrees: Float,
     val yawDegrees: Float,
-    val dropped: Boolean
+    val dropped: Boolean,
+    val headFrame: HeadFrame
 ) {
+    /** How fast the head nods up, tilts to the right and turns left, in rad/s. */
+    fun headRotationRate(): FloatArray = headFrame.toHead(rotationRate)
+
     fun toDebugString(): String = buildString {
-        append("v=$version size=${if (version == 3) 49 else 47} seq=$sequence timestamp=${sensorTimestampUs}us ")
+        append("bud=$headFrame v=$version size=${if (version == 3) 49 else 47} seq=$sequence timestamp=${sensorTimestampUs}us ")
         append(
             "flags=0x${
                 flags.toString(16).padStart(4, '0')

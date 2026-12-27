@@ -38,8 +38,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -48,9 +46,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -60,13 +60,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.design.sectionHeader
 import me.kavishdevar.librepods.presentation.icons.LocalIcons
 import me.kavishdevar.librepods.presentation.icons.richText
 
@@ -84,49 +88,22 @@ fun StyledListItem(
     trailingContent: (@Composable () -> Unit)? = null,
     index: Int = 0,
     count: Int = 1,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor // because having just containerColor uses a deprecated overload
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
-    val design = LocalDesign.current
-    val m3eEnabled = design.system == DesignSystem.Material
+    val m3eEnabled = LocalDesign.current.system == DesignSystem.Material
     Column {
         title?.let {
-            Box(
-                modifier = Modifier
-                    .background(if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = if (m3eEnabled) 8.dp else 4.dp)
-            ) {
-                Text(
-                    text = it,
-                    color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                    style = MaterialTheme.typography.bodyMediumEmphasized
-                )
-            }
+            StyledSectionTitle(text = it, appleStyle = MaterialTheme.typography.bodyMediumEmphasized)
         }
         Column(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .background(
-                    if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
-                    RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp)
+                .then(
+                    if (m3eEnabled) Modifier else Modifier
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp))
                 )
-                .clip(RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp))
         ) {
             StyledListItemContent(
                 onClick = onClick,
@@ -158,82 +135,23 @@ fun StyledListItem(
     trailingContent: (@Composable () -> Unit)? = null,
     index: Int = 0,
     count: Int = 1,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
-    val design = LocalDesign.current
-    val m3eEnabled = design.system == DesignSystem.Material
-    Column {
-        title?.let {
-            Box(
-                modifier = Modifier
-                    .background(if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = if (m3eEnabled) 8.dp else 4.dp)
-            ) {
-                Text(
-                    text = it,
-                    color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                    style = MaterialTheme.typography.bodyMediumEmphasized
-                )
-            }
-        }
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .background(
-                    if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
-                    RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp)
-                )
-                .clip(RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp))
-        ) {
-            StyledListItemContent(
-                onClick = onClick,
-                content = {
-                    when (design.system) {
-                        DesignSystem.Apple -> {
-                            Text(
-                                text = contentText,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        DesignSystem.Material -> {
-                            Text(
-                                text = contentText,
-                                style = MaterialTheme.typography.bodyMediumEmphasized,
-                            )
-                        }
-                    }
-                },
-                supportingContent = null,
-                height = height,
-                enabled = enabled,
-                index = index,
-                count = count,
-                orientation = orientation,
-                leadingContent = leadingContent,
-                trailingContent = trailingContent,
-                colors = colors
-            )
-        }
-    }
+    StyledListItem(
+        modifier = modifier,
+        title = title,
+        onClick = onClick,
+        content = { StyledListItemLabel(contentText) },
+        supportingContent = null,
+        height = height,
+        enabled = enabled,
+        orientation = orientation,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+        index = index,
+        count = count,
+        colors = colors
+    )
 }
 
 @Composable
@@ -250,82 +168,23 @@ fun StyledListItem(
     trailingContent: (@Composable () -> Unit)? = null,
     index: Int = 0,
     count: Int = 1,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
-    val design = LocalDesign.current
-    val m3eEnabled = design.system == DesignSystem.Material
-    Column {
-        title?.let {
-            Box(
-                modifier = Modifier
-                    .background(if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = if (m3eEnabled) 8.dp else 4.dp)
-            ) {
-                Text(
-                    text = it,
-                    color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                    style = MaterialTheme.typography.bodyMediumEmphasized
-                )
-            }
-        }
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .background(
-                    if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
-                    RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp)
-                )
-                .clip(RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp))
-        ) {
-            StyledListItemContent(
-                onClick = onClick,
-                content = {
-                    when (design.system) {
-                        DesignSystem.Apple -> {
-                            Text(
-                                text = contentText,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        DesignSystem.Material -> {
-                            Text(
-                                text = contentText,
-                                style = MaterialTheme.typography.bodyMediumEmphasized,
-                            )
-                        }
-                    }
-                },
-                supportingContent = supportingContent,
-                height = height,
-                enabled = enabled,
-                index = index,
-                count = count,
-                orientation = orientation,
-                leadingContent = leadingContent,
-                trailingContent = trailingContent,
-                colors = colors
-            )
-        }
-    }
+    StyledListItem(
+        modifier = modifier,
+        title = title,
+        onClick = onClick,
+        content = { StyledListItemLabel(contentText) },
+        supportingContent = supportingContent,
+        height = height,
+        enabled = enabled,
+        orientation = orientation,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+        index = index,
+        count = count,
+        colors = colors
+    )
 }
 
 @Composable
@@ -342,95 +201,32 @@ fun StyledListItem(
     trailingContent: (@Composable () -> Unit)? = null,
     index: Int = 0,
     count: Int = 1,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
-    val design = LocalDesign.current
-    val m3eEnabled = design.system == DesignSystem.Material
+    val supportingBelow = supportingText != null && LocalDesign.current.system == DesignSystem.Apple && orientation == StyledListItemOrientation.Vertical
     Column {
-        title?.let {
+        StyledListItem(
+            modifier = modifier,
+            title = title,
+            onClick = onClick,
+            content = { StyledListItemLabel(contentText) },
+            supportingContent = if (supportingText != null && !supportingBelow) {
+                { StyledListItemSupportingText(supportingText, orientation) }
+            } else null,
+            height = height,
+            enabled = enabled,
+            orientation = orientation,
+            leadingContent = leadingContent,
+            trailingContent = trailingContent,
+            index = index,
+            count = count,
+            colors = colors
+        )
+        if (supportingText != null && supportingBelow) {
             Box(
                 modifier = Modifier
-                    .background(if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = if (m3eEnabled) 8.dp else 4.dp)
-            ) {
-                Text(
-                    text = it,
-                    color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                    style = MaterialTheme.typography.bodyMediumEmphasized
-                )
-            }
-        }
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .background(
-                    if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
-                    RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp)
-                )
-                .clip(RoundedCornerShape(if (m3eEnabled) 16.dp else 28.dp))
-        ) {
-            StyledListItemContent(
-                onClick = onClick,
-                content = {
-                    when (design.system) {
-                        DesignSystem.Apple -> {
-                            Text(
-                                text = contentText,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        DesignSystem.Material -> {
-                            Text(
-                                text = contentText,
-                                style = MaterialTheme.typography.bodyMediumEmphasized,
-                            )
-                        }
-                    }
-                },
-                supportingContent = if (supportingText != null && (design.system == DesignSystem.Material || orientation == StyledListItemOrientation.Horizontal)) {
-                    @Composable {
-                        Text(
-                            text = supportingText,
-                            style = if (design.system == DesignSystem.Apple && orientation == StyledListItemOrientation.Horizontal) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(0.7f),
-                        )
-                    }
-                } else null,
-                height = height,
-                enabled = enabled,
-                index = index,
-                count = count,
-                orientation = orientation,
-                leadingContent = leadingContent,
-                trailingContent = trailingContent,
-                colors = colors
-            )
-        }
-        if (supportingText != null && design.system == DesignSystem.Apple && orientation == StyledListItemOrientation.Vertical) {
-            Box(
-                modifier = Modifier
-                    .background(if (m3eEnabled) Color.Transparent else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = if (m3eEnabled) 8.dp else 4.dp)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = supportingText,
@@ -452,45 +248,12 @@ fun StyledListScope.styledListItem(
     selected: Boolean? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
-    val design = LocalDesign.current
     item { index, count ->
         StyledListItemContent(
             onClick = onClick,
-            content = {
-                when (design.system) {
-                    DesignSystem.Apple -> {
-                        Text(
-                            text = contentText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    DesignSystem.Material -> {
-                        Text(
-                            text = contentText,
-                            style = MaterialTheme.typography.bodyMediumEmphasized,
-                        )
-                    }
-                }
-            },
+            content = { StyledListItemLabel(contentText) },
             enabled = enabled,
             index = index,
             count = count,
@@ -515,22 +278,7 @@ fun StyledListScope.styledListItem(
     selected: Boolean? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
     item { index, count ->
         StyledListItemContent(
@@ -561,45 +309,12 @@ fun StyledListScope.styledListItem(
     selected: Boolean? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
-    val design = LocalDesign.current
     item { index, count ->
         StyledListItemContent(
             onClick = onClick,
-            content = {
-                when (design.system) {
-                    DesignSystem.Apple -> {
-                        Text(
-                            text = contentText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    DesignSystem.Material -> {
-                        Text(
-                            text = contentText,
-                            style = MaterialTheme.typography.bodyMediumEmphasized,
-                        )
-                    }
-                }
-            },
+            content = { StyledListItemLabel(contentText) },
             supportingContent = supportingContent,
             enabled = enabled,
             index = index,
@@ -625,54 +340,15 @@ fun StyledListScope.styledListItem(
     selected: Boolean? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
-    val design = LocalDesign.current
     item { index, count ->
         StyledListItemContent(
             onClick = onClick,
-            content = {
-                when (design.system) {
-                    DesignSystem.Apple -> {
-                        Text(
-                            text = contentText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    DesignSystem.Material -> {
-                        Text(
-                            text = contentText,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            },
+            content = { StyledListItemLabel(contentText) },
             supportingContent = if (supportingText != null) {
-                   @Composable {
-                        Text(
-                            text = supportingText,
-                            style = if (design.system == DesignSystem.Apple && orientation == StyledListItemOrientation.Horizontal) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-                            color = if (design.system == DesignSystem.Material) LocalContentColor.current.copy(0.7f) else MaterialTheme.colorScheme.onSurface.copy(0.7f), // TODO: move to color scheme
-                        )
-                    }
-                } else null,
+                @Composable { StyledListItemSupportingText(supportingText, orientation) }
+            } else null,
             enabled = enabled,
             index = index,
             count = count,
@@ -682,6 +358,33 @@ fun StyledListScope.styledListItem(
             leadingContent = leadingContent,
             trailingContent = trailingContent,
             colors = colors
+        )
+    }
+}
+
+@Composable
+private fun StyledListItemLabel(text: String) {
+    val m3eEnabled = LocalDesign.current.system == DesignSystem.Material
+    Text(
+        text = text,
+        style = if (m3eEnabled) MaterialTheme.typography.bodyLargeEmphasized else MaterialTheme.typography.bodyMedium,
+        color = if (m3eEnabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface
+    )
+}
+
+@Composable
+private fun StyledListItemSupportingText(
+    text: String,
+    orientation: StyledListItemOrientation
+) {
+    if (LocalDesign.current.system == DesignSystem.Material) {
+        // the list item provides the color, which depends on whether it is selected or disabled
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
+    } else {
+        Text(
+            text = text,
+            style = if (orientation == StyledListItemOrientation.Horizontal) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(0.7f), // TODO: move to color scheme
         )
     }
 }
@@ -706,30 +409,15 @@ private fun StyledListItemContent(
     selected: Boolean? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
-    colors: ListItemColors = if (onClick == null) {
-        ListItemDefaults.segmentedColors().run {
-            copy(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContentColor = contentColor,
-                disabledSupportingContentColor = supportingContentColor,
-                disabledTrailingContentColor = trailingContentColor
-            )
-        }
-    } else ListItemDefaults.segmentedColors().run {
-        copy(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = disabledContainerColor
-        )
-    }
+    colors: ListItemColors = styledListItemColors()
 ) {
     val design = LocalDesign.current
 
     val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
 
     when (design.system) {
         DesignSystem.Apple -> {
+            val scope = rememberCoroutineScope()
             val surfaceColor = colors.containerColor
             val pressedColor = MaterialTheme.colorScheme.surfaceContainerLow
 
@@ -775,6 +463,9 @@ private fun StyledListItemContent(
                 }
             }
 
+            val currentOnClick by rememberUpdatedState(onClick)
+            val currentEnabled by rememberUpdatedState(enabled)
+
             val leadingContentWidth = remember { mutableStateOf(0.dp) }
             val trailingContentWidth = remember { mutableStateOf(0.dp) }
 
@@ -810,24 +501,35 @@ private fun StyledListItemContent(
                             }
                         }
                     )
-                    .pointerInput(Unit) {
+                    .semantics(mergeDescendants = true) {
+                        if (onClick != null) {
+                            role = if (selected != null) Role.RadioButton else Role.Button
+                            if (selected != null) this.selected = selected
+                            if (!enabled) disabled()
+                            onClick {
+                                if (currentEnabled) currentOnClick?.invoke()
+                                currentEnabled
+                            }
+                        }
+                    }
+                    .pointerInput(onClick != null, surfaceColor, pressedColor) {
                         if (onClick != null) {
                             detectTapGestures(
                                 onPress = {
-                                    if (enabled) {
+                                    if (currentEnabled) {
                                         backgroundColor = pressedColor
                                         tryAwaitRelease()
                                         backgroundColor = surfaceColor
                                     }
                                 },
                                 onTap = {
-                                    if (enabled) {
+                                    if (currentEnabled) {
                                         scope.launch {
                                             haptics.performHapticFeedback(
                                                 HapticFeedbackType.ContextClick
                                             )
                                         }
-                                        onClick.invoke()
+                                        currentOnClick?.invoke()
                                     }
                                 }
                             )
@@ -840,7 +542,8 @@ private fun StyledListItemContent(
                 Row(
                     modifier = Modifier
                         .heightIn(min = height)
-                        .padding(vertical = if (orientation == StyledListItemOrientation.Vertical) 12.dp else 0.dp),
+                        .padding(vertical = if (orientation == StyledListItemOrientation.Vertical) 12.dp else 0.dp)
+                        .alpha(if (enabled || onClick == null) 1f else 0.4f),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (leadingContent != null) {
@@ -896,69 +599,67 @@ private fun StyledListItemContent(
         }
 
         DesignSystem.Material -> {
-            val defaultShape = when {
-                count == 1 -> RoundedCornerShape(24.dp)
-
-                index == 0 -> RoundedCornerShape(
-                    topStart = 24.dp,
-                    topEnd = 24.dp,
-                    bottomStart = 8.dp,
-                    bottomEnd = 8.dp
-                )
-
-                index == count - 1 -> RoundedCornerShape(
-                    topStart = 8.dp,
-                    topEnd = 8.dp,
-                    bottomStart = 24.dp,
-                    bottomEnd = 24.dp
-                )
-
-                else -> RoundedCornerShape(8.dp)
+            val trailing: (@Composable () -> Unit)? = when {
+                trailingContent != null -> trailingContent
+                onClick == null || selected == false -> null
+                else -> {
+                    {
+                        Icon(
+                            imageVector = if (selected == true) LocalIcons.current.Check else LocalIcons.current.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
             }
+            val itemModifier = modifier.heightIn(min = GroupedListDefaults.MinItemHeight)
+            val shapes = GroupedListDefaults.shapes(index, count)
+
             Column {
-                SegmentedListItem(
-                    modifier = modifier.heightIn(min = 64.dp),
-                    shapes = ListItemDefaults.shapes().copy(
-                        shape = defaultShape,
-                        pressedShape = RoundedCornerShape(24.dp),
-                        selectedShape = RoundedCornerShape(24.dp),
-                        hoveredShape = RoundedCornerShape(24.dp),
-                    ),
-                    onClick = onClick ?: {},
-                    leadingContent = leadingContent,
-                    trailingContent = {
-                        if (trailingContent == null) {
-                            if (onClick != null) {
-                                if (selected == true) {
-                                    Icon(
-                                        imageVector = LocalIcons.current.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(24.dp),
-                                    )
-                                } else if (selected == null) {
-                                    Icon(
-                                        imageVector = LocalIcons.current.ChevronRight,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .padding(start = if (supportingContent != null && orientation == StyledListItemOrientation.Horizontal) 6.dp else 0.dp)
-                                    )
-                                }
-                            }
-                        } else {
-                            trailingContent()
-                        }
-                    },
-                    supportingContent = supportingContent,
-                    content = content,
-                    verticalAlignment = Alignment.CenterVertically,
-                    colors = colors,
-                    enabled = onClick != null && enabled,
-                    selected = selected ?: false,
-                )
-                if (index+1 != count) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                when {
+                    onClick == null -> SegmentedListItem(
+                        modifier = itemModifier,
+                        shapes = shapes,
+                        leadingContent = leadingContent,
+                        trailingContent = trailing,
+                        supportingContent = supportingContent,
+                        content = content,
+                        verticalAlignment = Alignment.CenterVertically,
+                        colors = colors
+                    )
+
+                    selected == null -> SegmentedListItem(
+                        modifier = itemModifier,
+                        shapes = shapes,
+                        onClick = onClick,
+                        leadingContent = leadingContent,
+                        trailingContent = trailing,
+                        supportingContent = supportingContent,
+                        content = content,
+                        verticalAlignment = Alignment.CenterVertically,
+                        colors = colors,
+                        enabled = enabled
+                    )
+
+                    else -> SegmentedListItem(
+                        modifier = itemModifier,
+                        shapes = shapes,
+                        selected = selected,
+                        onClick = {
+                            if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onClick()
+                        },
+                        leadingContent = leadingContent,
+                        trailingContent = trailing,
+                        supportingContent = supportingContent,
+                        content = content,
+                        verticalAlignment = Alignment.CenterVertically,
+                        colors = colors,
+                        enabled = enabled
+                    )
+                }
+                if (index + 1 != count) {
+                    Spacer(modifier = Modifier.height(GroupedListDefaults.Gap))
                 }
             }
         }

@@ -41,8 +41,8 @@ protobuf {
     generateProtoTasks {
         all().forEach { task ->
             task.builtins {
-                create("java")
-                create("kotlin")
+                create("java") { option("lite") }
+                create("kotlin") { option("lite") }
             }
         }
     }
@@ -60,6 +60,10 @@ kotlin {
             "com.google.accompanist.permissions.ExperimentalPermissionsApi"
         )
     }
+}
+
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_stability.conf"))
 }
 
 android {
@@ -131,6 +135,7 @@ android {
         compose = true
         viewBinding = true
         buildConfig = true
+        aidl = true
     }
     androidResources {
         generateLocaleConfig = true
@@ -140,6 +145,10 @@ android {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
         }
+    }
+    testOptions {
+        // android.util.Log
+        unitTests.isReturnDefaultValues = true
     }
     lint {
         checkDependencies = false
@@ -175,7 +184,6 @@ dependencies {
     implementation(libs.haze.glass.material3)
     implementation(libs.androidx.dynamicanimation)
     implementation(libs.androidx.compose.material.icons.core)
-    implementation(libs.billing)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.aboutlibraries.compose)
@@ -193,11 +201,17 @@ dependencies {
     implementation(libs.androidx.navigationevent)
     implementation(libs.androidx.room3.runtime)
     ksp(libs.androidx.room3.compiler)
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
     implementation(libs.kotlinx.serialization.cbor)
-    implementation(libs.protobuf.kotlin)
+    implementation(libs.protobuf.kotlin.lite)
 //    compileOnly(files("../../../framework-classes.jar"))
     implementation(libs.androidx.healthconnect.client)
     implementation(libs.materialKolor.material3)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+    testImplementation(libs.junit)
+    testImplementation(libs.json) // the one of Android only exists on devices
 }
 
 aboutLibraries {

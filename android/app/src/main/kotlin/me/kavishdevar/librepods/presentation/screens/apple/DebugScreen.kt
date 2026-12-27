@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.material3.MaterialTheme
@@ -37,8 +38,7 @@ import me.kavishdevar.librepods.core.devices.DeviceComponent
 import me.kavishdevar.librepods.core.devices.PacketDestination
 import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
 import me.kavishdevar.librepods.presentation.components.primitives.StyledInputField
-import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.icons.richText
@@ -72,7 +72,8 @@ fun DebugScreen(
 
     StyledScaffold(
         title = "debug",
-        navigateBack = navigateBack
+        navigateBack = navigateBack,
+        collapsingTopBar = false
     ) { topPadding, bottomPadding ->
         Column(
             modifier = Modifier
@@ -154,14 +155,18 @@ fun DebugScreen(
                 )
             }
 
-            StyledList(
-                modifier = Modifier
-                    .weight(1f),
-                scrollEnabled = true,
-                title = "Packets ${state.aacpPackets.size}",
-            ) {
-                state.aacpPackets.reversed().forEach { packet ->
-                    styledListItem(
+            val packets = state.aacpPackets
+
+            // there are thousands of them after a while
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                // without keys, so that the newest one stays in sight at the top
+                items(packets.size) { index ->
+                    val packet = packets[packets.lastIndex - index]
+
+                    StyledListItem(
+                        title = if (index == 0) "Packets ${packets.size}" else null,
+                        index = index,
+                        count = packets.size,
                         content = {
                             val text = richText(
                                 if (packet.type == AACPPacketType.MESSAGE) {

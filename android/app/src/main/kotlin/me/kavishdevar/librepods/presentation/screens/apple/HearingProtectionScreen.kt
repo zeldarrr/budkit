@@ -18,17 +18,14 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,7 +35,11 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
-import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
+import me.kavishdevar.librepods.data.app.DesignSystem
+import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
+import me.kavishdevar.librepods.presentation.components.apple.PageHero
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.design.LocalDesign
@@ -47,11 +48,10 @@ import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 @Composable
 fun HearingProtectionScreen(
     viewModel: AppleViewModel,
-    navigateBack: (() -> Unit)?,
-    navigateToPurchase: () -> Unit
+    navigateBack: (() -> Unit)?
 ) {
     val backdrop = rememberLayerBackdrop()
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
 
     val state = uiState.state
 
@@ -63,24 +63,13 @@ fun HearingProtectionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .layerBackdrop(backdrop)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(topPadding))
-            if (!uiState.isPremium) {
-                StyledButton(
-                    onClick = navigateToPurchase,
-                    backdrop = rememberLayerBackdrop(),
-                    modifier = Modifier.fillMaxWidth(),
-                    maxScale = 0.05f,
-                    surfaceColor = MaterialTheme.colorScheme.primary
-                ) {
-                    Text(
-                        stringResource(R.string.unlock_advanced_features),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
+
+            if (LocalDesign.current.system == DesignSystem.Material) {
+                PageHero(icon = ExpressiveIcons.HealthAndSafety)
             }
 
             if (uiState.vendorIdHook) {
@@ -94,8 +83,7 @@ fun HearingProtectionScreen(
                             ATTHandle.LOUD_SOUND_REDUCTION,
                             byteArrayOf(if (it) 1.toByte() else 0.toByte())
                         )
-                    },
-                    enabled = uiState.isPremium
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -111,8 +99,7 @@ fun HearingProtectionScreen(
                     viewModel.setControlCommand(
                         ControlCommandIdentifier.PPE_TOGGLE_CONFIG, it
                     )
-                },
-                enabled = uiState.isPremium
+                }
             )
             Spacer(modifier = Modifier.height(bottomPadding))
         }

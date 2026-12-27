@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -38,6 +39,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +79,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tanh
 
+private val MaterialButtonHeight = 56.dp
+
 enum class MaterialButtonStyle {
     Tonal,
     Normal,
@@ -101,40 +105,57 @@ fun StyledButton(
 
     when (design.system) {
         DesignSystem.Material -> {
+            // a minimum and not a fixed height, so that long labels can wrap
+            val materialModifier = modifier.heightIn(min = MaterialButtonHeight)
+            val shapes = ButtonDefaults.shapesFor(MaterialButtonHeight)
+            val contentPadding = ButtonDefaults.contentPaddingFor(MaterialButtonHeight)
+
             when (materialButtonStyle) {
                 MaterialButtonStyle.Filled -> {
                     Button(
-                        modifier = modifier.height(48.dp),
                         onClick = onClick,
-                        content = content,
+                        shapes = shapes,
+                        modifier = materialModifier,
                         enabled = enabled,
+                        contentPadding = contentPadding,
+                        content = content
                     )
                 }
                 MaterialButtonStyle.Tonal -> {
                     FilledTonalButton(
-                        modifier = modifier.height(48.dp),
                         onClick = onClick,
-                        content = content,
+                        shapes = shapes,
+                        modifier = materialModifier,
                         enabled = enabled,
-                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = surfaceColor)
+                        colors = if (surfaceColor.isSpecified) {
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = surfaceColor,
+                                contentColor = contentColorFor(surfaceColor)
+                            )
+                        } else ButtonDefaults.filledTonalButtonColors(),
+                        contentPadding = contentPadding,
+                        content = content
                     )
                 }
 
                 MaterialButtonStyle.Outlined -> {
                     OutlinedButton(
-                        modifier = modifier.height(48.dp),
                         onClick = onClick,
-                        content = content,
+                        shapes = shapes,
+                        modifier = materialModifier,
                         enabled = enabled,
+                        contentPadding = contentPadding,
+                        content = content
                     )
                 }
 
                 MaterialButtonStyle.Normal -> {
                     TextButton(
-                        modifier = modifier.height(48.dp),
                         onClick = onClick,
-                        content = content,
+                        shapes = shapes,
+                        modifier = materialModifier,
                         enabled = enabled,
+                        content = content
                     )
                 }
             }

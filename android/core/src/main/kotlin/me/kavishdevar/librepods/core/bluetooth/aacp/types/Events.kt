@@ -19,6 +19,8 @@ sealed interface AppleEvent {
         val reverseTapped: Boolean
     ): AppleEvent
 
+    data object SleepDetected: AppleEvent
+
     data class MicrophoneFrameEvent(
         val frame: MicrophoneFrame
     )

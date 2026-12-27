@@ -10,14 +10,25 @@ interface HeartRateDao {
     @Insert
     suspend fun insert(sample: HeartRateSampleEntity)
 
+    @Query("SELECT * FROM HeartRateSampleEntity WHERE timestamp > :after ORDER BY timestamp ASC LIMIT :limit")
+    suspend fun getAfter(after: Instant, limit: Int): List<HeartRateSampleEntity>
+
     @Query("""
-        SELECT * FROM HeartRateSampleEntity
+        SELECT
+            (timestamp / :bucketMillis) * :bucketMillis AS startTime,
+            MIN(bpm) AS minBpm,
+            MAX(bpm) AS maxBpm,
+            AVG(bpm) AS averageBpm,
+            COUNT(*) AS sampleCount
+        FROM HeartRateSampleEntity
         WHERE timestamp >= :start
         AND timestamp < :end
-        ORDER BY timestamp ASC
+        GROUP BY timestamp / :bucketMillis
+        ORDER BY startTime ASC
     """)
-    suspend fun get(
+    suspend fun getBuckets(
         start: Instant,
         end: Instant,
-    ): List<HeartRateSampleEntity>
+        bucketMillis: Long,
+    ): List<HeartRateBucket>
 }

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- To remember where a bud fell, asked for in the Find page. That location never leaves the phone. Also for the sound
+         guide, while it runs -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- only used by the sound guide, to find the way on foot, and only if the user turns that on -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <package android:name="app.vela" />
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
+
+    <application>
+        <service
+            android:name=".tools.ToolService"
+            android:foregroundServiceType="connectedDevice|microphone|location"
+            tools:replace="android:foregroundServiceType" />
+
+        <!-- For the sound guide to follow map apps. The user has to allow it in the settings of the phone, and it disconnects
+             itself when that is turned off in the app -->
+        <service
+            android:name=".guide.NavigationListener"
+            android:exported="false"
+            android:label="@string/sound_guide"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="ongoing|silent" />
+        </service>
+
+        <!-- so that places can be shared from map apps -->
+        <activity-alias
+            android:name=".guide.SharePlaceActivity"
+            android:exported="true"
+            android:label="@string/sound_guide"
+            android:targetActivity=".presentation.activities.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

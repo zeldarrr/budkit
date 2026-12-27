@@ -42,12 +42,16 @@
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+    <!-- to hear what the phone hears, from another room. Only asked for when it's used, and nothing is recorded -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
 <!--    <uses-permission android:name="android.permission.INTERNET" />-->
 <!--    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"-->
 <!--        android:maxSdkVersion="30" />-->
 <!--    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"-->
 <!--        android:maxSdkVersion="30" />-->
-    <uses-permission android:name="com.android.vending.BILLING" />
 
     <uses-permission android:name="android.permission.health.WRITE_HEART_RATE"/>
 
@@ -110,6 +114,12 @@
             </intent-filter> -->
         </activity>
 
+        <!-- opens a page of the app. Not exported: only what LibrePods gives to other apps can do it -->
+        <activity-alias
+            android:name=".appfunctions.OpenPageActivity"
+            android:exported="false"
+            android:targetActivity=".presentation.activities.MainActivity" />
+
         <activity
             android:name=".presentation.activities.TestActivity"
             android:exported="true"
@@ -127,6 +137,10 @@
             android:exported="true"
             android:foregroundServiceType="connectedDevice"
             android:permission="android.permission.BLUETOOTH_CONNECT" />
+        <service
+            android:name=".tools.ToolService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|microphone" />
         <service
             android:name=".services.AirPodsQSService"
             android:exported="true"
@@ -149,6 +163,25 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+        <!-- generated from BaseLibrePodsAppFunctionService. Only Android can bind to it -->
+        <service
+            android:name=".appfunctions.LibrePodsAppFunctionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="librepods_app_functions.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+        <property
+            android:name="android.app.appfunctions.app_metadata"
+            android:resource="@xml/app_metadata" />
         <receiver
             android:name=".receivers.BootReceiver"
             android:enabled="true"
@@ -169,6 +202,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <activity
             android:name=".presentation.activities.PrivacyPolicyActivity"
@@ -192,5 +233,6 @@
     </application>
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 </manifest>

@@ -21,3 +21,6 @@
 #-renamesourcefileattribute SourceFile
 
 -keep class me.kavishdevar.librepods.utils.KotlinModule { *; }
+
+# the lite runtime of protobuf looks up the fields of the messages by name, and doesn't come with this rule
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }

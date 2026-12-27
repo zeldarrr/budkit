@@ -23,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,14 +31,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,6 +56,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +68,6 @@ import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalAccessibilitySettings
 import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.design.sectionHeader
 import me.kavishdevar.librepods.presentation.icons.LocalIcons
 
 @Composable
@@ -74,63 +80,42 @@ fun StyledToggle(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
     header: Boolean = false,
-    colors: ListItemColors = if (header) ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) else ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    )
+    colors: ListItemColors = styledToggleColors(header),
+    leadingContent: (@Composable () -> Unit)? = null
 ) {
     val design = LocalDesign.current
     val m3eEnabled = design.system == DesignSystem.Material
 
     Column(modifier = Modifier.padding(vertical = 12.dp)) {
         title?.let {
-            Text(
+            StyledSectionTitle(
                 text = it,
-                color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                style = MaterialTheme.typography.bodyMediumEmphasized,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = if (m3eEnabled) 12.dp else 4.dp)
+                appleStyle = MaterialTheme.typography.bodyMediumEmphasized,
+                appleBackground = Color.Transparent
             )
         }
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .background(
-                    if (m3eEnabled) if (header) MaterialTheme.colorScheme.primaryContainer else Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    RoundedCornerShape(if (m3eEnabled) (if (header) 64.dp else 16.dp) else 28.dp)
+                .then(
+                    if (m3eEnabled) Modifier else Modifier
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(28.dp))
+                        .clip(RoundedCornerShape(28.dp))
                 )
-                .clip(RoundedCornerShape(if (m3eEnabled) (if (header) 64.dp else 16.dp) else 28.dp))
         ) {
-            if (m3eEnabled) {
-                StyledToggleContent(
-                    modifier = Modifier,
-                    label = label,
-                    description = description,
-                    checked = checked,
-                    enabled = enabled,
-                    onCheckedChange = onCheckedChange,
-                    index = 0,
-                    count = 1,
-                    header = header,
-                    colors = colors
-                )
-            } else {
-                StyledToggleContent(
-                    modifier = Modifier,
-                    label = label,
-                    checked = checked,
-                    enabled = enabled,
-                    onCheckedChange = onCheckedChange,
-                    index = 0,
-                    count = 1,
-                    colors = colors
-                )
-            }
+            StyledToggleContent(
+                modifier = Modifier,
+                label = label,
+                description = if (m3eEnabled) description else null,
+                checked = checked,
+                enabled = enabled,
+                onCheckedChange = onCheckedChange,
+                index = 0,
+                count = 1,
+                header = header,
+                colors = colors,
+                leadingContent = leadingContent
+            )
         }
         if (description != null && !m3eEnabled) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -152,11 +137,8 @@ fun StyledListScope.styledToggle(
     checked: Boolean = false,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
-    colors: ListItemColors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    )
+    colors: ListItemColors = styledToggleColors(),
+    leadingContent: (@Composable () -> Unit)? = null
 ) {
     item { index, count ->
         StyledToggleContent(
@@ -168,7 +150,8 @@ fun StyledListScope.styledToggle(
             onCheckedChange = onCheckedChange,
             index = index,
             count = count,
-            colors = colors
+            colors = colors,
+            leadingContent = leadingContent
         )
     }
 }
@@ -184,66 +167,42 @@ private fun StyledToggleContent(
     index: Int,
     count: Int,
     header: Boolean = false,
-    colors: ListItemColors = if (header) ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) else ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    )
+    colors: ListItemColors = styledToggleColors(header),
+    leadingContent: (@Composable () -> Unit)? = null
 ) {
     val currentChecked by rememberUpdatedState(checked)
 
     val design = LocalDesign.current
 
     val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
 
     val m3eEnabled = design.system == DesignSystem.Material
 
     if (m3eEnabled) {
-        val defaultShape = when {
-            count == 1 -> RoundedCornerShape(24.dp)
+        val interactionSource = remember { MutableInteractionSource() }
 
-            index == 0 -> RoundedCornerShape(
-                topStart = 24.dp,
-                topEnd = 24.dp,
-                bottomStart = 8.dp,
-                bottomEnd = 8.dp
-            )
-
-            index == count - 1 -> RoundedCornerShape(
-                topStart = 8.dp,
-                topEnd = 8.dp,
-                bottomStart = 24.dp,
-                bottomEnd = 24.dp
-            )
-
-            else -> RoundedCornerShape(8.dp)
-        }
         Column (modifier = modifier) {
             SegmentedListItem(
-                shapes = ListItemDefaults.shapes().copy(
-                    shape = defaultShape,
-                    pressedShape = RoundedCornerShape(24.dp),
-                    selectedShape = RoundedCornerShape(24.dp),
-                    hoveredShape = RoundedCornerShape(24.dp),
-                ),
-                onClick = { onCheckedChange(!currentChecked) },
+                shapes = if (header) headerToggleShapes() else GroupedListDefaults.shapes(index, count, morphWhenSelected = false),
+                checked = checked,
+                onCheckedChange = {
+                    haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    onCheckedChange(it)
+                },
+                leadingContent = leadingContent,
                 trailingContent = {
+                    // the whole item can be toggled, so the switch only shows the state
                     Switch(
-                        checked = currentChecked,
-                        onCheckedChange = onCheckedChange,
-                        modifier = Modifier.padding(end = if (header) 8.dp else 0.dp),
+                        checked = checked,
+                        onCheckedChange = null,
                         enabled = enabled,
-                        thumbContent = if (LocalAccessibilitySettings.current.differentiateWithoutColor) {
+                        interactionSource = interactionSource,
+                        thumbContent = if (checked || LocalAccessibilitySettings.current.differentiateWithoutColor) {
                             {
                                 Icon(
-                                    imageVector = if (currentChecked) LocalIcons.current.Check else LocalIcons.current.Close,
+                                    imageVector = if (checked) LocalIcons.current.Check else LocalIcons.current.Close,
                                     contentDescription = null,
-                                    tint = if (currentChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
                                 )
                             }
                         } else null
@@ -253,40 +212,31 @@ private fun StyledToggleContent(
                     {
                         Text(
                             text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier
-                                .padding(
-                                    top = if (header) 2.dp else 4.dp,
-                                    bottom = if (header) 8.dp else 4.dp
-                                )
-                                .padding(horizontal = if (header) 8.dp else 0.dp),
-                            color = if (header && enabled) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 },
                 content = {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.bodyMediumEmphasized,
-                        modifier = Modifier
-                            .padding(
-                                top = if (header) 8.dp else 4.dp,
-                                bottom = if (header) 2.dp else 4.dp
-                            )
-                            .padding(horizontal = if (header) 8.dp else 0.dp),
-                        color = if (header && enabled) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
+                        style = if (header) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.bodyLargeEmphasized,
                     )
                 },
                 enabled = enabled,
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.heightIn(min = 64.dp),
+                contentPadding = if (header) HeaderTogglePadding else ListItemDefaults.ContentPadding,
+                interactionSource = interactionSource,
+                modifier = Modifier
+                    .heightIn(min = if (header) 80.dp else GroupedListDefaults.MinItemHeight)
+                    .semantics { role = Role.Switch },
                 colors = colors
             )
-            if (index+1 != count) {
-                Spacer(modifier = Modifier.height(2.dp))
+            if (index + 1 != count) {
+                Spacer(modifier = Modifier.height(GroupedListDefaults.Gap))
             }
         }
     } else {
+        val scope = rememberCoroutineScope()
         val isPressed = remember { mutableStateOf(false) }
         Column (modifier = modifier) {
             Row(
@@ -317,6 +267,10 @@ private fun StyledToggleContent(
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                leadingContent?.let {
+                    it()
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -358,6 +312,25 @@ private fun StyledToggleContent(
                 )
             }
         }
+    }
+}
+
+private val HeaderTogglePadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
+
+/** The main toggle of a screen is a pill, and gets smaller corners while it is pressed. */
+@Composable
+private fun headerToggleShapes(): ListItemShapes {
+    val defaults = ListItemDefaults.shapes()
+    return remember(defaults) {
+        val shape = RoundedCornerShape(40.dp)
+        val pressedShape = RoundedCornerShape(20.dp)
+        defaults.copy(
+            shape = shape,
+            selectedShape = shape,
+            pressedShape = pressedShape,
+            focusedShape = pressedShape,
+            hoveredShape = shape
+        )
     }
 }
 

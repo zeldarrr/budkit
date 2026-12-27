@@ -45,12 +45,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +68,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
@@ -91,7 +88,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
-import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.data.app.FontFamilyOption
@@ -121,100 +117,25 @@ fun NoiseControlSettings(
 
     when (design.system) {
         DesignSystem.Material -> {
-            val options = buildList {
-                if (showOffListeningMode) {
-                    add(
-                        Triple(
-                            NoiseControlMode.OFF,
-                            R.string.off,
-                            R.drawable.ic_noise_cancellation
-                        )
-                    )
-                }
+            val selected = noiseControlModeOf(noiseControlModeValue)
+            val onSelected: (NoiseControlMode) -> Unit = { onNoiseControlModeChanged(it.ordinal + 1) }
 
-                add(
-                    Triple(
-                        NoiseControlMode.TRANSPARENCY,
-                        R.string.transparency,
-                        R.drawable.ic_transparency
-                    )
+            if (showLabels) {
+                ListeningModeSection(
+                    selected = selected,
+                    onSelected = onSelected,
+                    showOff = showOffListeningMode,
+                    modifier = modifier
                 )
-                add(
-                    Triple(
-                        NoiseControlMode.ADAPTIVE,
-                        R.string.adaptive,
-                        R.drawable.ic_adaptive
-                    )
+            } else {
+                ListeningModeSelector(
+                    selected = selected,
+                    onSelected = onSelected,
+                    showOff = showOffListeningMode,
+                    modifier = modifier,
+                    showLabels = false,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
-                add(
-                    Triple(
-                        NoiseControlMode.NOISE_CANCELLATION,
-                        R.string.noise_cancellation,
-                        R.drawable.ic_noise_cancellation
-                    )
-                )
-            }
-
-            val selectedMode = NoiseControlMode.entries[(noiseControlModeValue - 1).coerceIn(0, NoiseControlMode.entries.lastIndex)]
-
-            Column(modifier = modifier) {
-                if (showLabels) {
-                    Text(
-                        text = stringResource(R.string.listening_mode),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelSmallEmphasized,
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 4.dp, bottom = 12.dp)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                ) {
-                    options.forEachIndexed { index, (mode, labelRes, iconRes) ->
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            ToggleButton(
-                                checked = selectedMode == mode,
-                                onCheckedChange = {
-                                    if (it) {
-                                        onNoiseControlModeChanged(mode.ordinal + 1)
-                                    }
-                                },
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                colors = ToggleButtonDefaults.colors(containerColor = if (showLabels) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(
-                                    bitmap = ImageBitmap.imageResource(iconRes),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(42.dp),
-                                    tint = if (selectedMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-
-                            if (showLabels) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(labelRes),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-                    }
-                }
             }
         }
 
@@ -380,10 +301,11 @@ fun NoiseControlSettings(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .onGloballyPositioned {
+                            // not onGloballyPositioned: the island measures this long before it places it
+                            .onSizeChanged {
                                 with(density) {
-                                    iconRowHeight.value = it.size.height.toDp()
-                                    width.value = it.size.width.toDp()
+                                    iconRowHeight.value = it.height.toDp()
+                                    width.value = it.width.toDp()
                                 }
                             }
                     ) {
@@ -581,7 +503,7 @@ fun NoiseControlSettings(
                             modifier = Modifier
                                 .background(
                                     @Suppress("KotlinConstantConditions")
-                                    if (showLabels) if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
+                                    if (showLabels) MaterialTheme.colorScheme.surface
                                     else MaterialTheme.colorScheme.surfaceContainerHigh
                                 ), // else backdrop doesn't work
                         ) {

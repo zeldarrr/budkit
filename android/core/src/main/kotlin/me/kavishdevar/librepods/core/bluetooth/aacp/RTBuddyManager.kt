@@ -9,6 +9,7 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.rtbuddy.proto.SensorServiceS
 import me.kavishdevar.librepods.core.bluetooth.aacp.rtbuddy.proto.SensorServiceType
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.SensorDataWxBuddyPayload
 import me.kavishdevar.librepods.core.devices.PacketDestination
+import me.kavishdevar.librepods.core.utils.debugLog
 import kotlin.time.Duration
 
 class RTBuddyManager(
@@ -27,7 +28,7 @@ class RTBuddyManager(
     }
 
     private fun observeSequence(data: SensorDataWX) {
-        Log.d(TAG, "Received SensorDataWX seq=${data.seq}")
+        debugLog(TAG) { "Received SensorDataWX seq=${data.seq}" }
     }
 
     fun handlePacket(packet: RTBuddyPacket) {

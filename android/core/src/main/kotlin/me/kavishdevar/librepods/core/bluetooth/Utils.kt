@@ -121,11 +121,14 @@ fun ah(k: ByteArray, r: ByteArray): ByteArray {
     return encrypted.copyOfRange(0, 3)
 }
 
+// created for every advertisement received, so the pattern is only compiled once
+private val macAddressRegex = Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")
+
 @JvmInline
 @Serializable
 value class MacAddress(val value: String) {
     init {
-        require(value.matches(Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"))) {
+        require(value.matches(macAddressRegex)) {
             "Invalid MAC address format: $value"
         }
     }

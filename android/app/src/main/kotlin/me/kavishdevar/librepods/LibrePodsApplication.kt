@@ -14,10 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import me.kavishdevar.librepods.billing.BillingManager
-import me.kavishdevar.librepods.billing.BillingProviderFactory
+import me.kavishdevar.librepods.appfunctions.ExternalControlRepository
 import me.kavishdevar.librepods.core.utils.GestureFeedback
 import me.kavishdevar.librepods.database.LibrePodsDatabase
+import me.kavishdevar.librepods.findmy.LastPlaces
+import me.kavishdevar.librepods.guide.GuideStore
 import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.ProximityCardWindow
 import me.kavishdevar.librepods.repository.AppDataRepository
@@ -39,6 +40,10 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
 
     val recordingRepository by lazy { RecordingRepository(applicationContext) }
     val heartRateRepository by lazy { HeartRateRepository(database.heartRateDao()) }
+
+    val externalControlRepository by lazy { ExternalControlRepository(applicationContext) }
+    val lastPlaces by lazy { LastPlaces(applicationContext) }
+    val guideStore by lazy { GuideStore(applicationContext) }
 
     val healthConnectClient: HealthConnectClient? by lazy {
         val status = HealthConnectClient.getSdkStatus(this)
@@ -90,17 +95,17 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
             }
         }
 
-        BillingManager.provider = BillingProviderFactory.create(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         GestureFeedback.init(this)
+
+        externalControlRepository.publishStates()
 
         super<Application>.onCreate()
 
     }
 
     override fun onResume(owner: LifecycleOwner) {
-        BillingManager.provider.queryPurchases()
         XposedState.isAvailable = XposedServiceHolder.service != null
         XposedState.bluetoothScopeEnabled = XposedServiceHolder.service?.scope?.contains("com.google.android.bluetooth") == true || XposedServiceHolder.service?.scope?.contains("com.android.bluetooth") == true
     }

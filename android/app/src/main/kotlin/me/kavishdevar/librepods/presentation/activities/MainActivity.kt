@@ -49,10 +49,12 @@ import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.LibrePodsApplication
+import me.kavishdevar.librepods.appfunctions.AppPage
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.data.app.NightTheme
 import me.kavishdevar.librepods.presentation.navigation.NavigationRoot
+import me.kavishdevar.librepods.presentation.navigation.Screen
 import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
 import me.kavishdevar.librepods.repository.AppDataRepository
 import me.kavishdevar.librepods.services.LibrePodsService
@@ -138,7 +140,7 @@ class MainActivity: ComponentActivity() {
 //                windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 //                windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
 
-                    Main()
+                    Main(initialScreens = remember { AppPage.screensOf(intent) })
                 }
             }
         }
@@ -162,7 +164,7 @@ class MainActivity: ComponentActivity() {
 }
 
 @Composable
-fun Main() {
+fun Main(initialScreens: List<Screen> = emptyList()) {
     val context = LocalContext.current
     val librepodsService = remember { mutableStateOf<LibrePodsService?>(null) }
 
@@ -271,7 +273,8 @@ fun Main() {
             }
             bindService()
         },
-        devicesState = devicesState
+        devicesState = devicesState,
+        initialScreens = initialScreens
     )
 }
 

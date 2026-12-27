@@ -34,17 +34,20 @@ object GestureFeedback {
 
     private val soundsLoaded = AtomicBoolean(false)
 
-    private val soundPool = SoundPool.Builder()
-        .setMaxStreams(3)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .setFlags(AudioAttributes.FLAG_AUDIBILITY_ENFORCED)
-                .build()
-        )
-        .build()
+    private lateinit var context: Context
 
+    private val soundPool by lazy {
+        SoundPool.Builder()
+            .setMaxStreams(3)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .setFlags(AudioAttributes.FLAG_AUDIBILITY_ENFORCED)
+                    .build()
+            )
+            .build()
+    }
 
     private var soundId = 0
     private var confirmYesId = 0
@@ -69,10 +72,14 @@ object GestureFeedback {
     private val RIGHT_VOLUME = Pair(0.0f, 1.0f)
     private val VERTICAL_VOLUME = Pair(1.0f, 1.0f)
 
-    fun init (context: Context) {
-        soundId = soundPool.load(context, R.raw.blip_no, 1)
-        confirmYesId = soundPool.load(context, R.raw.confirm_yes, 1)
-        confirmNoId = soundPool.load(context, R.raw.confirm_no, 1)
+    fun init(context: Context) {
+        this.context = context.applicationContext
+    }
+
+    /** Loads the sounds, which are only needed once a gesture is being waited for. */
+    @Synchronized
+    fun prepare() {
+        if (soundId != 0) return
 
         soundPool.setOnLoadCompleteListener { _, _, _ ->
             Log.d(TAG, "Sounds loaded")
@@ -80,6 +87,10 @@ object GestureFeedback {
 
             soundPool.play(soundId, 0.0f, 0.0f, 1, 0, 1.0f)
         }
+
+        soundId = soundPool.load(context, R.raw.blip_no, 1)
+        confirmYesId = soundPool.load(context, R.raw.confirm_yes, 1)
+        confirmNoId = soundPool.load(context, R.raw.confirm_no, 1)
     }
 
     fun playDirectional(isVertical: Boolean, value: Double) {

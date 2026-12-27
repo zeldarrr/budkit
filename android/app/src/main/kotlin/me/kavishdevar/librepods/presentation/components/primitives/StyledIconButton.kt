@@ -36,9 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -75,6 +77,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tanh
 
+private val MaterialIconButtonSize = 48.dp
+
 @Composable
 fun StyledIconButton(
     modifier: Modifier = Modifier,
@@ -89,42 +93,53 @@ fun StyledIconButton(
 
     when (design.system) {
         DesignSystem.Material -> {
+            val materialModifier = modifier.size(MaterialIconButtonSize)
+            val shapes = IconButtonDefaults.shapes(
+                shape = IconButtonDefaults.mediumRoundShape,
+                pressedShape = IconButtonDefaults.mediumPressedShape
+            )
+
             when (materialButtonStyle) {
                 MaterialButtonStyle.Tonal -> {
                     FilledTonalIconButton(
                         onClick = onClick,
+                        shapes = shapes,
                         enabled = enabled,
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        content()
-                    }
+                        modifier = materialModifier,
+                        content = content
+                    )
                 }
                 MaterialButtonStyle.Filled -> {
                     FilledIconButton(
                         onClick = onClick,
+                        shapes = shapes,
                         enabled = enabled,
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        content()
-                    }
+                        modifier = materialModifier,
+                        content = content
+                    )
                 }
                 MaterialButtonStyle.Outlined -> {
                     OutlinedIconButton(
                         onClick = onClick,
+                        shapes = shapes,
                         enabled = enabled,
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        content()
-                    }
+                        modifier = materialModifier,
+                        content = content
+                    )
                 }
                 MaterialButtonStyle.Normal -> {
-                    IconButton(
+                    // callers give the icon the "onBackground" color, so the container stays neutral
+                    FilledTonalIconButton(
                         onClick = onClick,
+                        shapes = shapes,
                         enabled = enabled,
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        content()
-                    }
+                        modifier = materialModifier,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = if (surfaceColor.isSpecified) surfaceColor else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (surfaceColor.isSpecified) contentColorFor(surfaceColor) else MaterialTheme.colorScheme.onSurface
+                        ),
+                        content = content
+                    )
                 }
             }
         }

@@ -57,28 +57,32 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_power"
                     android:visibility="gone"
-                    android:tint="@color/white"
-                    tools:ignore="HardcodedText" />
+                    android:background="@drawable/shape_widget_charging"
+                    android:padding="3dp"
+                    android:tint="@color/widget_progress"
+                    tools:ignore="UseAppTint" />
                 <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/shape_widget_cookie"
+                    android:padding="10dp"
                     android:src="@drawable/ic_smartphone"
-                    android:tint="@color/white"
+                    android:tint="@color/widget_on_container"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    tools:ignore="HardcodedText" />
+                    tools:ignore="UseAppTint" />
             </FrameLayout>
             <TextView
                 android:id="@+id/phone_battery_widget"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="24sp"
-                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:textColor="@color/widget_on_surface"
+                android:maxLines="1"
                 android:fontFamily="@font/inter"
                 android:gravity="center"
-                android:textFontWeight="300"
-                android:text="Phone"
-                tools:ignore="HardcodedText" />
+                android:textFontWeight="600"
+                android:text="@string/phone" />
         </LinearLayout>
 
         <LinearLayout
@@ -119,28 +123,32 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_power"
                     android:visibility="gone"
-                    android:tint="@color/white"
-                    tools:ignore="HardcodedText" />
+                    android:background="@drawable/shape_widget_charging"
+                    android:padding="3dp"
+                    android:tint="@color/widget_progress"
+                    tools:ignore="UseAppTint" />
                 <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/shape_widget_cookie"
+                    android:padding="10dp"
                     android:src="@drawable/airpods_pro_left_notification"
-                    android:tint="@color/white"
+                    android:tint="@color/widget_on_container"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    tools:ignore="HardcodedText" />
+                    tools:ignore="UseAppTint" />
             </FrameLayout>
             <TextView
                 android:id="@+id/left_battery_widget"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="24sp"
-                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:textColor="@color/widget_on_surface"
+                android:maxLines="1"
                 android:fontFamily="@font/inter"
                 android:gravity="center"
-                android:textFontWeight="300"
-                android:text="Left"
-                tools:ignore="HardcodedText" />
+                android:textFontWeight="600"
+                android:text="@string/left" />
         </LinearLayout>
 
         <LinearLayout
@@ -180,28 +188,32 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_power"
                     android:visibility="gone"
-                    android:tint="@color/white"
-                    tools:ignore="HardcodedText" />
+                    android:background="@drawable/shape_widget_charging"
+                    android:padding="3dp"
+                    android:tint="@color/widget_progress"
+                    tools:ignore="UseAppTint" />
                 <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/shape_widget_cookie"
+                    android:padding="10dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/airpods_pro_right_notification"
-                    android:tint="@color/white"
+                    android:tint="@color/widget_on_container"
                     android:layout_gravity="center"
-                    tools:ignore="HardcodedText" />
+                    tools:ignore="UseAppTint" />
             </FrameLayout>
             <TextView
                 android:id="@+id/right_battery_widget"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="24sp"
-                android:textFontWeight="300"
-                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:textFontWeight="600"
+                android:textColor="@color/widget_on_surface"
+                android:maxLines="1"
                 android:fontFamily="@font/inter"
                 android:gravity="center"
-                android:text="Right"
-                tools:ignore="HardcodedText" />
+                android:text="@string/right" />
         </LinearLayout>
 
         <LinearLayout
@@ -241,28 +253,32 @@
                     android:layout_gravity="top|center_horizontal"
                     android:src="@drawable/ic_power"
                     android:visibility="gone"
-                    android:tint="@color/white"
-                    tools:ignore="HardcodedText" />
+                    android:background="@drawable/shape_widget_charging"
+                    android:padding="3dp"
+                    android:tint="@color/widget_progress"
+                    tools:ignore="UseAppTint" />
                 <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/shape_widget_cookie"
+                    android:padding="10dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/airpods_pro_case_notification"
-                    android:tint="@color/white"
+                    android:tint="@color/widget_on_container"
                     android:layout_gravity="center"
-                    tools:ignore="HardcodedText" />
+                    tools:ignore="UseAppTint" />
             </FrameLayout>
             <TextView
                 android:id="@+id/case_battery_widget"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="24sp"
-                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:textColor="@color/widget_on_surface"
+                android:maxLines="1"
                 android:gravity="center"
                 android:fontFamily="@font/inter"
-                android:textFontWeight="300"
-                android:text="Case"
-                tools:ignore="HardcodedText" />
+                android:textFontWeight="600"
+                android:text="@string/case_alt" />
         </LinearLayout>
     </LinearLayout>
 </RelativeLayout>

@@ -25,12 +25,10 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.Wallpapers.GREEN_DOMINATED_EXAMPLE
 import androidx.compose.ui.unit.dp
-import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalDesign
-import me.kavishdevar.librepods.presentation.design.sectionHeader
 
 @Composable
 fun StyledList(
@@ -47,54 +45,42 @@ fun StyledList(
         scope.content()
     }
 
-    val design = LocalDesign.current
-    val m3eEnabled = design.system == DesignSystem.Material
+    val m3eEnabled = LocalDesign.current.system == DesignSystem.Material
 
     Column {
         title?.let {
-            Box(
-                modifier = Modifier
-                    .background(if (surfaceColor.isSpecified) surfaceColor else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = if (m3eEnabled) 12.dp else 4.dp)
-            ) {
-                Text(
-                    text = it,
-                    color = if (m3eEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.sectionHeader,
-                    style = MaterialTheme.typography.labelMediumEmphasized
-                )
-            }
+            StyledSectionTitle(
+                text = it,
+                appleStyle = MaterialTheme.typography.labelMediumEmphasized,
+                appleBackground = if (surfaceColor.isSpecified) surfaceColor else MaterialTheme.colorScheme.surface
+            )
         }
-        val scrollState = rememberScrollState()
+        if (m3eEnabled && description != null) {
+            StyledListDescription(description)
+        }
+
+        val shape = RoundedCornerShape(if (m3eEnabled) GroupedListDefaults.OuterCorner else 28.dp)
         Column(
             modifier = modifier
                 .fillMaxWidth()
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
-                .background(
-                    color = if (m3eEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(if (m3eEnabled) 24.dp else 28.dp)
+                .then(
+                    if (m3eEnabled) Modifier else Modifier.background(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = shape
+                    )
                 )
-                .clip(RoundedCornerShape(if (m3eEnabled) 24.dp else 28.dp))
-                .then(if (scrollEnabled) Modifier.verticalScroll(scrollState) else Modifier)
+                .clip(shape)
+                .then(if (scrollEnabled) Modifier.verticalScroll(rememberScrollState()) else Modifier)
         ) {
-            if (m3eEnabled && description != null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground.copy(0.8f),
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
             scope.items.forEachIndexed { index, item ->
                 item(index, scope.items.size)
             }
-            Spacer(modifier = Modifier.height(if(m3eEnabled) 4.dp else 0.dp))
         }
         if (!m3eEnabled && description != null) {
             Box(
                 modifier = Modifier
-                    .background(if (surfaceColor.isSpecified) surfaceColor else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
+                    .background(if (surfaceColor.isSpecified) surfaceColor else MaterialTheme.colorScheme.surface)
                     .padding(vertical = 8.dp, horizontal = 16.dp)
             ) {
                 Text(

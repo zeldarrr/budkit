@@ -19,7 +19,6 @@
 package me.kavishdevar.librepods.presentation.screens.apple
 
 import android.util.Log
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,15 +27,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -48,8 +46,12 @@ import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
 import me.kavishdevar.librepods.core.bluetooth.att.types.HearingAidSettings
+import me.kavishdevar.librepods.core.bluetooth.att.types.leftAmplification
 import me.kavishdevar.librepods.core.bluetooth.att.types.parseHearingAidSettingsResponse
+import me.kavishdevar.librepods.core.bluetooth.att.types.rightAmplification
 import me.kavishdevar.librepods.core.bluetooth.att.types.sendHearingAidSettings
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
@@ -65,7 +67,7 @@ fun HearingAidAdjustmentsScreen(
     navigateBack: (() -> Unit)?
 ) {
     val verticalScrollState = rememberScrollState()
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
 
     val state = uiState.state
 
@@ -79,8 +81,6 @@ fun HearingAidAdjustmentsScreen(
     val leftEQ = rememberSaveable { mutableStateOf(FloatArray(8)) }
     val rightEQ = rememberSaveable { mutableStateOf(FloatArray(8)) }
     val ownVoiceAmplification = rememberSaveable { mutableFloatStateOf(0.5f) }
-
-    val initialized = rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         viewModel.observeATTCharacteristic(ATTHandle.HEARING_AID)
@@ -108,7 +108,23 @@ fun HearingAidAdjustmentsScreen(
         )
     ) }
 
+    fun currentValues() = listOf(
+        amplificationSliderValue.floatValue,
+        balanceSliderValue.floatValue,
+        toneSliderValue.floatValue,
+        conversationBoostEnabled.value,
+        ambientNoiseReductionSliderValue.floatValue,
+        ownVoiceAmplification.floatValue
+    )
+
+    // What AirPods are known to have. Only a difference with it, so an edit of the user, is ever sent.
+    val syncedValues = remember { mutableStateOf<List<Any>?>(null) }
+    val currentData = rememberUpdatedState(state.hearingAidData)
+
     LaunchedEffect(state.hearingAidData) {
+        // don't overwrite an edit that wasn't sent yet
+        if (syncedValues.value != null && syncedValues.value != currentValues()) return@LaunchedEffect
+
         parseHearingAidSettingsResponse(state.hearingAidData)?.let { parsed ->
             amplificationSliderValue.floatValue = parsed.netAmplification
             balanceSliderValue.floatValue = parsed.balance
@@ -118,28 +134,15 @@ fun HearingAidAdjustmentsScreen(
             leftEQ.value = parsed.leftEQ.copyOf()
             rightEQ.value = parsed.rightEQ.copyOf()
             ownVoiceAmplification.floatValue = parsed.ownVoiceAmplification
-            initialized.value = true
+            syncedValues.value = currentValues()
         }
     }
 
     LaunchedEffect(Unit) {
-        snapshotFlow {
-            listOf(
-                amplificationSliderValue.floatValue,
-                balanceSliderValue.floatValue,
-                toneSliderValue.floatValue,
-                conversationBoostEnabled.value,
-                ambientNoiseReductionSliderValue.floatValue,
-                ownVoiceAmplification.floatValue,
-                leftEQ.value,
-                rightEQ.value,
-                initialized.value
-            )
-        }
+        snapshotFlow { currentValues() }
             .debounce(300.milliseconds)
             .collect { values ->
-                val isInitialized = values[8] as Boolean
-                if (!isInitialized) return@collect
+                if (syncedValues.value == null || syncedValues.value == values) return@collect
 
                 val amplification = values[0] as Float
                 val balance = values[1] as Float
@@ -147,14 +150,12 @@ fun HearingAidAdjustmentsScreen(
                 val conversationBoost = values[3] as Boolean
                 val ambientNoise = values[4] as Float
                 val ownVoice = values[5] as Float
-                val leftEqVal = values[6] as FloatArray
-                val rightEqVal = values[7] as FloatArray
 
                 hearingAidSettings.value = HearingAidSettings(
-                    leftEQ = leftEqVal,
-                    rightEQ = rightEqVal,
-                    leftAmplification = amplification + if (balance < 0) -balance else 0f,
-                    rightAmplification = amplification + if (balance > 0) balance else 0f,
+                    leftEQ = leftEQ.value,
+                    rightEQ = rightEQ.value,
+                    leftAmplification = leftAmplification(amplification, balance),
+                    rightAmplification = rightAmplification(amplification, balance),
                     leftTone = tone,
                     rightTone = tone,
                     leftConversationBoost = conversationBoost,
@@ -167,7 +168,8 @@ fun HearingAidAdjustmentsScreen(
                 )
 
                 Log.d(TAG, "Updated settings: ${hearingAidSettings.value}")
-                sendHearingAidSettings(state.hearingAidData, hearingAidSettings.value, viewModel::writeATTCharacteristic)
+                syncedValues.value = values
+                sendHearingAidSettings(currentData.value, hearingAidSettings.value, viewModel::writeATTCharacteristic)
             }
     }
 
@@ -178,6 +180,7 @@ fun HearingAidAdjustmentsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(verticalScrollState)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

@@ -6,7 +6,6 @@ import me.kavishdevar.librepods.database.apple.AppleDao
 import me.kavishdevar.librepods.database.apple.AppleEntity
 import me.kavishdevar.librepods.core.devices.AppleMetadata
 import me.kavishdevar.librepods.core.devices.AppleSettings
-import me.kavishdevar.librepods.core.devices.AppleState
 
 //private const val TAG = "AppleRepository"
 class AppleRepository(
@@ -35,22 +34,5 @@ class AppleRepository(
 //        Log.d(TAG, "Saving AppleCache for $macAddress: $cache")
         dao.saveCache(macAddress, cache)
 //        Log.i(TAG, "Saved AppleCache for $macAddress: $cache")
-    }
-
-    suspend fun saveCacheFromState(macAddress: MacAddress, state: AppleState) {
-//        Log.d(TAG, "Saving AppleCache from AppleState for ${macAddress.toRedactedString()}")
-        val cache = try {
-            AppleCache(
-                capabilities = state.capabilities,
-                magicKeys = state.magicKeys,
-                controlStates = state.controlStates,
-            )
-        } catch (e: Exception) {
-//            Log.e(TAG, "Failed to create AppleCache from AppleState for ${macAddress.toRedactedString()}", e)
-            return
-        }
-
-        saveCache(macAddress, cache)
-//        Log.i(TAG, "Saved AppleCache from AppleState for ${macAddress.toRedactedString()}: $cache")
     }
 }

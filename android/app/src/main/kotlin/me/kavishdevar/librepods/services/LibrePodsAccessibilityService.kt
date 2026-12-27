@@ -51,8 +51,12 @@ class LibrePodsAccessibilityService: AccessibilityService() {
         try {
             if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 val packageName = event.packageName?.toString() ?: return
-                val isCamera = cameraPackages.contains(packageName) || packageName.contains("camera", ignoreCase = true)
-                isCameraOpen.value = isCamera
+                if (cameraPackages.contains(packageName) || packageName.contains("camera", ignoreCase = true)) {
+                    isCameraOpen.value = true
+                } else if (event.className?.startsWith("android.") != true) {
+                    // toasts, panels and overlays have the class of a view or of a dialog, the camera is still open below
+                    isCameraOpen.value = false
+                }
             }
         } catch (e: Exception) {
             Log.e("OptionalAccessibility", "Error handling accessibility event", e)

@@ -26,21 +26,26 @@ fun NavigationRoot(
     updatesShown: () -> Unit = {},
     showOnboarding: Boolean = false,
     onboardingComplete: () -> Unit = {},
-    devicesState: State<Map<MacAddress, Device<*, *, *>>>
+    devicesState: State<Map<MacAddress, Device<*, *, *>>>,
+    initialScreens: List<Screen> = emptyList()
 ) {
     val devices by devicesState
 
     val backStack = rememberScreenNavBackStack(
-        when {
-            showOnboarding -> Screen.Onboarding
+        *when {
+            showOnboarding -> arrayOf(Screen.Onboarding)
 //            showReleaseNotes -> Screen.ReleaseNotes // disabled until I figure out better way to present updates WITH NEW CONFIGS so users don't have to go to settings and find out what's new
-            else -> Screen.DeviceList
+            initialScreens.isNotEmpty() -> initialScreens.toTypedArray()
+            else -> arrayOf(Screen.DeviceList)
         }
     )
 
     val connectedDevice = devices.values.firstOrNull { it.connectionState.collectAsState().value == ConnectionState.CONNECTED }
 
     LaunchedEffect(connectedDevice) {
+        // another app asked for a page, which must not be covered by this one
+        if (initialScreens.isNotEmpty()) return@LaunchedEffect
+
         if (connectedDevice != null && !showReleaseNotes) {
             val targetScreen = when (connectedDevice) {
                 is AppleDevice -> Screen.AppleScreen(connectedDevice.macAddress)

@@ -8,6 +8,7 @@ data class AppStateEntity(
     @PrimaryKey
     val id: Int = 0,
 
+    // nothing uses it any more, but removing a column needs a migration
     val isPremium: Boolean = false,
 
     val hasCompletedOnboarding: Boolean = false,
@@ -18,5 +19,6 @@ data class AppStateEntity(
 
     val reviewPrompted: Boolean = false,
 
+    // same
     val timeUntilFOSSPremiumExpiry: Long = 0L,
 )

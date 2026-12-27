@@ -57,7 +57,6 @@ import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
-import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
@@ -80,11 +79,13 @@ fun BatteryIndicator(
 ) {
     val design = LocalDesign.current
     val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val batteryFillColor = if (battery.status != BatteryStatus.DISCONNECTED) {
-        if (battery.level > 25) if (isDarkTheme) Color(0xFF2ED158) else Color(0xFF35C759)
-            else if (isDarkTheme) Color(0xFFFC4244) else Color(0xFFfe373C)
-        }
-        else MaterialTheme.colorScheme.surfaceContainerHighest
+    val low = battery.level <= 25
+    val batteryFillColor = when {
+        battery.status == BatteryStatus.DISCONNECTED -> MaterialTheme.colorScheme.surfaceContainerHighest
+        design.system == DesignSystem.Material -> if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+        low -> if (isDarkTheme) Color(0xFFFC4244) else Color(0xFFfe373C)
+        else -> if (isDarkTheme) Color(0xFF2ED158) else Color(0xFF35C759)
+    }
 
     val charging = battery.status == BatteryStatus.CHARGING || battery.status == BatteryStatus.OPTIMIZED_CHARGING
     val scaleAnim = remember { Animatable(if (charging) 1f else 0f) }
@@ -98,7 +99,7 @@ fun BatteryIndicator(
 
     Column(
         modifier = Modifier
-            .background(if (surfaceColor.isSpecified) surfaceColor else if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer) // just for haze to work
+            .background(if (surfaceColor.isSpecified) surfaceColor else MaterialTheme.colorScheme.surface) // just for haze to work
             .padding(4.dp)
             .visible(battery.level > 0),
         horizontalAlignment = Alignment.CenterHorizontally

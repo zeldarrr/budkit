@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,8 +67,31 @@ class AppleDevice(
     )
     val microphoneFrames = _microphoneFrames.asSharedFlow()
 
+    private val _signal = MutableStateFlow<Signal?>(null)
+    /** How strong the last advertisement was. They're sent whether the buds are connected or not. */
+    val signal = _signal.asStateFlow()
+
+    internal fun updateSignal(rssi: Int) {
+        _signal.value = Signal(rssi, SystemClock.elapsedRealtime())
+    }
+
+    /** @param receivedAt from [SystemClock.elapsedRealtime] */
+    data class Signal(val rssi: Int, val receivedAt: Long)
+
     private val _connectionNumber = MutableStateFlow(0)
     override val connectionNumber = _connectionNumber.asStateFlow()
+
+    // true once the init sequence is done; AirPods ignore anything sent before that
+    private val _aacpReady = MutableStateFlow(false)
+    val aacpReady = _aacpReady.asStateFlow()
+
+    internal fun updateAacpReady(ready: Boolean) {
+        // AirPods stop the stream when disconnecting
+        if (!ready) synchronized(microphoneUsers) { microphoneUsers.clear() }
+        _aacpReady.value = ready
+    }
+
+    private val microphoneUsers = mutableSetOf<MicrophoneUser>()
 
     fun loadInitialState(state: AppleState, settings: AppleSettings, metadata: AppleMetadata) {
         _state.value = state
@@ -134,7 +158,9 @@ class AppleDevice(
         }
 
         if (currentState == ConnectionState.AVAILABLE) {
-            connect()
+            // connecting can take several seconds, and devices are created on the main thread when the app starts
+            _connectionState.value = ConnectionState.CONNECTING
+            CoroutineScope(Dispatchers.IO).launch { connect() }
         }
     }
 
@@ -144,16 +170,6 @@ class AppleDevice(
         }
 
         val success = aacp.connect() // && att.connect()
-
-        CoroutineScope(Dispatchers.IO).launch {
-            _state.update {
-                it.copy(
-                    loudSoundReductionEnabled = readATTCharacteristic(ATTHandle.LOUD_SOUND_REDUCTION)?.getOrNull(0)?.toInt() == 1,
-                    transparencyData = readATTCharacteristic(ATTHandle.TRANSPARENCY)?: byteArrayOf(),
-                    hearingAidData = readATTCharacteristic(ATTHandle.HEARING_AID)?: byteArrayOf()
-                )
-            }
-        }
 
         _connectionState.update {
             if (success) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED
@@ -196,44 +212,60 @@ class AppleDevice(
     fun setControlCommand(identifier: ControlCommandIdentifier, value: Int): Boolean = aacp.sendControlCommand(identifier.value, value)
     fun setControlCommand(identifier: ControlCommandIdentifier, value: Boolean): Boolean = aacp.sendControlCommand(identifier.value, value)
 
+    // AirPods only answer these to hosts that identify as Apple devices
+    suspend fun loadATTCharacteristics() = att.readCharacteristics(*ATTHandle.entries.toTypedArray())
+        .forEach { (handle, value) -> updateATTState(handle, value) }
+
     suspend fun writeATTCharacteristic(handle: ATTHandle, value: ByteArray): Boolean {
-        val success = att.writeCharacteristic(handle, value)
-        if (success) {
-            when (handle) {
-                ATTHandle.LOUD_SOUND_REDUCTION -> _state.update { it.copy(loudSoundReductionEnabled = value.getOrNull(0)?.toInt() == 1) }
-                ATTHandle.TRANSPARENCY -> _state.update { it.copy(transparencyData = value) }
-                ATTHandle.HEARING_AID -> _state.update { it.copy(hearingAidData = value) }
-            }
+        if (!att.writeCharacteristic(handle, value)) return false
+
+        // AirPods also acknowledge writes from hosts that don't identify as Apple devices, but ignore them. And the old
+        // value can still be there for a moment after a write that worked
+        var actual = readATTCharacteristic(handle) ?: value
+        var attempts = 1
+        while (!actual.contentEquals(value) && attempts++ < 4) {
+            delay(150.milliseconds)
+            actual = readATTCharacteristic(handle) ?: value
         }
-        return success
+        updateATTState(handle, actual)
+        return actual.contentEquals(value)
+    }
+
+    private fun updateATTState(handle: ATTHandle, value: ByteArray) = _state.update {
+        when (handle) {
+            ATTHandle.LOUD_SOUND_REDUCTION -> it.copy(loudSoundReductionEnabled = value.getOrNull(0)?.toInt() == 1)
+            ATTHandle.TRANSPARENCY -> it.copy(transparencyData = value)
+            ATTHandle.HEARING_AID -> it.copy(hearingAidData = value)
+        }
     }
 
     // can't use att notifications; keeping ATT connected causes airpods to disconnect every few seconds for some reason
     // we will poll the characteristic every 1 seconds instead.
     fun observeATTCharacteristic(handle: ATTHandle): Job = CoroutineScope(Dispatchers.IO).launch {
         while (true) {
-            val value = readATTCharacteristic(handle)
-            if (value != null) {
-                when (handle) {
-                    ATTHandle.LOUD_SOUND_REDUCTION -> _state.update { it.copy(loudSoundReductionEnabled = value.getOrNull(0)?.toInt() == 1) }
-                    ATTHandle.TRANSPARENCY -> _state.update { it.copy(transparencyData = value) }
-                    ATTHandle.HEARING_AID -> _state.update { it.copy(hearingAidData = value) }
-                }
-            }
+            readATTCharacteristic(handle)?.let { updateATTState(handle, it) }
             delay(1000.milliseconds)
         }
     }
 
     suspend fun readATTCharacteristic(handle: ATTHandle): ByteArray? = att.readCharacteristic(handle)
 
-    fun requestMicrophoneStream() = aacp.requestMicrophoneStream()
-    fun endMicrophoneStream() {
-        aacp.endMicrophoneStream()
-        reconnectA2dp()
+    fun requestMicrophoneStream(user: MicrophoneUser) = synchronized(microphoneUsers) {
+        microphoneUsers += user
+        aacp.requestMicrophoneStream()
+    }
+
+    fun endMicrophoneStream(user: MicrophoneUser) {
+        synchronized(microphoneUsers) {
+            if (!microphoneUsers.remove(user) || microphoneUsers.isNotEmpty()) return
+            aacp.endMicrophoneStream()
+        }
+        // interrupts what is playing, so not every time another app stops recording
+        if (user == MicrophoneUser.RECORDING) reconnectA2dp()
     }
 
     fun startRecording(recording: Recording) {
-        requestMicrophoneStream()
+        requestMicrophoneStream(MicrophoneUser.RECORDING)
         updateState {
             it.copy(
                 recordingState = RecordingState(
@@ -244,7 +276,7 @@ class AppleDevice(
         }
     }
     fun stopRecording() {
-        endMicrophoneStream()
+        endMicrophoneStream(MicrophoneUser.RECORDING)
         updateState {
             it.copy(
                 recordingState = RecordingState(
@@ -267,6 +299,25 @@ class AppleDevice(
         setControlCommand(ControlCommandIdentifier.LISTENING_MODE_CONFIGS, newValue)
     }
 
+    fun cycleListeningMode() {
+        val controlStates = state.value.controlStates
+        val configs = controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.getOrNull(0)?.toInt() ?: return
+        val offAllowed = controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.getOrNull(0) == 0x01.toByte()
+        val currentMode = controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt()
+
+        val enabledModes = buildList {
+            if ((configs and 0x01) != 0 && offAllowed) add(1)
+            if ((configs and 0x04) != 0) add(3)
+            if ((configs and 0x08) != 0) add(4)
+            if ((configs and 0x02) != 0) add(2)
+        }
+        if (enabledModes.isEmpty()) return
+
+        // indexOf is -1 when the current mode isn't part of the cycle, which correctly starts at the first one
+        val nextMode = enabledModes[(enabledModes.indexOf(currentMode) + 1) % enabledModes.size]
+        setControlCommand(ControlCommandIdentifier.LISTENING_MODE, nextMode)
+    }
+
     fun setLongPressAction(side: String, action: StemAction) {
         _settings.update {
             if (side.lowercase() == "left") it.copy(leftLongPressAction = action) else it.copy(rightLongPressAction = action)
@@ -280,6 +331,10 @@ class AppleDevice(
         }
     }
 
+    /** Set while something needs reports more often than [AppleSettings.headTrackingInterval], whoever starts them. */
+    @Volatile
+    var maxHeadTrackingInterval: Duration? = null
+
     fun startHeadTracking() {
         val sensorServiceType = when (metadata.value.model) {
             AirPodsModel.AIRPODS_5,
@@ -292,7 +347,7 @@ class AppleDevice(
         }
         aacp.setSensorServiceReportInterval(
             sensorServiceType = sensorServiceType,
-            interval = _settings.value.headTrackingInterval
+            interval = settings.value.headTrackingInterval.coerceAtMost(maxHeadTrackingInterval ?: Duration.INFINITE)
         )
         _state.update {
             it.copy(
@@ -398,21 +453,12 @@ class AppleDevice(
     }
 
     fun sendRawPacket(data: ByteArray): Boolean = aacp.sendRawPacket(data)
+}
 
-////    private val _cameraAction = MutableStateFlow(
-////        sharedPreferences.getString("camera_action", null)
-////            ?.let { value -> StemPressType.entries.find { it.name == value } })
-////
-////    val cameraAction: StateFlow<StemPressType?> = _cameraAction
-////
-////    fun setCameraAction(action: StemPressType?) {
-////        sharedPreferences.edit {
-////            if (action == null) remove("camera_action")
-////            else putString("camera_action", action.name)
-////        }
-////        _cameraAction.value = action
-////    }
-
+enum class MicrophoneUser {
+    RECORDING,
+    OTHER_APPS,
+    INTERCOM
 }
 
 private fun countEnabledModes(byteValue: Int): Int {

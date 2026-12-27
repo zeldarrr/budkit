@@ -26,17 +26,18 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -54,38 +55,36 @@ import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryDetailMode
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryInlineDetail
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryRow
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.ColorStyle
+import me.kavishdevar.librepods.presentation.components.primitives.GroupedListDefaults
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
-import me.kavishdevar.librepods.presentation.design.LocalDesign
 
 @Composable
 fun OpenSourceLicensesScreen(
     navigateBack: (() -> Unit)?
 ) {
-    val design = LocalDesign.current
-
     StyledScaffold(
         title = stringResource(R.string.open_source_licenses),
         navigateBack = navigateBack
     ) { topPadding, bottomPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(Modifier.height(topPadding))
+        val libraries by produceLibraries(R.raw.aboutlibraries)
 
-            val libraries by produceLibraries(R.raw.aboutlibraries)
+        val count = libraries?.libraries?.size ?: 0
 
-            val count = libraries?.libraries?.size ?: 0
-
+        if (libraries == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                LoadingIndicator()
+            }
+        } else {
             LibrariesContainer(
                 libraries = libraries,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
 
-                contentPadding = PaddingValues(top = 16.dp, bottom = bottomPadding),
+                contentPadding = PaddingValues(top = topPadding + 16.dp, bottom = bottomPadding + 16.dp),
 
                 badges = LibraryBadges(version = true),
 
@@ -94,17 +93,17 @@ fun OpenSourceLicensesScreen(
 
                 colors = LibraryDefaults.libraryColors(
                     libraryBackgroundColor = MaterialTheme.colorScheme.surface,
-                    libraryContentColor = MaterialTheme.colorScheme.onBackground,
+                    libraryContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
 
                 variantColors = LibraryDefaults.m3VariantColors(
-                    rowBackground = if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
+                    rowBackground = MaterialTheme.colorScheme.surfaceContainerHigh,
                     rowOnBackground = MaterialTheme.colorScheme.onSurface,
-                    rowExpandedBackground = if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
+                    rowExpandedBackground = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
 
                 divider = {
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(GroupedListDefaults.Gap))
                 },
 
                 libraryRow = { index, library, expanded, toggle, style ->
@@ -122,15 +121,10 @@ fun OpenSourceLicensesScreen(
                         },
                         label = "bottomCorner"
                     ) { expanded ->
-                        if (expanded) 0.dp else if (index == count - 1) 24.dp else 8.dp
+                        if (expanded) 0.dp else if (index == count - 1) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
                     }
 
-                    val topCorner = when {
-                        count == 1 -> 24.dp
-                        index == 0 -> 24.dp
-                        index == count - 1 -> 8.dp
-                        else -> 8.dp
-                    }
+                    val topCorner = if (index == 0) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
 
                     val shape = RoundedCornerShape(
                         topStart = topCorner,
@@ -174,17 +168,15 @@ fun OpenSourceLicensesScreen(
                             modifier = Modifier
                                 .clip(
                                     RoundedCornerShape(
-                                        bottomStart = if (index == count - 1) 24.dp else 8.dp,
-                                        bottomEnd = if (index == count - 1) 24.dp else 8.dp
+                                        bottomStart = if (index == count - 1) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner,
+                                        bottomEnd = if (index == count - 1) GroupedListDefaults.OuterCorner else GroupedListDefaults.InnerCorner
                                     )
                                 )
-                                .background(if (design.colorStyle == ColorStyle.Custom) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         )
                     }
                 }
             )
-
-            Spacer(Modifier.height(bottomPadding))
         }
     }
 }

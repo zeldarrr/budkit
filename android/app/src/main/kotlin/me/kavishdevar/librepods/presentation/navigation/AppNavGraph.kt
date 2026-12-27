@@ -11,6 +11,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -36,9 +37,14 @@ fun AppNavGraph(
     val devices by devicesState
     val context = LocalContext.current
 
-    val appDataRepository by lazy { (context.applicationContext as LibrePodsApplication).appDataRepository }
-    val recordingRepository by lazy { (context.applicationContext as LibrePodsApplication).recordingRepository }
-    val heartRateRepository by lazy { (context.applicationContext as LibrePodsApplication).heartRateRepository }
+    val application = remember(context) { context.applicationContext as LibrePodsApplication }
+    val appDataRepository = remember(application) { application.appDataRepository }
+    val recordingRepository = remember(application) { application.recordingRepository }
+    val heartRateRepository = remember(application) { application.heartRateRepository }
+
+    val currentShowReleaseNotes by rememberUpdatedState(showReleaseNotes)
+    val currentUpdatesShown by rememberUpdatedState(updatesShown)
+    val currentOnboardingComplete by rememberUpdatedState(onboardingComplete)
 
     val currentDevice: Device<*, *, *>? = devices[backStack.lastOrNull()?.let { (it as? DeviceScreen)?.macAddress }]
 
@@ -72,17 +78,46 @@ fun AppNavGraph(
     }
 
     val appSettings by appDataRepository.settings.collectAsState()
+    val swipeAnywhereForBack by rememberUpdatedState(appSettings.swipeAnywhereForBack)
 
-    val sceneStrategy = remember(appSettings.swipeAnywhereForBack) {
-        SwipeBackSceneStrategy<Screen>(
-            enabled = appSettings.swipeAnywhereForBack,
-            backRequests = backRequests,
-            onDismiss = {
-                if (backStack.size > 1) {
-                    backStack.removeAt(backStack.lastIndex)
-                }
+    val goBack = remember(backStack) {
+        {
+            if (backStack.size > 1) {
+                backStack.removeAt(backStack.lastIndex)
             }
+        }
+    }
+
+    val sceneStrategies = remember(backStack, goBack) {
+        listOf(
+            SwipeBackSceneStrategy<Screen>(
+                backStackSize = { backStack.size },
+                swipeEnabled = { swipeAnywhereForBack },
+                backRequests = backRequests,
+                onDismiss = goBack
+            )
         )
+    }
+
+    // The entries are compared by their content, so this has to stay the same instance. Everything
+    // that changes over time is read inside of the entry.
+    val entryProvider = remember(backStack, devicesState, application) {
+        { screen: Screen ->
+            NavEntry(screen) {
+                RenderScreenContent(
+                    screen = screen,
+                    backStack = backStack,
+                    backRequests = backRequests,
+                    devices = devicesState.value,
+                    appDataRepository = appDataRepository,
+                    recordingRepository = recordingRepository,
+                    heartRateRepository = heartRateRepository,
+                    showReleaseNotes = currentShowReleaseNotes,
+                    updatesShown = { currentUpdatesShown() },
+                    onboardingComplete = { currentOnboardingComplete() }
+                )
+            }
+        }
     }
 
     SharedTransitionLayout {
@@ -92,28 +127,10 @@ fun AppNavGraph(
             NavDisplay(
                 sharedTransitionScope = this,
                 backStack = backStack,
-                sceneStrategies = listOf(sceneStrategy),
-                onBack = {
-                    if (backStack.size > 1) {
-                        backStack.removeAt(backStack.lastIndex)
-                    }
-                },
-                entryProvider = { screen ->
-                    NavEntry(screen) {
-                        RenderScreenContent(
-                            screen = screen,
-                            backStack = backStack,
-                            backRequests = backRequests,
-                            devices = devices,
-                            appDataRepository = appDataRepository,
-                            recordingRepository = recordingRepository,
-                            heartRateRepository = heartRateRepository,
-                            showReleaseNotes = showReleaseNotes,
-                            updatesShown = updatesShown,
-                            onboardingComplete = onboardingComplete
-                        )
-                    }
-                },
+                sceneStrategies = sceneStrategies,
+                onBack = goBack,
+                entryProvider = entryProvider,
+                // the scene animates the screens on its own
                 transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                 popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                 predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None }

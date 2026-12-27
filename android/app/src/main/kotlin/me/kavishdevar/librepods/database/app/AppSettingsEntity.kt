@@ -27,8 +27,10 @@ data class AppSettingsEntity(
     @ColumnInfo(defaultValue = "Material")
     val designSystem: DesignSystem = DesignSystem.Material,
 
+    // The column defaults only apply to rows from before a column existed, so they stay as they were.
+    // The Kotlin defaults are what a new install gets.
     @ColumnInfo(defaultValue = "Default")
-    val colorStyle: ColorStyle = ColorStyle.Default,
+    val colorStyle: ColorStyle = ColorStyle.Wallpaper,
 
     @ColumnInfo(defaultValue = "TonalSpot")
     val paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
@@ -42,7 +44,7 @@ data class AppSettingsEntity(
     val iconStyle: IconStyle = IconStyle.Material,
 
     @ColumnInfo(defaultValue = "1")
-    val blurTopBarInMaterial: Boolean = true,
+    val blurTopBarInMaterial: Boolean = false,
 
     @ColumnInfo(defaultValue = "0")
     @FloatRange(-1.0, 1.0) val contrastLevel: Double = 0.0,

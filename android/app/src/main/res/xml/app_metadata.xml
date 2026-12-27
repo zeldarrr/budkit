@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:displayDescription="@string/app_functions_description"
+    appfn:instructions="Controls AirPods connected to this phone: status and battery, connection, listening modes, spatial audio, gestures and other settings, finding them, heart rate and recordings.
+
+Operational patterns:
+- 'deviceId' can be left out in every function when a single pair of AirPods is paired or connected. Otherwise it is an 'id' or a 'name' from 'listAirPods'.
+- Most settings can only be changed while the AirPods are connected. 'connect' connects them.
+- 'getSettings' tells which settings these AirPods have: the ones they don't have are null.
+- 'openPage' gives access to the settings that have no function.
+
+Constraints:
+- The functions about the heart rate and the recordings are disabled until the user allows them, in the page that 'openPage' opens with CONTROL_BY_OTHER_APPS.
+- The volume, the hearing aid and hearing protection can't be changed." />

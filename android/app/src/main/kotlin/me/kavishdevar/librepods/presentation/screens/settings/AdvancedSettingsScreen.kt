@@ -1,0 +1,148 @@
+/*
+    LibrePods - AirPods liberated from Apple’s ecosystem
+    Copyright (C) 2025 LibrePods contributors
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+package me.kavishdevar.librepods.presentation.screens.settings
+
+import android.os.Process
+import android.widget.Toast
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlin.system.exitProcess
+import me.kavishdevar.librepods.LibrePodsApplication
+import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.components.common.AppInfoCard
+import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
+import me.kavishdevar.librepods.presentation.components.primitives.StyledConfirmationDialog
+import me.kavishdevar.librepods.presentation.components.primitives.StyledList
+import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
+import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
+import me.kavishdevar.librepods.presentation.components.primitives.leadingShapedIcon
+import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
+import me.kavishdevar.librepods.presentation.icons.LocalIcons
+import me.kavishdevar.librepods.presentation.icons.SettingsIcons
+import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
+import me.kavishdevar.librepods.utils.XposedState
+
+/** What only helps when something doesn't work. */
+@Composable
+fun AdvancedSettingsScreen(
+    viewModel: AppSettingsViewModel,
+    navigateBack: (() -> Unit)?,
+    navigateToBleSettings: () -> Unit
+) {
+    val context = LocalContext.current
+    val state by viewModel.uiState.collectAsState()
+    val backdrop = rememberLayerBackdrop()
+
+    SettingsPage(
+        title = stringResource(R.string.advanced_options),
+        navigateBack = navigateBack,
+        backdrop = backdrop
+    ) {
+        StyledList(description = stringResource(R.string.do_not_change)) {
+            if (XposedState.isAvailable && XposedState.bluetoothScopeEnabled) {
+                val restartBluetoothText =
+                    stringResource(R.string.found_offset_restart_bluetooth)
+                styledToggle(
+                    label = stringResource(R.string.act_as_an_apple_device) + " (${
+                        stringResource(
+                            R.string.requires_xposed
+                        )
+                    })",
+                    description = stringResource(R.string.act_as_an_apple_device_description),
+                    checked = state.vendorIdHook,
+                    onCheckedChange = { checked ->
+                        Toast.makeText(context, restartBluetoothText, Toast.LENGTH_SHORT).show()
+                        viewModel.setVendorIdHook(checked)
+                    },
+                    leadingContent = leadingShapedIcon(
+                        imageVector = LocalIcons.current.Headphones,
+                        polygon = MaterialShapes.Cookie7Sided
+                    )
+                )
+            }
+
+            styledToggle(
+                label = stringResource(R.string.enable_debug_mode),
+                description = stringResource(R.string.debug_mode_description),
+                checked = state.settings.debugMode,
+                onCheckedChange = { checked ->
+                    viewModel.updateSettings {
+                        it.copy(debugMode = checked)
+                    }
+                },
+                leadingContent = leadingShapedIcon(
+                    imageVector = SettingsIcons.Bug,
+                    polygon = MaterialShapes.Cookie12Sided
+                )
+            )
+
+            styledListItem(
+                contentText = stringResource(R.string.ble_settings),
+                orientation = StyledListItemOrientation.Vertical,
+                onClick = navigateToBleSettings,
+                leadingContent = leadingShapedIcon(
+                    imageVector = LocalIcons.current.Bluetooth,
+                    polygon = MaterialShapes.Sunny
+                )
+            )
+        }
+
+        AppInfoCard()
+
+        StyledListItem(
+            contentText = stringResource(R.string.reset_app_settings),
+            onClick = viewModel::showResetDialog,
+            leadingContent = leadingShapedIcon(
+                imageVector = Icons.Default.Refresh,
+                polygon = MaterialShapes.SoftBurst,
+                containerColor = MaterialTheme.colorScheme.errorContainer
+            )
+        )
+    }
+
+    val showResetDialog = remember(state.showResetDialog) { mutableStateOf(state.showResetDialog) }
+
+    StyledConfirmationDialog(
+        showDialog = showResetDialog,
+        title = stringResource(R.string.reset_app_settings),
+        message = stringResource(R.string.reset_app_settings_description),
+        confirmText = stringResource(R.string.reset),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = {
+            (context.applicationContext as LibrePodsApplication).externalControlRepository.reset()
+            viewModel.resetAppSettings {
+                Process.killProcess(Process.myPid())
+                exitProcess(0)
+            }
+        },
+        onDismiss = viewModel::resetDialogDismissed,
+        backdrop = backdrop
+    )
+}
