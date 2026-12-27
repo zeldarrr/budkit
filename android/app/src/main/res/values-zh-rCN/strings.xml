@@ -65,8 +65,6 @@
     <string name="automatically_connect">自动连接到此设备</string>
     <string name="automatically_connect_description">启用后，AirPods 将尝试自动连接到此设备。否则，它们仅会在上次连接过时尝试自动连接。</string>
     <string name="sleep_detection">入睡时暂停媒体</string>
-    <string name="off_listening_mode">关闭聆听模式</string>
-    <string name="off_listening_mode_description">打开时，AirPods 聆听模式将包含关闭选项。聆听模式设为关闭时，高音量不会降低。</string>
     <string name="microphone">麦克风</string>
     <string name="microphone_mode">麦克风模式</string>
     <string name="microphone_automatic">自动切换 AirPods</string>

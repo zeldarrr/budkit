@@ -68,6 +68,15 @@ data class AirPodsSpec(
     val baseCapabilities: Set<BaseCapability>,
 )
 
+/** In the order they are shown in, empty when they can't be chosen. Off is always possible, see [AppleDevice.setListeningMode]. */
+val AirPodsSpec.listeningModes: List<NoiseControlMode>
+    get() = if (BaseCapability.LISTENING_MODE !in baseCapabilities) emptyList() else listOfNotNull(
+        NoiseControlMode.OFF,
+        NoiseControlMode.TRANSPARENCY,
+        NoiseControlMode.ADAPTIVE.takeIf { BaseCapability.ADAPTIVE_AUDIO in baseCapabilities },
+        NoiseControlMode.NOISE_CANCELLATION
+    )
+
 object AirPodsSpecs {
     internal val specs = mapOf(
         AirPodsModel.AIRPODS_1 to AirPodsSpec(

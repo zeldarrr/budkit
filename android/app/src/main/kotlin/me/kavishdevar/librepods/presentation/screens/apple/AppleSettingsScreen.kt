@@ -92,6 +92,7 @@ import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.DeviceComponentState
 import me.kavishdevar.librepods.core.devices.format
+import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.presentation.components.apple.ActionTile
 import me.kavishdevar.librepods.presentation.components.apple.BatteryRings
 import me.kavishdevar.librepods.presentation.components.apple.DeviceArtwork
@@ -150,6 +151,7 @@ fun AppleSettingsRoute(
         heartRate = { heartRate.value },
 
         setControlCommandInt = { id, value -> viewModel.setControlCommand(id, value) },
+        setListeningMode = { viewModel.setListeningMode(it) },
 
         updateSettings = viewModel::updateSettings,
 
@@ -179,6 +181,7 @@ fun AppleSettingsScreen(
     heartRate: () -> Int?,
 
     setControlCommandInt: (ControlCommandIdentifier, Int) -> Unit,
+    setListeningMode: (Int) -> Unit,
 
     updateSettings: (transform: (AppleSettings) -> AppleSettings) -> Unit,
 
@@ -276,9 +279,9 @@ fun AppleSettingsScreen(
 
                 section("listening_mode", spacing) {
                     NoiseControlSettings(
-                        showOffListeningMode = state.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.getOrNull(0)?.toInt() == 1,
+                        modes = AirPodsSpecs.getSpec(metadata.model).listeningModes,
                         noiseControlModeValue = state.controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt() ?: 3,
-                        onNoiseControlModeChanged = { setControlCommandInt(ControlCommandIdentifier.LISTENING_MODE, it) }
+                        onNoiseControlModeChanged = setListeningMode
                     )
 
                     if (baseCapabilities.contains(BaseCapability.ADAPTIVE_AUDIO)) {
@@ -553,6 +556,7 @@ fun AppleSettingsScreenPreview() {
             heartRate = { 72 },
 
             setControlCommandInt = { _, _ -> },
+            setListeningMode = {},
 
             updateSettings = { _ -> },
 

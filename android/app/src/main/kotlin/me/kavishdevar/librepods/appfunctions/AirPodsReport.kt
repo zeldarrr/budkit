@@ -32,6 +32,7 @@ import me.kavishdevar.librepods.core.devices.BatteryStatus
 import me.kavishdevar.librepods.core.devices.ComponentStatus
 import me.kavishdevar.librepods.core.devices.DeviceComponent
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
+import me.kavishdevar.librepods.core.devices.listeningModes
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -43,17 +44,6 @@ import kotlin.time.toJavaInstant
 
 /** null when it isn't known, or not supported. */
 private fun AppleState.value(identifier: ControlCommandIdentifier): Int? = controlStates[identifier]?.getOrNull(0)?.toInt()
-
-internal fun availableListeningModes(state: AppleState, metadata: AppleMetadata): List<NoiseControlMode> {
-    val capabilities = AirPodsSpecs.getSpec(metadata.model).baseCapabilities
-    if (BaseCapability.LISTENING_MODE !in capabilities) return emptyList()
-    return buildList {
-        if (state.value(ControlCommandIdentifier.ALLOW_OFF_OPTION) == 1) add(NoiseControlMode.OFF)
-        add(NoiseControlMode.TRANSPARENCY)
-        if (BaseCapability.ADAPTIVE_AUDIO in capabilities) add(NoiseControlMode.ADAPTIVE)
-        add(NoiseControlMode.NOISE_CANCELLATION)
-    }
-}
 
 internal fun statusOf(id: String, state: AppleState, metadata: AppleMetadata, isConnected: Boolean): AirPodsStatus {
     val capabilities = AirPodsSpecs.getSpec(metadata.model).baseCapabilities

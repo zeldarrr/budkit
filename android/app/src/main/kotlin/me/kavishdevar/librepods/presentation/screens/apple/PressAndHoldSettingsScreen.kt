@@ -52,9 +52,12 @@ fun LongPress(
     val modes by viewModel.uiState.collectMappedAsState {
         it.state.controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.get(0)?.toInt() ?: 0
     }
-    val offAllowed by viewModel.uiState.collectMappedAsState {
+    // AirPods skip it when it isn't allowed, even if it's part of the modes
+    val isOffAllowed by viewModel.uiState.collectMappedAsState {
         it.state.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.get(0) == 1.toByte()
     }
+
+    val isOffEnabled = isOffAllowed && (modes and 0x01) != 0
 
     val longPressAction = if (name == stringResource(R.string.left)) settings.leftLongPressAction else settings.rightLongPressAction
 
@@ -85,22 +88,20 @@ fun LongPress(
                 title = stringResource(R.string.listening_mode),
                 description = stringResource(R.string.press_and_hold_listening_mode_description)
             ) {
-                if (offAllowed) {
-                    styledListItem(
-                        contentText = stringResource(R.string.off),
-                        supportingText = stringResource(R.string.listening_mode_off_description),
-                        selected = (modes and 0x01) != 0,
-                        onClick = {
-                            viewModel.toggleListeningMode(0x01)
-                        },
-                        leadingContent = {
-                            ModeIcon(
-                                painter = rememberVectorPainter(ExpressiveIcons.NoiseControlOff),
-                                selected = (modes and 0x01) != 0
-                            )
-                        }
-                    )
-                }
+                styledListItem(
+                    contentText = stringResource(R.string.off),
+                    supportingText = stringResource(R.string.listening_mode_off_description),
+                    selected = isOffEnabled,
+                    onClick = {
+                        viewModel.toggleListeningMode(0x01)
+                    },
+                    leadingContent = {
+                        ModeIcon(
+                            painter = rememberVectorPainter(ExpressiveIcons.NoiseControlOff),
+                            selected = isOffEnabled
+                        )
+                    }
+                )
 
                 styledListItem(
                     contentText = stringResource(R.string.transparency),

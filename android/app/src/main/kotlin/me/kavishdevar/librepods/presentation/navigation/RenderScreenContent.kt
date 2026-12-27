@@ -28,6 +28,7 @@ import me.kavishdevar.librepods.presentation.screens.apple.FindScreen
 import me.kavishdevar.librepods.presentation.screens.apple.GestureSpeedScreen
 import me.kavishdevar.librepods.presentation.screens.apple.HeadMouseRoute
 import me.kavishdevar.librepods.presentation.screens.apple.IntercomRoute
+import me.kavishdevar.librepods.presentation.screens.apple.ParametricEqRoute
 import me.kavishdevar.librepods.presentation.screens.apple.PopupSettingsRoute
 import me.kavishdevar.librepods.presentation.screens.apple.SoundGuideRoute
 import me.kavishdevar.librepods.presentation.screens.apple.SoundSettingsScreen
@@ -219,6 +220,7 @@ fun RenderScreenContent(
                 viewModel = appleViewModel(screen) ?: return,
                 navigateBack = navigateBack,
                 navigateToEqualizer = { navigate(Screen.Equalizer(screen.macAddress)) },
+                navigateToParametricEq = { navigate(Screen.ParametricEqualizer(screen.macAddress)) },
                 navigateToSpatialSetup = { navigate(Screen.SpatialSetup(screen.macAddress)) },
                 navigateToTransparency = { navigate(Screen.TransparencyCustomization(screen.macAddress)) }
             )
@@ -361,6 +363,14 @@ fun RenderScreenContent(
         is Screen.Equalizer -> {
             val appleViewModel = appleViewModel(screen) ?: return
             EqualizerRoute(
+                viewModel = appleViewModel,
+                navigateBack = navigateBack
+            )
+        }
+
+        is Screen.ParametricEqualizer -> {
+            val appleViewModel = appleViewModel(screen) ?: return
+            ParametricEqRoute(
                 viewModel = appleViewModel,
                 navigateBack = navigateBack
             )

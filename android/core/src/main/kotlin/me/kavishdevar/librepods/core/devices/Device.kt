@@ -42,6 +42,17 @@ sealed interface Device<S: DeviceState, T: DeviceSettings, M: DeviceMetadata> {
 
     fun disconnect()
 
+    fun onConnectionLost()
+
+    /** Whether Android is connected to it, which doesn't mean that [connect] succeeded. */
+    val isLinkUp: Boolean
+        get() = try {
+            BluetoothDevice::class.java.getMethod("isConnected").invoke(bluetoothDevice) as Boolean
+        } catch (e: Exception) {
+            Log.w(TAG, "couldn't read whether it's connected", e)
+            false
+        }
+
     fun createSocket(uuid: ParcelUuid, psm: Int) = createBluetoothSocket(
         adapter = bluetoothAdapter,
         device = bluetoothDevice,
@@ -133,6 +144,7 @@ sealed interface Device<S: DeviceState, T: DeviceSettings, M: DeviceMetadata> {
                     }
                     else {
                         Log.i(TAG, "not setting connection policy for A2DP, no BLUETOOTH_PRIVILEGED permission. just called connect")
+                        bluetoothAdapter.closeProfileProxy(BluetoothProfile.A2DP, proxy)
                     }
                 }
             }
@@ -163,6 +175,7 @@ sealed interface Device<S: DeviceState, T: DeviceSettings, M: DeviceMetadata> {
                         }
                     } else {
                         Log.d(TAG, "not setting connection policy for HEADSET, no MODIFIY_PHONE_STATE permission")
+                        bluetoothAdapter.closeProfileProxy(BluetoothProfile.HEADSET, proxy)
                     }
                 }
             }
@@ -285,13 +298,13 @@ sealed interface Device<S: DeviceState, T: DeviceSettings, M: DeviceMetadata> {
 
                         CoroutineScope(Dispatchers.IO).launch {
                             delay(500.milliseconds)
-
-                            connectMethod.invoke(proxy, bluetoothDevice)
-
-                            bluetoothAdapter.closeProfileProxy(
-                                BluetoothProfile.A2DP,
-                                a2dp
-                            )
+                            try {
+                                connectMethod.invoke(proxy, bluetoothDevice)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Failed to reconnect A2DP", e)
+                            } finally {
+                                bluetoothAdapter.closeProfileProxy(BluetoothProfile.A2DP, a2dp)
+                            }
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to reconnect A2DP", e)

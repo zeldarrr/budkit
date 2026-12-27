@@ -32,6 +32,9 @@ import kotlin.random.Random
 object GuideSounds {
     const val SAMPLE_RATE = 48_000
 
+    /** Echoes make sounds natural but harder to locate, and here only the direction matters. */
+    const val ROOM = 0.3f
+
     /** This is the right way: two clear notes that go up. */
     val aligned: FloatArray by lazy { mix(note(784f, 0f) + note(1_175f, 0.11f), length = 0.55f) }
 

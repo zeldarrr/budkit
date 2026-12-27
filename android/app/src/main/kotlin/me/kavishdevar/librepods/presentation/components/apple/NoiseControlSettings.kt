@@ -27,7 +27,7 @@ import me.kavishdevar.librepods.core.devices.NoiseControlMode
 @Composable
 fun NoiseControlSettings(
     modifier: Modifier = Modifier,
-    showOffListeningMode: Boolean,
+    modes: List<NoiseControlMode>,
     noiseControlModeValue: Int,
     onNoiseControlModeChanged: (Int) -> Unit,
     showLabels: Boolean = true
@@ -39,14 +39,14 @@ fun NoiseControlSettings(
         ListeningModeSection(
             selected = selected,
             onSelected = onSelected,
-            showOff = showOffListeningMode,
+            modes = modes,
             modifier = modifier
         )
     } else {
         ListeningModeSelector(
             selected = selected,
             onSelected = onSelected,
-            showOff = showOffListeningMode,
+            modes = modes,
             modifier = modifier,
             showLabels = false,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

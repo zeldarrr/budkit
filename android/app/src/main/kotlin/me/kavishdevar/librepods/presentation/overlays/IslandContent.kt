@@ -99,6 +99,7 @@ import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
+import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.presentation.components.apple.BlobShapes
 import me.kavishdevar.librepods.presentation.components.apple.LOW_BATTERY
 import me.kavishdevar.librepods.presentation.components.apple.MorphingBlob
@@ -120,7 +121,6 @@ data class IslandInfo(
     val reversed: Boolean = false,
     val otherDeviceName: String? = null,
 
-    val showOffListeningMode: Boolean = false,
     val listeningMode: Int = 3
 )
 
@@ -484,12 +484,12 @@ private fun ExpandedIsland(
             }
         }
 
-        if (showListeningModes && info.type != IslandType.MOVED_TO_OTHER_DEVICE) {
+        if (showListeningModes && info.spec.listeningModes.isNotEmpty() && info.type != IslandType.MOVED_TO_OTHER_DEVICE) {
             NoiseControlSettings(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                showOffListeningMode = info.showOffListeningMode,
+                modes = info.spec.listeningModes,
                 noiseControlModeValue = info.listeningMode,
                 onNoiseControlModeChanged = {
                     pickedMode = it

@@ -23,6 +23,8 @@ import android.os.IBinder
 import android.util.Log
 import androidx.annotation.Keep
 import kotlin.system.exitProcess
+import me.kavishdevar.librepods.core.data.EqBand
+import me.kavishdevar.librepods.core.data.EqBandType
 import me.kavishdevar.librepods.core.data.SpatialProfile
 
 private const val TAG = "LibrePodsPrivileged"
@@ -104,7 +106,8 @@ class PrivilegedUserService @Keep constructor() : IPrivilegedService.Stub() {
         val appUid = Binder.getCallingUid()
         val identity = Binder.clearCallingIdentity()
         return try {
-            mediaSpatializer = MediaSpatializer(macAddress, appUid, spatialProfile, onError = { exitProcess(1) })
+            mediaSpatializer = MediaSpatializer(macAddress, appUid, spatialProfile, isSpatialized, onError = { exitProcess(1) })
+                .also { it.equalizer = equalizer }
             true
         } catch (e: Throwable) { // reflection can also throw errors
             Log.e(TAG, "couldn't spatialize media", e)
@@ -126,6 +129,23 @@ class PrivilegedUserService @Keep constructor() : IPrivilegedService.Stub() {
     override fun setSpatialProfile(headSize: Float, earNotch: Float, room: Float) {
         spatialProfile = SpatialProfile(headSize, earNotch, room)
         mediaSpatializer?.profile = spatialProfile
+    }
+
+    private var isSpatialized = true
+
+    @Synchronized
+    override fun setSpatialized(isSpatialized: Boolean) {
+        this.isSpatialized = isSpatialized
+    }
+
+    private var equalizer = emptyList<EqBand>()
+
+    @Synchronized
+    override fun setEqualizer(bands: FloatArray) {
+        equalizer = bands.asList().chunked(4) { (type, frequency, gain, q) ->
+            EqBand(EqBandType.entries[type.toInt()], frequency, gain, q)
+        }
+        mediaSpatializer?.equalizer = equalizer
     }
 
     override fun pressKey(keyCode: Int): Boolean = try {

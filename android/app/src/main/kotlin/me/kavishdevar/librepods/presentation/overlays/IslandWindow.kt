@@ -97,8 +97,8 @@ class IslandWindow(
 
     fun updateBatteries(batteries: Set<Battery>) = onMainThread { info = info.copy(batteries = batteries) }
 
-    fun updateListeningMode(mode: Int, showOff: Boolean) = onMainThread {
-        info = info.copy(listeningMode = mode, showOffListeningMode = showOff)
+    fun updateListeningMode(mode: Int) = onMainThread {
+        info = info.copy(listeningMode = mode)
     }
 
     fun close() = onMainThread {

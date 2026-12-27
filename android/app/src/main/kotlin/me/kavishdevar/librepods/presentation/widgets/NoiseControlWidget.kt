@@ -40,10 +40,10 @@ class NoiseControlWidget : AppWidgetProvider() {
     ) {
         for (appWidgetId in appWidgetIds) {
             // the system calls this after a restart too, so reuse what the service last showed instead of clearing it
-            val (listeningMode, showOff) = lastShown[appWidgetId] ?: (null to true)
+            val listeningMode = lastShown[appWidgetId]?.value
             appWidgetManager.updateAppWidget(
                 appWidgetId,
-                createViews(context, appWidgetId, listeningMode, showOff)
+                createViews(context, appWidgetId, listeningMode)
             )
         }
     }
@@ -53,31 +53,31 @@ class NoiseControlWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private val lastShown = ConcurrentHashMap<Int, Pair<Int?, Boolean>>()
+        // null when nothing is connected, which the map can't have
+        private data class ShownMode(val value: Int?)
+
+        private val lastShown = ConcurrentHashMap<Int, ShownMode>()
 
         /** Does nothing when the widget already shows this, see [createViews] for the parameters. */
         fun update(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int,
-            listeningMode: Int?,
-            showOff: Boolean
+            listeningMode: Int?
         ) {
-            if (lastShown[appWidgetId] == listeningMode to showOff) return
-            appWidgetManager.updateAppWidget(appWidgetId, createViews(context, appWidgetId, listeningMode, showOff))
+            if (lastShown[appWidgetId] == ShownMode(listeningMode)) return
+            appWidgetManager.updateAppWidget(appWidgetId, createViews(context, appWidgetId, listeningMode))
         }
 
         /**
          * @param listeningMode the current mode as sent by the AirPods (1 to 4), or null if unknown
-         * @param showOff whether the "Off" button should be visible
          */
         private fun createViews(
             context: Context,
             appWidgetId: Int,
-            listeningMode: Int?,
-            showOff: Boolean
+            listeningMode: Int?
         ): RemoteViews {
-            lastShown[appWidgetId] = listeningMode to showOff
+            lastShown[appWidgetId] = ShownMode(listeningMode)
 
             val views = RemoteViews(context.packageName, R.layout.listening_mode_widget)
 
@@ -107,13 +107,12 @@ class NoiseControlWidget : AppWidgetProvider() {
                 mode = NoiseControlMode.OFF,
                 shape = R.drawable.shape_widget_button_start
             )
-            // becomes the first button when "Off" is hidden
             setupButton(
                 buttonId = R.id.widget_transparency_button,
                 iconId = R.id.widget_transparency_icon,
                 textId = R.id.widget_transparency_text,
                 mode = NoiseControlMode.TRANSPARENCY,
-                shape = if (showOff) R.drawable.shape_widget_button_middle else R.drawable.shape_widget_button_start
+                shape = R.drawable.shape_widget_button_middle
             )
             setupButton(
                 buttonId = R.id.widget_adaptive_button,
@@ -128,17 +127,6 @@ class NoiseControlWidget : AppWidgetProvider() {
                 textId = R.id.widget_anc_text,
                 mode = NoiseControlMode.NOISE_CANCELLATION,
                 shape = R.drawable.shape_widget_button_end
-            )
-
-            views.setViewVisibility(
-                R.id.widget_off_button,
-                if (showOff) View.VISIBLE else View.GONE
-            )
-            views.setViewLayoutMargin(
-                R.id.widget_transparency_button,
-                RemoteViews.MARGIN_START,
-                if (showOff) 2f else 12f,
-                TypedValue.COMPLEX_UNIT_DIP
             )
 
             return views

@@ -110,7 +110,7 @@ fun PopupSettingsRoute(
             application.islandWindow.show(
                 info = uiState.islandInfo(),
                 openApp = {},
-                onListeningModeChanged = { viewModel.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, it) }
+                onListeningModeChanged = { viewModel.setListeningMode(it) }
             )
         },
         tryCard = {
@@ -133,7 +133,6 @@ private fun AppleUiState.islandInfo(): IslandInfo {
         name = metadata.name,
         spec = AirPodsSpecs.getSpec(metadata.model),
         batteries = state.battery,
-        showOffListeningMode = value(ControlCommandIdentifier.ALLOW_OFF_OPTION) == 1,
         listeningMode = value(ControlCommandIdentifier.LISTENING_MODE) ?: 3
     )
 }

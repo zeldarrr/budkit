@@ -68,8 +68,6 @@
     <string name="automatically_connect">Connect automatically</string>
     <string name="automatically_connect_description">Otherwise, they only go back to the last device they were connected to.</string>
     <string name="sleep_detection">Pause media when falling asleep</string>
-    <string name="off_listening_mode">Off Listening Mode</string>
-    <string name="off_listening_mode_description">When this is on, AirPods listening modes will include an Off option. Loud sound levels are not reduced when the listening mode is set to Off.</string>
     <string name="microphone">Microphone</string>
     <string name="microphone_mode">Microphone Mode</string>
     <string name="microphone_automatic">Automatic</string>
@@ -725,4 +723,30 @@
     <string name="look_quiet">Quiet</string>
     <string name="differentiate_without_color_description">Adds signs where only the color shows the state</string>
     <string name="material3e" translatable="false">Material 3 Expressive</string>
+    <string name="parametric_eq">Parametric equalizer</string>
+    <string name="parametric_eq_description">Adjust each frequency precisely</string>
+    <string name="parametric_eq_use">Use the equalizer</string>
+    <string name="parametric_eq_graph">Curve of the equalizer. Each point is a band, that the sliders below can also change</string>
+    <string name="eq_add_band">Add</string>
+    <string name="eq_remove_band">Remove %d</string>
+    <string name="eq_band">Band %d</string>
+    <string name="eq_low_shelf">Everything below</string>
+    <string name="eq_peak">Around</string>
+    <string name="eq_high_shelf">Everything above</string>
+    <string name="eq_frequency">Frequency</string>
+    <string name="eq_gain">Gain</string>
+    <string name="eq_q">Narrowness</string>
+    <string name="eq_presets">Start from</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_bass">More bass</string>
+    <string name="eq_preset_voice">Voices</string>
+    <string name="eq_preset_treble">More treble</string>
+    <string name="eq_preset_soft">Softer</string>
+    <string name="eq_exact">Exact bass</string>
+    <string name="eq_exact_description">Otherwise, small changes below 200 Hz are only approximate. Videos are heard about 0.3 s late.</string>
+    <string name="eq_paste">Paste settings</string>
+    <string name="eq_paste_description">In the format of AutoEQ or Equalizer APO</string>
+    <string name="eq_copy">Copy my settings</string>
+    <string name="eq_copied">Copied</string>
+    <string name="eq_nothing_to_paste">There are no equalizer settings in the clipboard</string>
 </resources>

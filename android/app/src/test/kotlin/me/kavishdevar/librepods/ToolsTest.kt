@@ -20,6 +20,7 @@ package me.kavishdevar.librepods
 
 import me.kavishdevar.librepods.audio.BinauralRenderer
 import me.kavishdevar.librepods.audio.ListeningEnhancer
+import me.kavishdevar.librepods.core.data.SpatialProfile
 import me.kavishdevar.librepods.guide.GuideSounds
 import me.kavishdevar.librepods.guide.LatLon
 import me.kavishdevar.librepods.guide.Routes
@@ -245,15 +246,15 @@ class ToolsTest {
     /** "To the right" is heard from the right. */
     @Test
     fun sidesOfTheGuide() {
-        for (azimuth in listOf(75f, -75f)) {
+        for (azimuth in listOf(75f, -75f, 30f, -30f)) {
             val mono = GuideSounds.turn
             val input = ShortArray(mono.size / 480 * 960) { (mono[it / 2] * 32767).toInt().toShort() }
             val output = ShortArray(input.size)
             val half = azimuth * PI.toFloat() / 360
-            BinauralRenderer(48_000).process(input, output, input.size / 2, floatArrayOf(0f, 0f, sin(half), cos(half)))
+            BinauralRenderer(48_000, SpatialProfile(room = GuideSounds.ROOM)).process(input, output, input.size / 2, floatArrayOf(0f, 0f, sin(half), cos(half)))
             val left = output.filterIndexed { index, _ -> index % 2 == 0 }.sumOf { it.toDouble() * it }
             val right = output.filterIndexed { index, _ -> index % 2 == 1 }.sumOf { it.toDouble() * it }
-            assertTrue("$azimuth: $left, $right", if (azimuth > 0) right > 1.5 * left else left > 1.5 * right)
+            assertTrue("$azimuth: $left, $right", (if (azimuth > 0) right / left else left / right) > if (abs(azimuth) > 45) 1.4 else 1.1)
         }
     }
 

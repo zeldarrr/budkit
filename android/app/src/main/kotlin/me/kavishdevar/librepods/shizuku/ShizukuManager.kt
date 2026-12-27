@@ -103,8 +103,8 @@ object ShizukuManager {
             failures++
             Log.w(TAG, "privileged service failed $failures times", cause)
             emit(null)
-            delay(5.seconds * failures)
-            failures < 5
+            delay((5.seconds * failures).coerceAtMost(60.seconds))
+            true
         }.catch { Log.e(TAG, "giving up on the privileged service", it) }
     }
 

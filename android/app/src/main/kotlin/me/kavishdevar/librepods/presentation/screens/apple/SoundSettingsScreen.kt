@@ -59,6 +59,7 @@ fun SoundSettingsScreen(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?,
     navigateToEqualizer: () -> Unit,
+    navigateToParametricEq: () -> Unit,
     navigateToSpatialSetup: () -> Unit,
     navigateToTransparency: () -> Unit
 ) {
@@ -78,24 +79,28 @@ fun SoundSettingsScreen(
     ) {
         val hasEqualizer = firmware >= 9
         val hasPersonalizedVolume = BaseCapability.ADAPTIVE_VOLUME in capabilities
-        if (hasEqualizer || hasPersonalizedVolume) {
-            StyledList {
-                if (hasEqualizer) {
-                    styledListItem(
-                        contentText = stringResource(R.string.equalizer),
-                        onClick = navigateToEqualizer,
-                        leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq)
-                    )
-                }
-                if (hasPersonalizedVolume) {
-                    val id = ControlCommandIdentifier.ADAPTIVE_VOLUME_CONFIG
-                    styledToggle(
-                        label = stringResource(R.string.personalized_volume),
-                        description = stringResource(R.string.personalized_volume_description),
-                        checked = isOn(id),
-                        onCheckedChange = { viewModel.setControlCommand(id, it) }
-                    )
-                }
+        StyledList {
+            if (hasEqualizer) {
+                styledListItem(
+                    contentText = stringResource(R.string.equalizer),
+                    onClick = navigateToEqualizer,
+                    leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq)
+                )
+            }
+            styledListItem(
+                contentText = stringResource(R.string.parametric_eq),
+                supportingText = stringResource(if (settings.parametricEq.isEnabled) R.string.on else R.string.parametric_eq_description),
+                onClick = navigateToParametricEq,
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.Tune)
+            )
+            if (hasPersonalizedVolume) {
+                val id = ControlCommandIdentifier.ADAPTIVE_VOLUME_CONFIG
+                styledToggle(
+                    label = stringResource(R.string.personalized_volume),
+                    description = stringResource(R.string.personalized_volume_description),
+                    checked = isOn(id),
+                    onCheckedChange = { viewModel.setControlCommand(id, it) }
+                )
             }
         }
 
@@ -104,15 +109,6 @@ fun SoundSettingsScreen(
             val isHearingAidOn = isOn(ControlCommandIdentifier.HEARING_AID) && value(ControlCommandIdentifier.HEARING_AID, 1) == 1
 
             StyledList(title = stringResource(R.string.listening_mode)) {
-                if (hasLoudSoundReduction && firmware >= 8) {
-                    val id = ControlCommandIdentifier.ALLOW_OFF_OPTION
-                    styledToggle(
-                        label = stringResource(R.string.off_listening_mode),
-                        description = stringResource(R.string.off_listening_mode_description),
-                        checked = isOn(id),
-                        onCheckedChange = { viewModel.setControlCommand(id, it) }
-                    )
-                }
 
                 val id = ControlCommandIdentifier.ONE_BUD_ANC_MODE
                 styledToggle(

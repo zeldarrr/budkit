@@ -65,8 +65,6 @@
     <string name="automatically_connect">Conectar a este dispositivo automaticamente</string>
     <string name="automatically_connect_description">Quando habilitado, os AirPods tentarão conectar a este dispositivo automaticamente. Caso contrário, eles tentarão conectar automaticamente apenas quando conectados pela última vez.</string>
     <string name="sleep_detection">Pausar mídia ao adormecer</string>
-    <string name="off_listening_mode">Modo de Escuta Desligado</string>
-    <string name="off_listening_mode_description">Quando isso estiver ativado, os modos de escuta dos AirPods incluirão uma opção Desligado. Os níveis de som alto não são reduzidos quando o modo de escuta está definido como Desligado.</string>
     <string name="microphone">Microfone</string>
     <string name="microphone_mode">Modo do Microfone</string>
     <string name="microphone_automatic">Automático</string>

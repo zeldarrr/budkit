@@ -26,6 +26,7 @@ BudKit starts from the `android/rewrite` branch of LibrePods, at commit [`622161
 | **Basics** | Battery, listening modes, ear detection, conversation detection, renaming, press and hold, widgets, popups | A new Material 3 Expressive design for every page, popup and widget, with settings sorted by topic. You can adjust it: ready-made looks, colors, letters, corners, shapes of the icons, lists and animations |
 | **Heart rate** (AirPods Pro 3) | Live value, storage on the phone, alert above a threshold, sending to Health Connect | Graph of the last hour, day or week, with minimum, average and maximum |
 | **Spatial audio** | – | For everything you play, even stereo music. It follows your head, and a short test adapts it to your ears. Can also give head movements to the spatial audio of Android |
+| **Parametric equalizer** | – | Up to 20 bands that you drag on a curve, for any AirPods. It reads and writes the settings of AutoEQ and Equalizer APO |
 | **Microphone** | Recorder in high quality | The same quality for other apps that record |
 | **Head movements** | Nod or shake to answer calls, posture reminder | Head mouse: move the pointer of a computer |
 | **Intercom** | – | Hear in your AirPods what the phone hears in another room, or talk through its speaker |
@@ -47,14 +48,14 @@ The fork also removes the purchases and the look that imitated Apple, with its b
    - a OnePlus, Oppo or Realme phone with Android 16
 
    Other phones need root and Xposed, [as with LibrePods](https://github.com/librepods-org/librepods/blob/main/android/README.md).
-3. Some features need [Shizuku](https://shizuku.rikka.app), but not root: spatial audio, the microphone for other apps, and photos with the stem. The app tells you when.
+3. Some features need [Shizuku](https://shizuku.rikka.app), but not root: spatial audio, the exact bass of the parametric equalizer, the microphone for other apps, and photos with the stem. The app tells you when.
 
 ## State of this version
 
 This is a beta, tested on a Pixel 10 Pro with AirPods Pro 3. Other models should work as well as with LibrePods, but nobody tried them with BudKit yet.
 
 - **Little or no use outside of tests so far**: the sound guide in the street, following Google Maps and Vela, and the alert when a bud falls.
-- With spatial audio, videos are heard about 0.3 s late: apps don't know about the delay of Bluetooth anymore.
+- With spatial audio, or the exact bass of the parametric equalizer, videos are heard about 0.3 s late: apps don't know about the delay of Bluetooth anymore.
 - AirPods report head movements slowly while their microphone is on, so spatial audio stops following your head.
 - Hearing aid, transparency and connecting to two devices at once still need root: AirPods only offer them to devices that look like Apple's. Adding AirPods to the Find My network isn't possible.
 - Heart rate is for information only. It isn't medical advice.

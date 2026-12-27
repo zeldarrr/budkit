@@ -22,6 +22,7 @@ import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.data.StemPressType
 import me.kavishdevar.librepods.core.devices.AirPodsModel
+import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleMetadata
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.core.devices.AppleState
@@ -33,6 +34,7 @@ import me.kavishdevar.librepods.core.devices.ComponentStatus
 import me.kavishdevar.librepods.core.devices.DeviceComponent
 import me.kavishdevar.librepods.core.devices.DeviceComponentState
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
+import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.presentation.navigation.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,11 +91,9 @@ class AirPodsReportTest {
     }
 
     @Test
-    fun offHasToBeAllowed() {
-        assertFalse(NoiseControlMode.OFF in availableListeningModes(state, pro3))
-        val allowed = state.copy(controlStates = state.controlStates + (ControlCommandIdentifier.ALLOW_OFF_OPTION to byteArrayOf(1)))
-        assertEquals(NoiseControlMode.entries.toSet(), availableListeningModes(allowed, pro3).toSet())
-        assertTrue(availableListeningModes(allowed, AppleMetadata(model = AirPodsModel.AIRPODS_2)).isEmpty())
+    fun offIsAlwaysAvailable() {
+        assertEquals(NoiseControlMode.entries.toSet(), AirPodsSpecs.getSpec(pro3.model).listeningModes.toSet())
+        assertTrue(AirPodsSpecs.getSpec(AirPodsModel.AIRPODS_2).listeningModes.isEmpty())
     }
 
     @Test

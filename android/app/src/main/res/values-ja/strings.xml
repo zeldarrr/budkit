@@ -66,8 +66,6 @@
     <string name="automatically_connect">このデバイスに自動的に接続</string>
     <string name="automatically_connect_description">有効にすると、AirPodsはこのデバイスに自動的に接続しようとします。無効の場合、最後に接続していたのがこのデバイスのときのみ自動接続します。</string>
     <string name="sleep_detection">入眠時にメディアを一時停止</string>
-    <string name="off_listening_mode">“オフ”のリスニングモード</string>
-    <string name="off_listening_mode_description">オンにすると、AirPodsのリスニングモードに「オフ」の選択肢が追加されます。リスニングモードが「オフ」に設定されている場合、大きな音のレベルは低減されません。</string>
     <string name="microphone">マイク</string>
     <string name="microphone_mode">マイクモード</string>
     <string name="microphone_automatic">自動</string>

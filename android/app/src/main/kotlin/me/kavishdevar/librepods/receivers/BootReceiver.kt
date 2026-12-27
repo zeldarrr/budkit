@@ -20,27 +20,24 @@
 
 package me.kavishdevar.librepods.receivers
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.util.Log
 import me.kavishdevar.librepods.services.LibrePodsService
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 class BootReceiver: BroadcastReceiver() {
-    override fun onReceive(context: Context?, intent: Intent?) {
-        when (intent?.action) {
-            Intent.ACTION_MY_PACKAGE_REPLACED -> try { context?.startForegroundService(
-                Intent(
-                    context,
-                    LibrePodsService::class.java
-                )
-            ) } catch (e: Exception) { e.printStackTrace() }
-            Intent.ACTION_BOOT_COMPLETED -> try { context?.startForegroundService(
-                Intent(
-                    context,
-                    LibrePodsService::class.java
-                )
-            ) } catch (e: Exception) { e.printStackTrace() }
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED && intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        // the user didn't finish setting up the app
+        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+        try {
+            context.startForegroundService(Intent(context, LibrePodsService::class.java))
+        } catch (e: Exception) {
+            Log.e("BootReceiver", "couldn't start the service", e)
         }
     }
 }

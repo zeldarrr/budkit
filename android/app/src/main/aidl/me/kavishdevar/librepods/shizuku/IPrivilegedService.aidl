@@ -43,4 +43,8 @@ interface IPrivilegedService {
     void stopMediaSpatializer() = 10;
     // see SpatialProfile
     void setSpatialProfile(float headSize, float earNotch, float room) = 11;
+    // Applied by the media spatializer. For each band: index of its EqBandType, frequency, gain and q
+    void setEqualizer(in float[] bands) = 12;
+    // Before starting the media spatializer: false to only apply the equalizer
+    void setSpatialized(boolean isSpatialized) = 13;
 }

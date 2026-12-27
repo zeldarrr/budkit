@@ -121,6 +121,11 @@ sealed interface Screen: NavKey {
     ): DeviceScreen
 
     @Serializable
+    data class ParametricEqualizer(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
     data class SpatialSetup(
         override val macAddress: MacAddress
     ): DeviceScreen

@@ -1,6 +1,7 @@
 package me.kavishdevar.librepods
 
 import me.kavishdevar.librepods.audio.BinauralRenderer
+import me.kavishdevar.librepods.core.data.SpatialProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +15,7 @@ import kotlin.random.Random
 
 class BinauralRendererTest {
     private val forward = heading(0f)
+    private val withOuterEar = SpatialProfile(earNotch = 7_300f)
 
     @Test
     fun monoInFrontIsBalanced() {
@@ -101,19 +103,19 @@ class BinauralRendererTest {
         assertTrue("step $biggestStep", biggestStep < 900)
     }
 
-    /** What the first version made from a click, where each filter was calculated separately. This must not change by accident. */
+    /** This must not change by accident. When it does on purpose, the values have to be replaced. */
     @Test
     fun clickSoundsTheSame() {
         val input = ShortArray(2400).also { it[0] = 20000; it[1] = 20000 }
         val output = render(input, floatArrayOf(0f, 0f, sin(0.2f), cos(0.2f)))
         val expected = mapOf(
             // directly from the speakers
-            9 to listOf(-339 to -417, 3082 to -398, 7841 to -343, -700 to -296, 17 to -254, 12 to -288, 9 to 596, 7 to 5240),
-            1 to listOf(0 to -115, 0 to 1505, 0 to 15070, 0 to -1172, 0 to -527, 0 to -560, 0 to -546, 0 to -465),
+            9 to listOf(-339 to -409, 3082 to -402, 7841 to -345, -700 to -298, 17 to -256, 12 to -289, 9 to 595, 7 to 5239),
+            1 to listOf(0 to -115, 0 to 1505, 0 to 15070, 0 to -1172, 0 to -527, 0 to -560, 0 to -547, 0 to -455),
             // from the floor
-            219 to listOf(31 to 722, 977 to 705, 507 to 366, 263 to 190, 139 to 99, 74 to 51),
+            219 to listOf(31 to 644, 963 to 610, 475 to 259, 222 to 77, 92 to -16, 25 to -64),
             // from what surrounds the listener
-            528 to listOf(-18 to 0, 4627 to 0, 919 to 0, 361 to 0, 64 to 0, -88 to 0, -160 to 0)
+            528 to listOf(-45 to -35, 4541 to -34, 763 to -32, 191 to -31, -107 to -30, -257 to -29, -323 to -28)
         )
         expected.forEach { (start, frames) ->
             frames.forEachIndexed { index, (left, right) ->
@@ -122,6 +124,37 @@ class BinauralRendererTest {
                 assertEquals("right at $at", right.toFloat(), output[2 * at + 1].toFloat(), 1f)
             }
         }
+    }
+
+    /** What comes later must not cancel the bass of what comes first. */
+    @Test
+    fun keepsTheBass() {
+        listOf(45, 63, 80, 100, 125, 160, 200).forEach { frequency ->
+            val input = tone(frequency)
+            val gain = level(render(input, forward)) - level(input)
+            println("$frequency Hz: $gain dB")
+            assertTrue("$frequency Hz: $gain dB", gain > -4f)
+        }
+    }
+
+    /** The outer ear removes higher frequencies from what is above. */
+    @Test
+    fun noddingChangesTheSound() {
+        fun gain(frequency: Int, degrees: Float): Float {
+            val input = tone(frequency)
+            return level(render(input, nodding(degrees), withOuterEar)) - level(input)
+        }
+        // looking up, the front is lower than the head
+        assertTrue(gain(5_600, 30f) < gain(5_600, -30f) - 3)
+        assertTrue(gain(9_500, 30f) > gain(9_500, -30f) + 3)
+    }
+
+    @Test
+    fun noddingDoesNotClick() {
+        val input = tone(300)
+        val output = render(input, withOuterEar) { nodding(30 * sin(it / 10f)) }
+        val biggestStep = (9600 until output.size - 2).maxOf { abs(output[it + 2] - output[it]) }
+        assertTrue("step $biggestStep", biggestStep < 900)
     }
 
     /** These are calculated in two different ways. */
@@ -163,12 +196,22 @@ class BinauralRendererTest {
         }
     }
 
-    private fun render(input: ShortArray, head: FloatArray) =
-        ShortArray(input.size).also { BinauralRenderer().process(input, it, input.size / 2, head) }
+    private fun nodding(degrees: Float): FloatArray {
+        val half = degrees * PI.toFloat() / 360
+        return floatArrayOf(sin(half), 0f, 0f, cos(half))
+    }
+
+    private fun tone(frequency: Int) =
+        ShortArray(48_000 * 2) { (sin(2 * PI * frequency * (it / 2) / 48_000) * 8000).toInt().toShort() }
+
+    private fun render(input: ShortArray, head: FloatArray, profile: SpatialProfile = SpatialProfile()) =
+        ShortArray(input.size).also { BinauralRenderer(profile = profile).process(input, it, input.size / 2, head) }
 
     /** @param head orientation for each block of 5 ms */
-    private fun render(input: ShortArray, head: (block: Int) -> FloatArray): ShortArray {
-        val renderer = BinauralRenderer()
+    private fun render(
+        input: ShortArray, profile: SpatialProfile = SpatialProfile(), head: (block: Int) -> FloatArray
+    ): ShortArray {
+        val renderer = BinauralRenderer(profile = profile)
         return ShortArray(input.size).also { output ->
             for (start in 0 until input.size / 2 step 240) renderer.process(input, output, 240, head(start / 240), start)
         }

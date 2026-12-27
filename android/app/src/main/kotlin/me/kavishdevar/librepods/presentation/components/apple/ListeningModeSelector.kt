@@ -75,7 +75,7 @@ private const val SELECTED_WEIGHT = 1.2f
 internal fun ListeningModeSection(
     selected: NoiseControlMode,
     onSelected: (NoiseControlMode) -> Unit,
-    showOff: Boolean,
+    modes: List<NoiseControlMode>,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -118,7 +118,7 @@ internal fun ListeningModeSection(
         ListeningModeSelector(
             selected = selected,
             onSelected = onSelected,
-            showOff = showOff
+            modes = modes
         )
     }
 }
@@ -131,22 +131,13 @@ internal fun ListeningModeSection(
 internal fun ListeningModeSelector(
     selected: NoiseControlMode,
     onSelected: (NoiseControlMode) -> Unit,
-    showOff: Boolean,
+    modes: List<NoiseControlMode>,
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh
 ) {
     val haptics = LocalHapticFeedback.current
     val labelsFit = LocalDensity.current.fontScale <= MAX_LABEL_FONT_SCALE
-
-    val modes = remember(showOff) {
-        listOfNotNull(
-            NoiseControlMode.OFF.takeIf { showOff },
-            NoiseControlMode.TRANSPARENCY,
-            NoiseControlMode.ADAPTIVE,
-            NoiseControlMode.NOISE_CANCELLATION
-        )
-    }
 
     val labelWidth = remember { IntArray(1) }
 

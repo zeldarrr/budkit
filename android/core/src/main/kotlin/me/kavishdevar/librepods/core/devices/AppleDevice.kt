@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.bluetooth.aacp.AACPManager
 import me.kavishdevar.librepods.core.bluetooth.aacp.rtbuddy.proto.SensorServiceType
@@ -33,6 +34,7 @@ import me.kavishdevar.librepods.core.data.recording.Recording
 import me.kavishdevar.librepods.core.data.recording.RecordingState
 import me.kavishdevar.librepods.core.utils.GestureDetector
 import me.kavishdevar.librepods.core.utils.HeadTracking
+import kotlin.coroutines.resume
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -156,43 +158,33 @@ class AppleDevice(
                 name = bluetoothDevice.alias ?: bluetoothDevice.name ?: "Unknown"
             )
         }
-
-        if (currentState == ConnectionState.AVAILABLE) {
-            // connecting can take several seconds, and devices are created on the main thread when the app starts
-            _connectionState.value = ConnectionState.CONNECTING
-            CoroutineScope(Dispatchers.IO).launch { connect() }
-        }
     }
 
+    /** Until they connect again, whether that's asked for or because they were put in the ears. */
+    @Volatile
+    var isDisconnectedOnPurpose = false
+        private set
+
     override fun connect(): Boolean {
-        _connectionState.update {
-            ConnectionState.CONNECTING
-        }
+        isDisconnectedOnPurpose = false
+        if (!aacp.isConnected) _connectionState.value = ConnectionState.CONNECTING
 
-        val success = aacp.connect() // && att.connect()
+        aacp.connect() // && att.connect()
 
-        _connectionState.update {
-            if (success) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED
-        }
+        // it may already be over
+        _connectionState.value = if (aacp.isConnected) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED
         _connectionNumber.update {
             it + 1
         }
 
-        return success
+        return aacp.isConnected
     }
 
+    /** Disconnects from the phone, and stays disconnected. */
     override fun disconnect() {
-        _state.update {
-            it.copy(
-                lastDisconnected = System.currentTimeMillis()
-            )
-        }
-        _connectionState.update {
-            ConnectionState.DISCONNECTING
-        }
-
-        aacp.disconnect()
-//        att.disconnect()
+        isDisconnectedOnPurpose = true
+        _connectionState.value = ConnectionState.DISCONNECTING
+        close()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
             try {
@@ -202,9 +194,39 @@ class AppleDevice(
             }
         }
 
-        _connectionState.update {
-            ConnectionState.DISCONNECTED
+        _connectionState.value = ConnectionState.DISCONNECTED
+    }
+
+    /** For when it already happened. Unlike [disconnect], this leaves alone what may be connected again by now. */
+    override fun onConnectionLost() {
+        close()
+        _connectionState.value = ConnectionState.DISCONNECTED
+    }
+
+    private fun close() {
+        _state.update {
+            it.copy(
+                lastDisconnected = System.currentTimeMillis()
+            )
         }
+        aacp.disconnect()
+//        att.disconnect()
+        gestureDetector.stopDetection()
+    }
+
+    val allowsOffListeningMode: Boolean
+        get() = state.value.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.getOrNull(0) == 0x01.toByte()
+
+    /** @param mode the value of [ControlCommandIdentifier.LISTENING_MODE], see [NoiseControlMode] */
+    fun setListeningMode(mode: Int): Boolean {
+        // recent AirPods ignore it otherwise
+        if (mode == NoiseControlMode.OFF.ordinal + 1) allowOffListeningMode()
+        return setControlCommand(ControlCommandIdentifier.LISTENING_MODE, mode)
+    }
+
+    // always, what is known about it may come from a previous connection
+    private fun allowOffListeningMode() {
+        setControlCommand(ControlCommandIdentifier.ALLOW_OFF_OPTION, true)
     }
 
     fun setControlCommand(identifier: ControlCommandIdentifier, value: ByteArray): Boolean = aacp.sendControlCommand(identifier.value, value)
@@ -294,6 +316,7 @@ class AppleDevice(
             val temp = currentByte and modeBit.inv()
             if (countEnabledModes(temp) >= 2) temp else currentByte
         } else {
+            if (modeBit == 0x01) allowOffListeningMode()
             currentByte or modeBit
         }
         setControlCommand(ControlCommandIdentifier.LISTENING_MODE_CONFIGS, newValue)
@@ -302,11 +325,10 @@ class AppleDevice(
     fun cycleListeningMode() {
         val controlStates = state.value.controlStates
         val configs = controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.getOrNull(0)?.toInt() ?: return
-        val offAllowed = controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.getOrNull(0) == 0x01.toByte()
         val currentMode = controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt()
 
         val enabledModes = buildList {
-            if ((configs and 0x01) != 0 && offAllowed) add(1)
+            if ((configs and 0x01) != 0 && allowsOffListeningMode) add(1)
             if ((configs and 0x04) != 0) add(3)
             if ((configs and 0x08) != 0) add(4)
             if ((configs and 0x02) != 0) add(2)
@@ -315,7 +337,7 @@ class AppleDevice(
 
         // indexOf is -1 when the current mode isn't part of the cycle, which correctly starts at the first one
         val nextMode = enabledModes[(enabledModes.indexOf(currentMode) + 1) % enabledModes.size]
-        setControlCommand(ControlCommandIdentifier.LISTENING_MODE, nextMode)
+        setListeningMode(nextMode)
     }
 
     fun setLongPressAction(side: String, action: StemAction) {
@@ -335,21 +357,22 @@ class AppleDevice(
     @Volatile
     var maxHeadTrackingInterval: Duration? = null
 
-    fun startHeadTracking() {
-        val sensorServiceType = when (metadata.value.model) {
+    private val firmware: Int
+        get() = metadata.value.version3.firstOrNull()?.digitToIntOrNull() ?: 8
+
+    private val headTrackingService: SensorServiceType
+        get() = when (metadata.value.model) {
             AirPodsModel.AIRPODS_5,
-            AirPodsModel.AIRPODS_5_WCC -> {
-                SensorServiceType.CMA_COMMAND
-            }
-            else -> {
-                if (metadata.value.version3.ifBlank { "8" }.first().digitToInt() >= 8) SensorServiceType.DEVMOTION6 else SensorServiceType.ACTIVITY
-            }
+            AirPodsModel.AIRPODS_5_WCC -> SensorServiceType.CMA_COMMAND
+            else -> if (firmware >= 8) SensorServiceType.DEVMOTION6 else SensorServiceType.ACTIVITY
         }
-        aacp.setSensorServiceReportInterval(
-            sensorServiceType = sensorServiceType,
+
+    fun startHeadTracking() {
+        val success = aacp.setSensorServiceReportInterval(
+            sensorServiceType = headTrackingService,
             interval = settings.value.headTrackingInterval.coerceAtMost(maxHeadTrackingInterval ?: Duration.INFINITE)
         )
-        _state.update {
+        if (success) _state.update {
             it.copy(
                 headTrackingState = BuddyState.WAITING
             )
@@ -357,17 +380,8 @@ class AppleDevice(
     }
 
     fun stopHeadTracking() {
-        val sensorServiceType = when (metadata.value.model) {
-            AirPodsModel.AIRPODS_5,
-            AirPodsModel.AIRPODS_5_WCC -> {
-                SensorServiceType.DEVMOTION6
-            }
-            else -> {
-                if (metadata.value.version3.ifBlank { "8" }.first().digitToInt() >= 8) SensorServiceType.DEVMOTION6 else SensorServiceType.ACTIVITY
-            }
-        }
         aacp.setSensorServiceReportInterval(
-            sensorServiceType = sensorServiceType,
+            sensorServiceType = headTrackingService,
             interval = Duration.ZERO
         )
         _state.update {
@@ -376,6 +390,16 @@ class AppleDevice(
             )
         }
         gestureDetector.stopDetection()
+    }
+
+    /** Waits for the user to nod or to shake their head, for as long as it isn't cancelled. */
+    suspend fun awaitHeadGesture(): Boolean = try {
+        suspendCancellableCoroutine { continuation ->
+            gestureDetector.stopDetection()
+            detectHeadGestures { if (continuation.isActive) continuation.resume(it) }
+        }
+    } finally {
+        stopHeadTracking()
     }
 
     // TODO: multiple callbacks
@@ -426,7 +450,7 @@ class AppleDevice(
     // AACPManager sets hrmActive true when a valid reading is received
     fun startHr(): Boolean {
         val success = aacp.setSensorServiceReportInterval(
-            sensorServiceType = if (metadata.value.version3.ifBlank { "8" }.first().digitToInt() >= 9) SensorServiceType.HEARTRATE_COMMAND else SensorServiceType.HEARTRATE,
+            sensorServiceType = if (firmware >= 9) SensorServiceType.HEARTRATE_COMMAND else SensorServiceType.HEARTRATE,
             interval = 1.seconds
         )
         if (success) {
@@ -440,7 +464,7 @@ class AppleDevice(
     }
     fun stopHr(): Boolean {
         val success = aacp.setSensorServiceReportInterval(
-            sensorServiceType = if (metadata.value.version3.ifBlank { "8" }.first().digitToInt() >= 9) SensorServiceType.HEARTRATE_COMMAND else SensorServiceType.HEARTRATE,
+            sensorServiceType = if (firmware >= 9) SensorServiceType.HEARTRATE_COMMAND else SensorServiceType.HEARTRATE,
             interval = Duration.ZERO
         )
         if (state.value.hrmState != BuddyState.INACTIVE && success) _state.update {

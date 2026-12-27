@@ -29,10 +29,12 @@ import android.os.Looper
 import android.os.Process
 import android.util.Log
 import me.kavishdevar.librepods.audio.BinauralRenderer
+import me.kavishdevar.librepods.audio.EqProcessor
 import me.kavishdevar.librepods.audio.HeadInRoom
 import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.abs
+import me.kavishdevar.librepods.core.data.EqBand
 import me.kavishdevar.librepods.core.data.SpatialProfile
 
 private const val TAG = "MediaSpatializer"
@@ -41,11 +43,14 @@ private const val TAG = "MediaSpatializer"
  * Makes the media played by other apps sound like it comes from speakers in a room, whatever its format. Android's own
  * spatial audio only does this with surround sound on many phones, and faces the listener again whenever the phone
  * moves.
+ *
+ * @param isSpatialized false to only apply the equalizer
  */
 class MediaSpatializer(
     private val macAddress: String,
     appUid: Int,
     @Volatile var profile: SpatialProfile,
+    private val isSpatialized: Boolean,
     private val onError: () -> Unit
 ) : AutoCloseable {
     private val policy: LoopbackPolicy
@@ -60,6 +65,9 @@ class MediaSpatializer(
     /** False when playing on the phone's speaker, for example. This only makes sense with the sound in both ears. */
     @Volatile
     private var isRoutedToDevice = true
+
+    @Volatile
+    var equalizer: List<EqBand> = emptyList()
 
     private val startedAt = System.nanoTime()
     private val timestamp = AudioTimestamp()
@@ -147,6 +155,8 @@ class MediaSpatializer(
     private fun renderLoop() {
         var currentProfile = profile
         var binaural = BinauralRenderer(SAMPLE_RATE, currentProfile)
+        var currentEqualizer = emptyList<EqBand>()
+        val equalizerProcessor = EqProcessor()
         val samples = ShortArray(READ_FRAMES * 2)
         val silence = ShortArray(READ_FRAMES * 2)
         var silentFrames = 0
@@ -195,12 +205,19 @@ class MediaSpatializer(
                 binaural = BinauralRenderer(SAMPLE_RATE, currentProfile)
             }
 
+            val newEqualizer = equalizer
+            if (newEqualizer !== currentEqualizer) {
+                currentEqualizer = newEqualizer
+                equalizerProcessor.setBands(newEqualizer)
+            }
+
             for (start in 0 until frames step BLOCK_FRAMES) {
                 val count = minOf(BLOCK_FRAMES, frames - start)
                 val soundLatency = (latency ?: HeadInRoom.DEFAULT_LATENCY) + start.toFloat() / SAMPLE_RATE
                 val orientation = head.advance(count.toFloat() / SAMPLE_RATE, soundLatency)
-                if (isRoutedToDevice) binaural.process(samples, samples, count, orientation, start)
+                if (isRoutedToDevice && isSpatialized) binaural.process(samples, samples, count, orientation, start)
             }
+            if (isRoutedToDevice) equalizerProcessor.process(samples, 0, frames)
             if (speakerGuard.isMuted(isSilent, now())) samples.fill(0)
             if (!write(samples, frames)) return
 

@@ -2,6 +2,7 @@ package me.kavishdevar.librepods.core.devices
 
 import androidx.annotation.IntRange
 import kotlinx.serialization.Serializable
+import me.kavishdevar.librepods.core.data.ParametricEq
 import me.kavishdevar.librepods.core.data.SpatialProfile
 import me.kavishdevar.librepods.core.data.StemAction
 import me.kavishdevar.librepods.core.data.StemPressType
@@ -39,6 +40,7 @@ data class AppleSettings(
     val spatialAudioEnabled: Boolean = false, // Android's own, for surround sound
     val mediaSpatializerEnabled: Boolean = false, // ours, for everything
     val spatialProfile: SpatialProfile = SpatialProfile(),
+    val parametricEq: ParametricEq = ParametricEq(),
     val virtualMicrophoneEnabled: Boolean = false,
 
     val intercomBoost: Float = 32f, // dB

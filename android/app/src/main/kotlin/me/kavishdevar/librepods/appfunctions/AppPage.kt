@@ -36,6 +36,7 @@ enum class AppPage(val isAboutDevice: Boolean, val path: (MacAddress) -> List<Sc
     AIRPODS(true, { emptyList() }),
     SOUND(true, { listOf(Screen.Sound(it)) }),
     EQUALIZER(true, { listOf(Screen.Sound(it), Screen.Equalizer(it)) }),
+    PARAMETRIC_EQUALIZER(true, { listOf(Screen.Sound(it), Screen.ParametricEqualizer(it)) }),
     CONTROLS(true, { listOf(Screen.Controls(it)) }),
     HEAD_GESTURES(true, { listOf(Screen.Controls(it), Screen.HeadTracking(it)) }),
     CAMERA_REMOTE(true, { listOf(Screen.Controls(it), Screen.CameraControl(it)) }),

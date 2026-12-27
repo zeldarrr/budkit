@@ -3,6 +3,7 @@ package me.kavishdevar.librepods.audio
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.pow
@@ -26,7 +27,14 @@ import me.kavishdevar.librepods.core.data.SpatialProfile
  * is left for each path are the loops at the end of this file.
  */
 class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile: SpatialProfile = SpatialProfile()) {
-    private class Source(azimuth: Float, elevation: Float, val gain: Float, val delay: Float, val brightness: Float) {
+    /**
+     * @param treble makes up for the high frequencies that are lost on the way to both ears
+     * @param isEcho whether it comes later than another one with the same sound
+     */
+    private class Source(
+        azimuth: Float, elevation: Float, val gain: Float, val delay: Float, val brightness: Float,
+        val treble: Float = 1f, val isEcho: Boolean = false
+    ) {
         val direction = floatArrayOf(
             sin(radians(azimuth)) * cos(radians(elevation)),
             cos(radians(azimuth)) * cos(radians(elevation)),
@@ -64,8 +72,15 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
         /** The last samples. The current block starts at the position of the renderer. */
         val line = FloatArray(LINE_SIZE)
 
+        /**
+         * The same without the bass, for what is heard later than the direct sound. A few milliseconds are half of a period
+         * of the bass, which would cancel most of it.
+         */
+        val echoLine = FloatArray(LINE_SIZE)
         /** For how many frames there has only been silence. */
         var silence = SILENT_FRAMES
+
+        fun lineOf(source: Source) = if (source.isEcho) echoLine else line
     }
 
     /** What reaches an ear in this block, before the filters that all the paths share, and the state of these. */
@@ -82,24 +97,25 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
         val out = FloatArray(MAX_BLOCK)
     }
 
-    private val center = Channel(listOf(Source(0f, 0f, 1f, 0f, 1f)), reflections(0f))
+    private val center = Channel(listOf(Source(0f, 0f, 1f, 0f, 1f, treble = CENTER_TREBLE)), reflections(0f))
 
     // what differs between left and right is mostly the ambience of the recording, let it surround the listener
     private val left = Channel(
         listOf(
             Source(-SPEAKER_ANGLE, 0f, 1f, 0f, 1f),
-            Source(-SURROUND_ANGLE, 0f, SURROUND_GAIN, milliseconds(11f), 0.5f)
+            Source(-SURROUND_ANGLE, 0f, SURROUND_GAIN, milliseconds(11f), 0.5f, isEcho = true)
         ),
         reflections(-SPEAKER_ANGLE)
     )
     private val right = Channel(
         listOf(
             Source(SPEAKER_ANGLE, 0f, 1f, 0f, 1f),
-            Source(SURROUND_ANGLE, 0f, SURROUND_GAIN, milliseconds(13f), 0.5f)
+            Source(SURROUND_ANGLE, 0f, SURROUND_GAIN, milliseconds(13f), 0.5f, isEcho = true)
         ),
         reflections(SPEAKER_ANGLE)
     )
     private val channels = arrayOf(center, left, right)
+    private val echoFilters = Array(3) { HighPass(sampleRate, ECHO_BASS) }
     private val ears = Array(2) { Ear(if (profile.earNotch > 0) OuterEar(sampleRate, profile.earNotch) else null) }
     private val headRadius = AVERAGE_HEAD_RADIUS * profile.headSize
 
@@ -160,11 +176,11 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
                 // the line is empty and the filters had time to settle
                 if (channel.silence > SILENT_FRAMES) continue
                 if (isMoving) {
-                    for (source in channel.sources) renderMoving(channel.line, source.gain, source.ears[index], ear, count)
-                    for (source in channel.reflections) renderMovingReflection(channel.line, source.ears[index], ear, count)
+                    for (source in channel.sources) renderMoving(channel.lineOf(source), source.gain, source.ears[index], ear, count)
+                    for (source in channel.reflections) renderMovingReflection(channel.echoLine, source.ears[index], ear, count)
                 } else {
-                    for (source in channel.sources) render(channel.line, source.gain, source.ears[index], ear, count)
-                    renderReflections(channel.line, channel.reflections, index, ear, count)
+                    for (source in channel.sources) render(channel.lineOf(source), source.gain, source.ears[index], ear, count)
+                    renderReflections(channel.echoLine, channel.reflections, index, ear, count)
                 }
             }
             finish(ear, count)
@@ -193,7 +209,7 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
                 for (ear in 0..1) {
                     val incidence = incidence(x, ear)
                     source.ears[ear].settle()
-                    source.ears[ear].moveTo(source.delay + earDelay(incidence, headRadius) * sampleRate + 1, shadow(incidence), brightness)
+                    source.ears[ear].moveTo(source.delay + earDelay(incidence, headRadius) * sampleRate + 1, shadow(incidence) * source.treble, brightness)
                 }
             }
             // reflections are quiet and dull, so a gain for each ear is enough
@@ -207,6 +223,10 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
                 }
             }
         }
+        // How high the front is, seen from the head. The outer ear changes with it, which is how that is heard.
+        val height = asin(component(head, center.sources[0].direction, 2).coerceIn(-1f, 1f))
+        for (ear in ears) ear.outerEar?.aim(height)
+
         heldHead = (held ?: FloatArray(4)).also { head.copyInto(it, 0, 0, 4) }
     }
 
@@ -237,16 +257,21 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
         separate(l, r, centerInput, room, previousAmount, (centerAmount - previousAmount) / count, count)
 
         if (position + count > LINE_SIZE) {
-            for (channel in channels) channel.line.copyInto(channel.line, 0, position - HISTORY, position)
+            for (channel in channels) {
+                channel.line.copyInto(channel.line, 0, position - HISTORY, position)
+                channel.echoLine.copyInto(channel.echoLine, 0, position - HISTORY, position)
+            }
             position = HISTORY
         }
-        append(center, centerInput, count)
-        append(left, l, count)
-        append(right, r, count)
+        append(0, centerInput, count)
+        append(1, l, count)
+        append(2, r, count)
     }
 
-    private fun append(channel: Channel, samples: FloatArray, count: Int) {
+    private fun append(index: Int, samples: FloatArray, count: Int) {
+        val channel = channels[index]
         samples.copyInto(channel.line, position, 0, count)
+        echoFilters[index].process(samples, channel.echoLine, position, count)
         channel.silence = if (isSilent(samples, count)) minOf(channel.silence, SILENT_FRAMES) + count else 0
     }
 
@@ -407,6 +432,11 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
         const val SPEAKER_ANGLE = 35f
         const val SURROUND_ANGLE = 115f
         const val SURROUND_GAIN = 0.4f
+        /** The bass that echoes don't have, in Hz. With more, what is a bit above is harder to locate. */
+        const val ECHO_BASS = 140f
+
+        /** What is in front reaches both ears from the side, unlike the speakers, which each face one. */
+        const val CENTER_TREBLE = 1.3f
         const val MAX_CENTER_AMOUNT = 0.85f
         const val BACK_DULLNESS = 0.65f
 
@@ -448,6 +478,7 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
         fun component(q: FloatArray, v: FloatArray, axis: Int): Float {
             val (x, y, z, w) = q
             return when (axis) {
+                2 -> v[0] * 2 * (x * z + y * w) + v[1] * 2 * (y * z - x * w) + v[2] * (1 - 2 * (x * x + y * y))
                 0 -> v[0] * (1 - 2 * (y * y + z * z)) + v[1] * 2 * (x * y + z * w) + v[2] * 2 * (x * z - y * w)
                 else -> v[0] * 2 * (x * y - z * w) + v[1] * (1 - 2 * (x * x + z * z)) + v[2] * 2 * (y * z + x * w)
             }
@@ -458,26 +489,74 @@ class BinauralRenderer(private val sampleRate: Int = 48_000, private val profile
      * What the folds of an outer ear do to the sounds from the front, compared to those from everywhere. The other sources
      * have less of the high frequencies that go through this.
      */
-    private class OuterEar(sampleRate: Int, notch: Float) {
-        private val filters = arrayOf(
-            Peak(sampleRate, frequency = notch, decibels = -15f, q = 2.5f),
-            Peak(sampleRate, frequency = 3_800f, decibels = 3f, q = 0.9f)
-        )
+    private class OuterEar(sampleRate: Int, private val notch: Float) {
+        private val notchFilter = Peak(sampleRate, frequency = notch, decibels = -15f, q = 2.5f)
+        private val filters = arrayOf(notchFilter, Peak(sampleRate, frequency = 3_800f, decibels = 3f, q = 0.9f))
+
+        private var aimedAt = 0f
+
+        /** @param elevation of the source, in radians. The notch is higher for the sounds from above. */
+        fun aim(elevation: Float) {
+            // heads never stay completely still, and nobody hears less than this
+            if (abs(elevation - aimedAt) < 0.01f) return
+            aimedAt = elevation
+            notchFilter.tune(notch * (1 + 0.4f * elevation.coerceIn(-MAX_ELEVATION, MAX_ELEVATION)))
+        }
 
         fun process(samples: FloatArray, count: Int) = filters.forEach { it.process(samples, count) }
+
+        private companion object {
+            const val MAX_ELEVATION = 0.8f
+        }
     }
 
-    /** Raises or lowers the level around a frequency, from the "Audio EQ Cookbook" of R. Bristow-Johnson. */
-    private class Peak(sampleRate: Int, frequency: Float, decibels: Float, q: Float) {
+    /** Removes the frequencies below [frequency], 12 dB per octave. */
+    private class HighPass(sampleRate: Int, frequency: Float) {
         private val b0: Float
-        private val b2: Float
         private val a1: Float
         private val a2: Float
         private var s1 = 0f
         private var s2 = 0f
 
         init {
-            val amplitude = 10f.pow(decibels / 40)
+            val angle = 2 * PI.toFloat() * frequency / sampleRate
+            val alpha = sin(angle) / sqrt(2f)
+            val a0 = 1 + alpha
+            b0 = (1 + cos(angle)) / 2 / a0
+            a1 = -2 * cos(angle) / a0
+            a2 = (1 - alpha) / a0
+        }
+
+        fun process(input: FloatArray, output: FloatArray, at: Int, count: Int) {
+            var s1 = s1
+            var s2 = s2
+            for (i in 0 until count) {
+                val x = input[i] * b0
+                val y = x + s1
+                s1 = -2 * x - a1 * y + s2
+                s2 = x - a2 * y
+                output[at + i] = y
+            }
+            this.s1 = if (abs(s1) < 1e-15f) 0f else s1
+            this.s2 = if (abs(s2) < 1e-15f) 0f else s2
+        }
+    }
+
+    /** Raises or lowers the level around a frequency, from the "Audio EQ Cookbook" of R. Bristow-Johnson. */
+    private class Peak(private val sampleRate: Int, frequency: Float, decibels: Float, private val q: Float) {
+        private val amplitude = 10f.pow(decibels / 40)
+        private var b0 = 1f
+        private var b2 = 0f
+        private var a1 = 0f
+        private var a2 = 0f
+        private var s1 = 0f
+        private var s2 = 0f
+
+        init {
+            tune(frequency)
+        }
+
+        fun tune(frequency: Float) {
             val angle = 2 * PI.toFloat() * frequency / sampleRate
             val alpha = sin(angle) / (2 * q)
             val a0 = 1 + alpha / amplitude

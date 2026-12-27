@@ -65,8 +65,6 @@
     <string name="automatically_connect">Bu cihaza otomatik olarak bağlan</string>
     <string name="automatically_connect_description">Etkinleştirildiğinde, AirPods bu cihaza otomatik olarak bağlanmaya çalışacaktır. Aksi takdirde, yalnızca son bağlandığında otomatik bağlanmaya çalışacaktır.</string>
     <string name="sleep_detection">Uykuya dalarken medyayı duraklat</string>
-    <string name="off_listening_mode">Kapalı Dinleme Modu</string>
-    <string name="off_listening_mode_description">Bu açıkken, AirPods dinleme modları bir Kapalı seçeneği içerecektir. Dinleme modu Kapalı olarak ayarlandığında yüksek ses seviyeleri azaltılmaz.</string>
     <string name="microphone">Mikrofon</string>
     <string name="microphone_mode">Mikrofon Modu</string>
     <string name="microphone_automatic">Otomatik</string>

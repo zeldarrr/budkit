@@ -65,8 +65,6 @@
     <string name="automatically_connect">Automatisch mit diesem Gerät verbinden</string>
     <string name="automatically_connect_description">Wenn aktiviert, versuchen die AirPods, sich automatisch mit diesem Gerät zu verbinden. Sonst nur, wenn sie zuletzt damit verbunden waren.</string>
     <string name="sleep_detection">Medien beim Einschlafen pausieren</string>
-    <string name="off_listening_mode">Hörmodus „Aus“</string>
-    <string name="off_listening_mode_description">Wenn aktiviert, enthält die Auswahl der Hörmodi auch „Aus“. Im Modus „Aus“ werden laute Töne nicht reduziert.</string>
     <string name="microphone">Mikrofon</string>
     <string name="microphone_mode">Mikrofonmodus</string>
     <string name="microphone_automatic">Automatisch</string>

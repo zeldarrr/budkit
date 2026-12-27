@@ -68,6 +68,8 @@ class BLEManager(
         private const val MAX_REJECTED_ADDRESSES = 1000
         private val BATTERY_TIMESTAMP_PRECISION = 10.seconds
         private val LID_TIMEOUT = 6.seconds
+        private val SCAN_RETRY_DELAY = 30.seconds
+        private const val MAX_KNOWN_ADDRESSES = 50
     }
 
     private val bluetoothAdapter: BluetoothAdapter? by lazy {
@@ -89,7 +91,8 @@ class BLEManager(
     private val caseAddressByPublicMac = mutableMapOf<MacAddress, MutableSet<MacAddress>>()
     private val rejectedRandomMac: MutableSet<MacAddress> = ConcurrentHashMap.newKeySet()
 
-    private data class ScanConfig(val scanMode: Int, val reportDelay: Long)
+    /** @param attempt changes to start again with the same settings */
+    private data class ScanConfig(val scanMode: Int, val reportDelay: Long, val attempt: Int = 0)
 
     private val scanConfig = MutableStateFlow(ScanConfig(scanMode, reportDelay))
     private var scanJob: Job? = null
@@ -156,6 +159,15 @@ class BLEManager(
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             scope.launch(advertisementDispatcher) { processScanResult(result) }
+        }
+
+        override fun onScanFailed(errorCode: Int) {
+            Log.e(TAG, "scanning failed: $errorCode")
+            if (errorCode == SCAN_FAILED_ALREADY_STARTED) return
+            scope.launch {
+                delay(SCAN_RETRY_DELAY)
+                scanConfig.update { it.copy(attempt = it.attempt + 1) }
+            }
         }
 
         override fun onBatchScanResults(results: List<ScanResult?>?) {
@@ -363,7 +375,10 @@ class BLEManager(
                 if (verifyRPA(bleMac.value, irk)) {
                     Log.i(TAG, "new RPA verified for device ${macAddress.toRedactedString()}")
                     deviceMac = macAddress
-                    rpasByPublicMac.getOrPut(macAddress) { mutableSetOf() }.add(bleMac)
+                    val addresses = rpasByPublicMac.getOrPut(macAddress) { mutableSetOf() }
+                    // they get a new one every few minutes
+                    if (addresses.size >= MAX_KNOWN_ADDRESSES) addresses.clear()
+                    addresses.add(bleMac)
                 }
             }
         }
@@ -380,6 +395,8 @@ class BLEManager(
         publicMac: MacAddress,
         data: ByteArray
     ) {
+        // the header, the state of the buds, and 16 encrypted bytes
+        if (data.size < 27) return
         lastSeenMap[publicMac] = SystemClock.elapsedRealtime()
         val encrypted = data.copyOfRange(data.size - 16, data.size)
 

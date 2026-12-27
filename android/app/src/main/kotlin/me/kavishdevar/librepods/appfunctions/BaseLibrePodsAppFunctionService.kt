@@ -42,11 +42,13 @@ import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.data.apple.BuddyState
+import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.BaseCapability
 import me.kavishdevar.librepods.core.devices.ComponentStatus
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
+import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.core.utils.HeadTracking
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
@@ -169,7 +171,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
      * Changes the listening mode of connected AirPods.
      *
      * @param mode OFF, NOISE_CANCELLATION to block the noise around, TRANSPARENCY to let it in, or ADAPTIVE to adjust to
-     *   the surroundings. OFF only works when the user allowed it in the settings of the AirPods.
+     *   the surroundings.
      * @param deviceId Id or name of the AirPods. If null, the connected ones.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -182,11 +184,13 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
         val device = access.connectedDevice(deviceId)
         device.requireCapability(BaseCapability.LISTENING_MODE, "listening modes")
 
-        val available = availableListeningModes(device.state.value, device.metadata.value)
+        val available = AirPodsSpecs.getSpec(device.metadata.value.model).listeningModes
         if (wanted !in available) throw RemoteControlException.NotSupported(
             "The $wanted mode isn't available with \"${device.metadata.value.name}\". The available ones are ${available.joinToString()}."
         )
-        device.send(ControlCommandIdentifier.LISTENING_MODE, wanted.commandValue)
+        if (!device.setListeningMode(wanted.commandValue)) {
+            throw RemoteControlException.Failed("The command couldn't be sent to the AirPods.")
+        }
     }
 
     /**
@@ -434,7 +438,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
     /**
      * Gets a way to open a page of BudKit, for what the user has to see or do there. It opens nothing by itself.
      *
-     * @param page AIRPODS for the main page of the AirPods, SOUND, EQUALIZER, CONTROLS, HEAD_GESTURES, CAMERA_REMOTE,
+     * @param page AIRPODS for the main page of the AirPods, SOUND, EQUALIZER, PARAMETRIC_EQUALIZER, CONTROLS, HEAD_GESTURES, CAMERA_REMOTE,
      *   CONNECTION_AND_BATTERY, FIND, HEART_RATE, RECORDER, INTERCOM (to hear and talk to another room), HEAD_MOUSE (to
      *   control a computer) or ABOUT for their other pages. SOUND_GUIDE is where to pick a place to walk to. APP_SETTINGS,
      *   APPEARANCE and CONTROL_BY_OTHER_APPS are the settings of the app.
@@ -445,7 +449,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
     suspend fun openPage(
         @AppFunctionStringValueConstraint(
             enumValues = [
-                "AIRPODS", "SOUND", "EQUALIZER", "CONTROLS", "HEAD_GESTURES", "CAMERA_REMOTE", "CONNECTION_AND_BATTERY", "FIND",
+                "AIRPODS", "SOUND", "EQUALIZER", "PARAMETRIC_EQUALIZER", "CONTROLS", "HEAD_GESTURES", "CAMERA_REMOTE", "CONNECTION_AND_BATTERY", "FIND",
                 "HEART_RATE", "RECORDER", "INTERCOM", "HEAD_MOUSE", "ABOUT", "APP_SETTINGS", "APPEARANCE", "SOUND_GUIDE",
                 "CONTROL_BY_OTHER_APPS"
             ]

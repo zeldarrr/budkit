@@ -75,6 +75,7 @@ import me.kavishdevar.librepods.core.devices.AppleState
 import me.kavishdevar.librepods.core.devices.BaseCapability
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.Device
+import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.presentation.components.apple.ActionTile
 import me.kavishdevar.librepods.presentation.components.apple.BatteryRings
 import me.kavishdevar.librepods.presentation.components.apple.BlobShapes
@@ -293,7 +294,7 @@ private fun DeviceCard(
         if (connected) {
             QuickActions(
                 device = device,
-                capabilities = spec.baseCapabilities,
+                spec = spec,
                 navigateToHeartRateScreen = navigateToHeartRateScreen
             )
         }
@@ -312,9 +313,11 @@ private fun DeviceBattery(device: AppleDevice, spec: AirPodsSpec, modifier: Modi
 @Composable
 private fun QuickActions(
     device: AppleDevice,
-    capabilities: Set<BaseCapability>,
+    spec: AirPodsSpec,
     navigateToHeartRateScreen: () -> Unit
 ) {
+    val capabilities = spec.baseCapabilities
+
     if (capabilities.contains(BaseCapability.LISTENING_MODE)) {
         val mode by device.state.collectMappedAsState { it.listeningMode }
 
@@ -322,10 +325,10 @@ private fun QuickActions(
             selected = noiseControlModeOf(mode),
             onSelected = {
                 commandScope.launch {
-                    device.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, (it.ordinal + 1).toByte())
+                    device.setListeningMode(it.ordinal + 1)
                 }
             },
-            showOff = mode == 1
+            modes = spec.listeningModes
         )
     }
 

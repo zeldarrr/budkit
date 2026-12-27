@@ -20,11 +20,14 @@ package me.kavishdevar.librepods.services
 
 import android.os.RemoteException
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -38,6 +41,8 @@ import me.kavishdevar.librepods.utils.HeadPose
 import me.kavishdevar.librepods.utils.HeadPoseTracker
 import me.kavishdevar.librepods.utils.MediaController
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private const val TAG = "SpatialAudio"
@@ -54,6 +59,7 @@ class SpatialAudioController(private val scope: CoroutineScope) {
                     !ready -> null
                     settings.mediaSpatializerEnabled -> Output.LIBREPODS
                     settings.spatialAudioEnabled -> Output.ANDROID
+                    settings.parametricEq.run { isEnabled && isExact && bands.isNotEmpty() } -> Output.EQUALIZER
                     else -> null
                 }
             }
@@ -61,19 +67,40 @@ class SpatialAudioController(private val scope: CoroutineScope) {
                 .collectLatest { output ->
                     if (output == null) return@collectLatest
                     ShizukuManager.service.collectLatest { service ->
-                        if (service != null) track(device, service, output)
+                        if (service != null) keepTracking(device, service, output)
                     }
                 }
         }
     }
 
-    private enum class Output { ANDROID, LIBREPODS }
+    private enum class Output {
+        ANDROID, LIBREPODS,
+
+        /** The same as [LIBREPODS] without its spatial audio, only for the parametric equalizer. */
+        EQUALIZER
+    }
+
+    /** Tries again when it can't start or stops by itself, for example because the output of the sound is changing. */
+    private suspend fun keepTracking(device: AppleDevice, service: IPrivilegedService, output: Output) {
+        var failures = 0
+        while (true) {
+            val start = TimeSource.Monotonic.markNow()
+            track(device, service, output)
+            // a dead one is replaced, which cancels this
+            if (start.elapsedNow() > 1.minutes) failures = 0
+            failures++
+            delay((3.seconds * failures).coerceAtMost(1.minutes))
+        }
+    }
 
     private suspend fun track(device: AppleDevice, service: IPrivilegedService, output: Output) {
         try {
             val started = when (output) {
                 Output.ANDROID -> service.startHeadTracker(device.macAddress.value)
-                Output.LIBREPODS -> service.startMediaSpatializer(device.macAddress.value)
+                Output.LIBREPODS, Output.EQUALIZER -> {
+                    service.setSpatialized(output == Output.LIBREPODS)
+                    service.startMediaSpatializer(device.macAddress.value)
+                }
             }
             if (!started) {
                 Log.e(TAG, "couldn't start for $output")
@@ -81,9 +108,12 @@ class SpatialAudioController(private val scope: CoroutineScope) {
             }
             Log.i(TAG, "$output started for ${device.macAddress.toRedactedString()}")
 
-            MediaController.isSpatializerOn = output == Output.LIBREPODS
-            device.maxHeadTrackingInterval = MAX_REPORT_INTERVAL
+            MediaController.isSpatializerOn.value = output != Output.ANDROID
             coroutineScope {
+                if (output != Output.ANDROID) launch { sendEqualizer(device, service) }
+                if (output == Output.EQUALIZER) return@coroutineScope
+
+                device.maxHeadTrackingInterval = MAX_REPORT_INTERVAL
                 launch { device.keepReportingHead() }
                 launch {
                     device.settings.map { it.spatialProfile }.distinctUntilChanged().collect {
@@ -95,19 +125,35 @@ class SpatialAudioController(private val scope: CoroutineScope) {
             }
         } catch (e: RemoteException) {
             Log.w(TAG, "the privileged service died", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // what goes wrong in the privileged service is thrown here
+            Log.e(TAG, "couldn't go on with $output", e)
         } finally {
             Log.i(TAG, "stopped for ${device.macAddress.toRedactedString()}")
-            MediaController.isSpatializerOn = false
-            device.maxHeadTrackingInterval = null
-            if (device.aacpReady.value) device.stopHeadTracking()
+            MediaController.isSpatializerOn.value = false
+            if (output != Output.EQUALIZER) {
+                device.maxHeadTrackingInterval = null
+                if (device.aacpReady.value) device.stopHeadTracking()
+            }
             try {
                 when (output) {
                     Output.ANDROID -> service.stopHeadTracker()
-                    Output.LIBREPODS -> service.stopMediaSpatializer()
+                    Output.LIBREPODS, Output.EQUALIZER -> service.stopMediaSpatializer()
                 }
             } catch (e: RemoteException) {
                 Log.d(TAG, "nothing to stop, the privileged service is dead", e)
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "couldn't stop $output", e)
             }
+        }
+    }
+
+    private suspend fun sendEqualizer(device: AppleDevice, service: IPrivilegedService) {
+        device.settings.map { it.parametricEq }.distinctUntilChanged().conflate().collect { eq ->
+            val bands = if (eq.isEnabled) eq.bands else emptyList()
+            service.setEqualizer(bands.flatMap { listOf(it.type.ordinal.toFloat(), it.frequency, it.gain, it.q) }.toFloatArray())
         }
     }
 

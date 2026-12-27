@@ -196,6 +196,8 @@ class AppleViewModel(
     fun setControlCommand(identifier: ControlCommandIdentifier, value: Boolean): Boolean =
         device.setControlCommand(identifier, value)
 
+    fun setListeningMode(mode: Int): Boolean = device.setListeningMode(mode)
+
     fun writeATTCharacteristic(handle: ATTHandle, value: ByteArray) {
         viewModelScope.launch {
             device.writeATTCharacteristic(handle, value)

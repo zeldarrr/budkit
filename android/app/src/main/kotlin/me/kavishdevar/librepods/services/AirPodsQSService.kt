@@ -26,6 +26,7 @@ import android.os.IBinder
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -51,6 +52,7 @@ import me.kavishdevar.librepods.core.devices.AppleState
 import me.kavishdevar.librepods.core.devices.BaseCapability
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
+import me.kavishdevar.librepods.core.devices.listeningModes
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -150,7 +152,7 @@ class AirPodsQSService : TileService() {
         val nextMode = state.availableModes[nextIndex]
 
         Log.d(TAG, "cycling listening mode from ${state.mode} to $nextMode")
-        state.device.setControlCommand(ControlCommandIdentifier.LISTENING_MODE, nextMode)
+        scope.launch(Dispatchers.IO) { state.device.setListeningMode(nextMode) }
     }
 
     private fun observeTileState(service: LibrePodsService): Flow<TileState?> =
@@ -163,7 +165,7 @@ class AirPodsQSService : TileService() {
                         device = device,
                         name = metadata.name,
                         mode = state.controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt(),
-                        availableModes = getAvailableModes(state, metadata)
+                        availableModes = AirPodsSpecs.getSpec(metadata.model).listeningModes.map { it.ordinal + 1 }
                     )
                 }
             }
@@ -182,22 +184,6 @@ class AirPodsQSService : TileService() {
                 }
             }
             .distinctUntilChanged()
-
-    private fun getAvailableModes(state: AppleState, metadata: AppleMetadata): List<Int> {
-        val capabilities = AirPodsSpecs.getSpec(metadata.model).baseCapabilities
-        if (BaseCapability.LISTENING_MODE !in capabilities) return emptyList()
-
-        return buildList {
-            if (state.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.getOrNull(0) == 0x01.toByte()) {
-                add(NoiseControlMode.OFF.ordinal + 1)
-            }
-            add(NoiseControlMode.TRANSPARENCY.ordinal + 1)
-            if (BaseCapability.ADAPTIVE_AUDIO in capabilities) {
-                add(NoiseControlMode.ADAPTIVE.ordinal + 1)
-            }
-            add(NoiseControlMode.NOISE_CANCELLATION.ordinal + 1)
-        }
-    }
 
     private fun updateTile(state: TileState?) {
         val tile = qsTile ?: return

@@ -16,8 +16,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.devices.AppleDevice
@@ -47,6 +49,15 @@ fun AppNavGraph(
     val currentOnboardingComplete by rememberUpdatedState(onboardingComplete)
 
     val currentDevice: Device<*, *, *>? = devices[backStack.lastOrNull()?.let { (it as? DeviceScreen)?.macAddress }]
+
+    // For example opened by an assistant while Bluetooth is off. There would be nothing to see.
+    val isDeviceMissing = currentDevice == null && backStack.lastOrNull() is DeviceScreen
+    LaunchedEffect(isDeviceMissing) {
+        if (!isDeviceMissing) return@LaunchedEffect
+        // they take a moment to load
+        delay(2.seconds)
+        while (backStack.size > 1 && backStack.lastOrNull() is DeviceScreen) backStack.removeAt(backStack.lastIndex)
+    }
 
     LaunchedEffect(currentDevice) {
         val device = currentDevice as? AppleDevice ?: return@LaunchedEffect

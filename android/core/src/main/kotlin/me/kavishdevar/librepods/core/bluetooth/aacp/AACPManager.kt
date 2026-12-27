@@ -23,8 +23,13 @@ import android.os.ParcelUuid
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import me.kavishdevar.librepods.core.bluetooth.aacp.packet.AACPPacket
 import me.kavishdevar.librepods.core.bluetooth.aacp.packet.AACPPacketType
 import me.kavishdevar.librepods.core.bluetooth.aacp.packet.AudioSourcePacket
@@ -55,7 +60,9 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.types.SensorDataWxBuddyPaylo
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.isAsleep
 import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.data.audio.MicrophoneFrame
+import me.kavishdevar.librepods.core.data.audio.MicrophoneState
 import me.kavishdevar.librepods.core.data.heartrate.HeartRateSample
+import me.kavishdevar.librepods.core.data.recording.RecordingState
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
@@ -73,102 +80,143 @@ class AACPManager(private val device: AppleDevice) {
     private val macParts = device.macAddress.value.split(":")
     private val TAG = "AACPManager[${macParts[0]}:${macParts[1]}:${macParts[2]}]"
 
+    @Volatile
     private var socket: BluetoothSocket? = null
+
+    /** False as soon as AirPods or Android closed the connection, unlike [BluetoothSocket.isConnected]. */
+    val isConnected: Boolean
+        get() = socket?.isConnected == true
 
     private val rtBuddyManager = RTBuddyManager(::sendPacket)
 
-    private suspend fun sendDelayedInitPackets() {
-        socket?.let {
-            while (!it.isConnected) {
-                Log.i(TAG, "waiting for connection...")
-                delay(500.milliseconds)
-            }
-            Log.i(TAG, "initializing connection")
+    private val connectAnswers = Channel<Int>(Channel.CONFLATED)
+    private val hasReceivedData = MutableStateFlow(false)
+
+    /**
+     * AirPods sometimes ignore or refuse this while they are waking up, and then never send anything, although they are
+     * connected. So it's only over once they do.
+     */
+    private suspend fun initialize(socket: BluetoothSocket) {
+        repeat(MAX_INIT_ATTEMPTS) { attempt ->
+            if (this.socket !== socket) return
+            Log.i(TAG, "initializing connection, attempt ${attempt + 1}")
 
             connectService4()
-            delay(200.milliseconds)
+            val status = withTimeoutOrNull(CONNECT_ANSWER_TIMEOUT) { connectAnswers.receive() }
+            if (status == null) Log.w(TAG, "no answer to the connection request")
+            else if (status != 0) Log.w(TAG, "connection request answered with 0x${status.toString(16)}")
+
             sendSourceFeatureCapabilities()
-            delay(200.milliseconds)
+            delay(INIT_STEP_DELAY)
             sendNotificationRequest()
-            delay(200.milliseconds)
+            delay(INIT_STEP_DELAY)
             sendCountryCode()
-            delay(200.milliseconds)
+            delay(INIT_STEP_DELAY)
             sendRequestMagicKeys((MagicKeyType.IRK.value + MagicKeyType.ENC_KEY.value).toByte())
-        } ?: run {
-            Log.e(TAG, "socket is null after creation")
+
+            if (withTimeoutOrNull(FIRST_DATA_TIMEOUT) { hasReceivedData.first { it } } != null) {
+                // a disconnect may have happened in the meantime
+                if (this.socket === socket) {
+                    Log.i(TAG, "ready")
+                    device.updateAacpReady(true)
+                }
+                return
+            }
         }
+        Log.w(TAG, "AirPods don't answer, closing the connection")
+        onSocketLost(socket)
     }
 
     // a second caller waits, and then finds that it is already connected
     @Synchronized
     fun connect(): Boolean {
-        if (socket != null && socket!!.isConnected) {
+        if (isConnected) {
             Log.i(TAG, "Already connected")
             return true
         }
-        try {
-            socket = device.createSocket(ParcelUuid.fromString("74ec2172-0bad-4d01-8f77-997b2be0722a"),  4097)
+        val socket = try {
+            device.createSocket(ParcelUuid.fromString("74ec2172-0bad-4d01-8f77-997b2be0722a"), 4097)
         } catch (e: Exception) {
             Log.e(TAG, "failed to create socket", e)
             return false
         }
+        // now, so that disconnect() can interrupt it
+        this.socket = socket
+        hasReceivedData.value = false
+        connectAnswers.tryReceive()
 
-        socket?.let { socket ->
-            try {
-                Log.i(TAG, "connecting...")
-                socket.connect()
-            } catch (e: Exception) {
-                Log.e(TAG, "failed to connect", e)
-                return false
-            }
-
-            if (socket.isConnected) {
-                Log.i(TAG, "connected!")
-            }
-
-            CoroutineScope(Dispatchers.IO).launch {
-                sendDelayedInitPackets()
-                delay(3.seconds) // just android stuff ig
-                sendDelayedInitPackets()
-                // a disconnect may have happened in the meantime
-                if (this@AACPManager.socket === socket && socket.isConnected) device.updateAacpReady(true)
-            }
-
-            CoroutineScope(Dispatchers.IO).launch {
-                Log.i(TAG, "starting to read data...")
-
-                val buffer = ByteArray(1024)
-                while (socket.isConnected) {
-                    try {
-                        val bytesRead = socket.inputStream.read(buffer)
-                        var data: ByteArray
-                        if (bytesRead > 0) {
-                            data = buffer.copyOfRange(0, bytesRead)
-                            try {
-                                processPacket(data)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error processing received packet: ${e.message}")
-                                e.printStackTrace()
-                            }
-
-                        } else if (bytesRead == -1) {
-                            Log.i("AirPodsService", "socket closed (bytesRead = -1)")
-                            break
-                        }
-                    } catch (e: Exception) {
-                        // isConnected stays true until the socket is closed on this side, and reading keeps failing
-                        Log.i(TAG, "Error reading data, we have probably disconnected.", e)
-                        break
-                    }
-                }
-            }
-        } ?: run {
-            Log.e(TAG, "socket is null after creation")
+        // connecting doesn't always time out by itself, and the connections of the other devices wait for this one
+        val watchdog = CoroutineScope(Dispatchers.IO).launch {
+            delay(CONNECT_TIMEOUT)
+            Log.w(TAG, "connecting takes too long, giving up")
+            closeQuietly(socket)
         }
+        try {
+            Log.i(TAG, "connecting...")
+            socket.connect()
+        } catch (e: Exception) {
+            Log.e(TAG, "failed to connect", e)
+            closeQuietly(socket)
+            if (this.socket === socket) this.socket = null
+            return false
+        } finally {
+            watchdog.cancel()
+        }
+        if (this.socket !== socket || !socket.isConnected) {
+            Log.i(TAG, "disconnected while connecting")
+            closeQuietly(socket)
+            if (this.socket === socket) this.socket = null
+            return false
+        }
+        Log.i(TAG, "connected!")
+
+        CoroutineScope(Dispatchers.IO).launch { receive(socket) }
+        CoroutineScope(Dispatchers.IO).launch { initialize(socket) }
         return true
     }
 
+    private fun receive(socket: BluetoothSocket) {
+        Log.i(TAG, "starting to read data...")
+        val buffer = ByteArray(1024)
+        while (this.socket === socket) {
+            val bytesRead = try {
+                socket.inputStream.read(buffer)
+            } catch (e: Exception) {
+                // isConnected stays true until the socket is closed on this side, and reading keeps failing
+                Log.i(TAG, "Error reading data, we have probably disconnected.", e)
+                break
+            }
+            if (bytesRead == -1) {
+                Log.i(TAG, "socket closed (bytesRead = -1)")
+                break
+            }
+            if (bytesRead == 0) continue
+            try {
+                processPacket(buffer.copyOfRange(0, bytesRead))
+            } catch (e: Exception) {
+                Log.e(TAG, "Error processing received packet", e)
+            }
+        }
+        onSocketLost(socket)
+    }
+
+    /** The other side closed it, or it's unusable. Does nothing when it was closed by [disconnect]. */
+    private fun onSocketLost(socket: BluetoothSocket) {
+        if (this.socket !== socket) return
+        Log.i(TAG, "connection lost")
+        device.onConnectionLost()
+    }
+
+    private fun closeQuietly(socket: BluetoothSocket) {
+        try {
+            socket.close()
+        } catch (e: Exception) {
+            Log.w(TAG, "Error closing socket", e)
+        }
+    }
+
     fun sendRawPacket(data: ByteArray): Boolean {
+        if (data.size < 6) return false
         val packet = AACPPacket.createUnknownPacket(
             opcode = MessageOpcode.fromByte(data[4]),
             payload = data.copyOfRange(6, data.size),
@@ -177,6 +225,8 @@ class AACPManager(private val device: AppleDevice) {
         )
         return sendPacket(packet)
     }
+
+    private val sendLock = Any()
 
     fun sendPacket(packet: AACPPacket): Boolean {
         try {
@@ -188,8 +238,10 @@ class AACPManager(private val device: AppleDevice) {
             }
 
             if (socket.isConnected) {
-                socket.outputStream?.write(packet.rawPacket)
-                socket.outputStream?.flush()
+                synchronized(sendLock) {
+                    socket.outputStream?.write(packet.rawPacket)
+                    socket.outputStream?.flush()
+                }
 
                 device.updateState {
                     it.copy(
@@ -210,6 +262,15 @@ class AACPManager(private val device: AppleDevice) {
 
     @OptIn(ExperimentalStdlibApi::class)
     fun processPacket(packet: ByteArray) {
+        if (packet.size >= 6 && packet[0] == AACPPacketType.CONNECT_RESPONSE.value) {
+            connectAnswers.trySend((packet[4].toInt() and 0xFF) or ((packet[5].toInt() and 0xFF) shl 8))
+            return
+        }
+        if (packet.isNotEmpty() && packet[0] == AACPPacketType.DISCONNECT.value) {
+            Log.w(TAG, "AirPods ended the connection")
+            socket?.let { onSocketLost(it) }
+            return
+        }
         if (packet.size < 4 || packet[0] != 0x04.toByte() || packet[1] != 0x00.toByte() || packet[2] != 0x04.toByte() || packet[3] != 0x00.toByte()) {
             Log.w(
                 TAG, "Received packet does not start with expected header: ${
@@ -225,6 +286,7 @@ class AACPManager(private val device: AppleDevice) {
             )
             return
         }
+        hasReceivedData.value = true
 //        Log.d(TAG, "received packet: ${packet.toHexString()}")
         val opcode = packet[4]
         when (MessageOpcode.fromByte(opcode)) {
@@ -297,7 +359,9 @@ class AACPManager(private val device: AppleDevice) {
 
                 Log.i(TAG, "Received control command: ${controlCommand.identifier}, value: ${controlCommand.value.toHexString()}")
 
-                device.updateState {
+                if (listeningModeRequest.isOutdated(controlCommand)) {
+                    Log.d(TAG, "the mode is still the one from before the change")
+                } else device.updateState {
                     it.copy(
                         controlStates = it.controlStates.with(controlCommand.identifier, controlCommand.value)
                     )
@@ -573,7 +637,13 @@ class AACPManager(private val device: AppleDevice) {
                         aacpPackets = it.aacpPackets append informationPacket
                     )
                 }
-                device.updateMetadata { informationPacket.metadata }
+                device.updateMetadata {
+                    // the color comes from the advertisements
+                    informationPacket.metadata.copy(
+                        name = informationPacket.metadata.name.ifBlank { it.name },
+                        color = it.color
+                    )
+                }
             }
 
             MessageOpcode.CUSTOM_EQ -> {
@@ -637,19 +707,60 @@ class AACPManager(private val device: AppleDevice) {
         }
     }
 
+    /**
+     * AirPods answer to a change of the listening mode with the previous one, and only with the new one once they switched,
+     * almost a second later. Without this, the selected button would go back and forth.
+     */
+    private inner class ListeningModeRequest {
+        private var requested: ByteArray? = null
+        private var timeout: Job? = null
+
+        @Synchronized
+        fun start(value: ByteArray) {
+            requested = value
+            timeout?.cancel()
+            timeout = null
+        }
+
+        @Synchronized
+        fun isOutdated(answer: ControlCommand): Boolean {
+            if (answer.identifier != ControlCommandIdentifier.LISTENING_MODE) return false
+            val requested = requested ?: return false
+            timeout?.cancel()
+            if (requested.contentEquals(answer.value)) {
+                this.requested = null
+                return false
+            }
+            // unless it's really what they want
+            timeout = CoroutineScope(Dispatchers.IO).launch {
+                delay(LISTENING_MODE_CHANGE_DURATION)
+                if (!finish(requested)) return@launch
+                device.updateState { it.copy(controlStates = it.controlStates.with(answer.identifier, answer.value)) }
+            }
+            return true
+        }
+
+        @Synchronized
+        private fun finish(request: ByteArray): Boolean = (requested === request).also { if (it) requested = null }
+    }
+
+    private val listeningModeRequest = ListeningModeRequest()
+
     fun sendControlCommand(identifier: Byte, value: ByteArray): Boolean {
         val controlCommandIdentifier = ControlCommandIdentifier.fromByte(identifier) ?: return false
         val controlCommand = ControlCommand(controlCommandIdentifier, value)
 
-        val packet = ControlCommandPacket.create(controlCommand)
+        if (controlCommandIdentifier == ControlCommandIdentifier.LISTENING_MODE) listeningModeRequest.start(value)
+
+        // what AirPods didn't get must not be shown, nor saved
+        if (!sendPacket(ControlCommandPacket.create(controlCommand))) return false
 
         device.updateState {
             it.copy(
                 controlStates = it.controlStates.with(controlCommandIdentifier, value)
             )
         }
-
-        return sendPacket(packet)
+        return true
     }
 
     fun sendControlCommand(identifier: Byte, value: Byte): Boolean = sendControlCommand(identifier, byteArrayOf(value))
@@ -1061,13 +1172,11 @@ class AACPManager(private val device: AppleDevice) {
     }
 
     fun disconnect() {
-        try {
-            socket?.close()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error closing socket", e)
-        }
+        val socket = socket
+        // first, so that receive() knows that it wasn't lost
+        this.socket = null
+        socket?.let { closeQuietly(it) }
         Log.i(TAG, "disconnected")
-        socket = null
         device.updateAacpReady(false)
         device.updateState {
             it.copy(
@@ -1081,7 +1190,11 @@ class AACPManager(private val device: AppleDevice) {
                 aacpPackets = emptyList(),
                 headTrackingState = BuddyState.INACTIVE,
                 hrmState = BuddyState.INACTIVE,
-                currentHeartRate = null
+                currentHeartRate = null,
+                // nothing would end it otherwise
+                recordingState = RecordingState(),
+                microphoneState = MicrophoneState(),
+                conversationAwarenessState = 0
             )
         }
     }
@@ -1149,18 +1262,14 @@ class AACPManager(private val device: AppleDevice) {
         val capabilities = mutableSetOf<CapabilityEntry>()
 
         repeat(capabilityCount) {
-            if (offset >= packet.size) {
-                throw IllegalArgumentException("Unexpected end of packet")
-            }
+            if (offset >= packet.size) return capabilities
 
             val capabilityId = packet[offset++]
             val capability = Capability.fromByte(capabilityId)
-                ?: throw IllegalArgumentException(
-                    "Unknown capability 0x%02X".format(capabilityId.toInt() and 0xFF)
-                )
-
-            if (offset + capability.valueSize > packet.size) {
-                throw IllegalArgumentException("Truncated packet")
+            // a newer firmware may have others, whose size is unknown
+            if (capability == null || offset + capability.valueSize > packet.size) {
+                Log.w(TAG, "Unknown capability 0x%02X, ignoring the rest".format(capabilityId.toInt() and 0xFF))
+                return capabilities
             }
 
             capabilities += CapabilityEntry(
@@ -1273,3 +1382,10 @@ private infix fun Set<CapabilityEntry>.hasSameContentAs(other: Set<CapabilityEnt
     size == other.size && all { entry ->
         other.any { it.capability == entry.capability && it.value.contentEquals(entry.value) }
     }
+
+private const val MAX_INIT_ATTEMPTS = 5
+private val CONNECT_TIMEOUT = 15.seconds
+private val CONNECT_ANSWER_TIMEOUT = 1.seconds
+private val INIT_STEP_DELAY = 200.milliseconds
+private val FIRST_DATA_TIMEOUT = 2.seconds
+private val LISTENING_MODE_CHANGE_DURATION = 2.seconds

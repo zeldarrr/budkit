@@ -174,7 +174,7 @@ class GuidePlayer(private val context: Context, private val profile: SpatialProf
             .setBufferSizeInBytes(BLOCK * 4 * 8)
             .build()
 
-        val renderer = BinauralRenderer(GuideSounds.SAMPLE_RATE, profile)
+        val renderer = BinauralRenderer(GuideSounds.SAMPLE_RATE, profile.copy(room = profile.room * GuideSounds.ROOM))
         val input = ShortArray(BLOCK * 2)
         val output = ShortArray(BLOCK * 2)
         val orientation = floatArrayOf(0f, 0f, 0f, 1f)

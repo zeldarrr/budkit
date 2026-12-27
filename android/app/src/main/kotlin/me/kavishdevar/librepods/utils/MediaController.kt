@@ -32,6 +32,7 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.core.content.edit
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.coroutines.flow.MutableStateFlow
 
 // TODO: fragile play/pause, don't refactor unless needed. userPlayedMedia and iPaused etc. probably should not be here
 object MediaController {
@@ -64,8 +65,7 @@ object MediaController {
     private var lastPauseAt: Long = 0L
 
     /** Whether MediaSpatializer plays what the other apps play. */
-    @Volatile
-    var isSpatializerOn = false
+    val isSpatializerOn = MutableStateFlow(false)
 
     private var musicPlayed: () -> Unit = {}
     private var playbackChanged: (isActive: Boolean) -> Unit = {}
@@ -76,13 +76,14 @@ object MediaController {
         musicPlayed: () -> Unit,
         playbackChanged: (isActive: Boolean) -> Unit
     ) {
+        // the ones of the last service that was started
+        this.musicPlayed = musicPlayed
+        this.playbackChanged = playbackChanged
         if (this::audioManager.isInitialized) {
             return
         }
         this.audioManager = audioManager
         this.preferences = preferences
-        this.musicPlayed = musicPlayed
-        this.playbackChanged = playbackChanged
         Log.d("MediaController", "Initializing MediaController")
 
         audioManager.registerAudioPlaybackCallback(cb, null)
@@ -200,7 +201,7 @@ object MediaController {
     private fun isMediaPlaying() = audioManager.activePlaybackConfigurations.any { config ->
         val attributes = config.audioAttributes
         // What MediaSpatializer plays goes on for a while. This flag is one of the few things Android tells about it.
-        val isSpatializer = isSpatializerOn && attributes.flags and AudioAttributes.FLAG_LOW_LATENCY != 0
+        val isSpatializer = isSpatializerOn.value && attributes.flags and AudioAttributes.FLAG_LOW_LATENCY != 0
         !isSpatializer && attributes.usage in MEDIA_USAGES
     }
 
@@ -360,6 +361,9 @@ object MediaController {
     private fun mediaVolume() = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
 
     // Android remembers the volume of each output, and an output keeps its address when it reconnects
+    fun isPlayingOn(address: String): Boolean =
+        mediaOutput().any { it.substringAfter(':').equals(address, ignoreCase = true) }
+
     private fun mediaOutput(): Set<String> {
         var devices = audioManager.getAudioDevicesForAttributes(mediaAttributes)
         // MediaSpatializer, or another app, takes the sound before it is played. This isn't taken, and goes to the same
@@ -368,6 +372,17 @@ object MediaController {
             devices = audioManager.getAudioDevicesForAttributes(navigationAttributes)
         }
         return devices.map { "${it.type}:${it.address}" }.toSet()
+    }
+
+    /** Whether the user picked another speaker or other headphones than the ones with this [address]. */
+    fun isPlayingElsewhere(address: String): Boolean {
+        val outputs = mediaOutput()
+        return outputs.isNotEmpty() && outputs.none { output ->
+            val type = output.substringBefore(':').toInt()
+            output.substringAfter(':').equals(address, ignoreCase = true) ||
+                // the sound comes back there as soon as they disconnect
+                type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER || type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        }
     }
 
     @Synchronized
