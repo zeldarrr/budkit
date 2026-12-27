@@ -47,6 +47,7 @@ object MediaController {
     private const val SELF_ACTION_IGNORE_MS = 800L
     private const val PLAYBACK_DEBOUNCE_MS = 300L
     private const val PAUSE_SETTLE_MS = 3000L
+    private val MEDIA_USAGES = setOf(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN)
     private var lastPlaybackCallbackAt: Long = 0L
     private var lastKnownIsMusicActive: Boolean? = null
 
@@ -61,6 +62,10 @@ object MediaController {
     private var lastPlayWithReplay: Boolean = false
     private var lastPlayTime: Long = 0L
     private var lastPauseAt: Long = 0L
+
+    /** Whether MediaSpatializer plays what the other apps play. */
+    @Volatile
+    var isSpatializerOn = false
 
     private var musicPlayed: () -> Unit = {}
     private var playbackChanged: (isActive: Boolean) -> Unit = {}
@@ -127,8 +132,8 @@ object MediaController {
             Log.d("MediaController", "Current active content types: $currentActiveContentTypes")
 
             val hasNewMusicOrMovie = currentActiveContentTypes.any { contentType ->
-                contentType == android.media.AudioAttributes.CONTENT_TYPE_MUSIC ||
-                contentType == android.media.AudioAttributes.CONTENT_TYPE_MOVIE
+                contentType == AudioAttributes.CONTENT_TYPE_MUSIC ||
+                contentType == AudioAttributes.CONTENT_TYPE_MOVIE
             }
 
             Log.d("MediaController", "Has new music or movie: $hasNewMusicOrMovie")
@@ -188,6 +193,17 @@ object MediaController {
         return audioManager.isMusicActive
     }
 
+    /**
+     * Whether an app is playing media. Unlike [AudioManager.isMusicActive], this changes as soon as it pauses: some, like
+     * Deezer, start again when they are asked to pause while they already are.
+     */
+    private fun isMediaPlaying() = audioManager.activePlaybackConfigurations.any { config ->
+        val attributes = config.audioAttributes
+        // What MediaSpatializer plays goes on for a while. This flag is one of the few things Android tells about it.
+        val isSpatializer = isSpatializerOn && attributes.flags and AudioAttributes.FLAG_LOW_LATENCY != 0
+        !isSpatializer && attributes.usage in MEDIA_USAGES
+    }
+
     @Synchronized
     fun sendPlayPause() {
         if (audioManager.isMusicActive) {
@@ -215,7 +231,7 @@ object MediaController {
      */
     @Synchronized
     fun pauseForSleep(): Boolean {
-        if (!audioManager.isMusicActive) return false
+        if (!isMediaPlaying()) return false
         sendPause(force = true)
         iPausedTheMedia = false
         return true
@@ -265,9 +281,9 @@ object MediaController {
             Log.d("MediaController", "Already pausing")
             return
         }
-        Log.d("MediaController", "Sending pause with iPausedTheMedia: $iPausedTheMedia, userPlayedTheMedia: $userPlayedTheMedia, isMusicActive: ${audioManager.isMusicActive}, force: $force")
-        if ((audioManager.isMusicActive) && (!userPlayedTheMedia || force)) {
-            iPausedTheMedia = if (force) audioManager.isMusicActive else true
+        Log.d("MediaController", "Sending pause with iPausedTheMedia: $iPausedTheMedia, userPlayedTheMedia: $userPlayedTheMedia, isMediaPlaying: ${isMediaPlaying()}, force: $force")
+        if (isMediaPlaying() && (!userPlayedTheMedia || force)) {
+            iPausedTheMedia = true
             userPlayedTheMedia = false
             audioManager.dispatchMediaKeyEvent(
                 KeyEvent(

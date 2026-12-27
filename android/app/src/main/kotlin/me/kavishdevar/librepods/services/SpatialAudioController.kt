@@ -36,6 +36,7 @@ import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.tools.keepReportingHead
 import me.kavishdevar.librepods.utils.HeadPose
 import me.kavishdevar.librepods.utils.HeadPoseTracker
+import me.kavishdevar.librepods.utils.MediaController
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -80,6 +81,7 @@ class SpatialAudioController(private val scope: CoroutineScope) {
             }
             Log.i(TAG, "$output started for ${device.macAddress.toRedactedString()}")
 
+            MediaController.isSpatializerOn = output == Output.LIBREPODS
             device.maxHeadTrackingInterval = MAX_REPORT_INTERVAL
             coroutineScope {
                 launch { device.keepReportingHead() }
@@ -95,6 +97,7 @@ class SpatialAudioController(private val scope: CoroutineScope) {
             Log.w(TAG, "the privileged service died", e)
         } finally {
             Log.i(TAG, "stopped for ${device.macAddress.toRedactedString()}")
+            MediaController.isSpatializerOn = false
             device.maxHeadTrackingInterval = null
             if (device.aacpReady.value) device.stopHeadTracking()
             try {
