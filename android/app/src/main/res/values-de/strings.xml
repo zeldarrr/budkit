@@ -150,7 +150,7 @@
     <string name="camera_remote">Kamera-Auslöser</string>
     <string name="camera_control_app_description">Eigenes App-Paket für die Kamera-Erkennung festlegen</string>
     <string name="app_listener_service_label">Kamera-Listener</string>
-    <string name="app_listener_service_description">Listener-Dienst für LibrePods, um zu erkennen, wann die Kamera aktiv ist und damit die Kamerasteuerung über die AirPods zu aktivieren.</string>
+    <string name="app_listener_service_description">Listener-Dienst für BudKit, um zu erkennen, wann die Kamera aktiv ist und damit die Kamerasteuerung über die AirPods zu aktivieren.</string>
     <string name="open_source_licenses">Open-Source-Lizenzen</string>
     <string name="hearing_test">Hörtest aktualisieren</string>
     <string name="update_hearing_test">Ergebnis des Hörtests aktualisieren</string>
@@ -180,8 +180,6 @@
     <string name="listening_mode_noise_cancellation_description">Blockiert externe Geräusche</string>
     <string name="battery">Batterie</string>
     <string name="contact">Kontakt</string>
-    <string name="email">E-Mail</string>
-    <string name="discord">Discord</string>
     <string name="github_issues">GitHub Issues</string>
     <string name="version_code">Version-Code</string>
     <string name="flavor" translatable="false">Flavor</string>
@@ -205,6 +203,4 @@
     <string name="customizations_unavailable">Anpassungen nicht verfügbar. Verbinde deine AirPods mindestens einmal, um darauf zuzugreifen.</string>
     <string name="xposed_available">Xposed verfügbar</string>
     <string name="app_enabled_in_xposed">App in Xposed aktiviert</string>
-    <string name="subject">Betreff</string>
-    <string name="describe_your_issue">Beschreibe dein Problem</string>
 </resources>

@@ -150,7 +150,7 @@
     <string name="camera_remote">Điều khiển máy ảnh từ xa</string>
     <string name="camera_control_app_description">Đặt gói ứng dụng tùy chỉnh để phát hiện máy ảnh</string>
     <string name="app_listener_service_label">Trình lắng nghe máy ảnh</string>
-    <string name="app_listener_service_description">Dịch vụ lắng nghe để LibrePods phát hiện khi máy ảnh đang hoạt động để kích hoạt điều khiển máy ảnh trên AirPods.</string>
+    <string name="app_listener_service_description">Dịch vụ lắng nghe để BudKit phát hiện khi máy ảnh đang hoạt động để kích hoạt điều khiển máy ảnh trên AirPods.</string>
     <string name="open_source_licenses">Giấy phép mã nguồn mở</string>
     <string name="hearing_test">Cập nhật bài kiểm tra thính lực</string>
     <string name="update_hearing_test">Cập nhật kết quả kiểm tra thính lực</string>

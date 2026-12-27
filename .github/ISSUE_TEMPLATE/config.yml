@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: LibrePods
+    url: https://github.com/librepods-org/librepods
+    about: BudKit is a fork. If the problem also happens with LibrePods itself, report it there.

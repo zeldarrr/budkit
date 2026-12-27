@@ -92,7 +92,7 @@ class ProximityCardWindow(
         gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         dimAmount = 0.32f
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        title = "LibrePods card"
+        title = "BudKit card"
     }
 
     @Composable

@@ -118,7 +118,7 @@ fun ReleaseNotesScreen(
             )
 
             val versionName = BuildConfig.VERSION_NAME.removeSuffix("-debug").removeSuffix("-play")
-            val url = "https://github.com/kavishdevar/librepods/releases/v$versionName"
+            val url = "https://github.com/zeldarrr/budkit/releases/tag/v$versionName"
             val fullText = "${stringResource(R.string.version)} $versionName"
             val textColor = MaterialTheme.colorScheme.primary
 

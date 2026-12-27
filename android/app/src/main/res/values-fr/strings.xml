@@ -157,7 +157,7 @@
     <string name="no_digital_assistant">Aucun assistant numérique n\'est configuré.</string>
     <string name="on">Activé</string>
     <string name="shizuku_not_running">Shizuku n\'est pas lancé.</string>
-    <string name="shizuku_permission_needed">LibrePods doit être autorisé dans Shizuku.</string>
+    <string name="shizuku_permission_needed">BudKit doit être autorisé dans Shizuku.</string>
     <string name="media_spatializer">Audio spatial pour tout</string>
     <string name="media_spatializer_description">Le son semble venir d\'enceintes autour de vous, qui restent en place quand vous tournez la tête. Léger retard avec les vidéos, et la batterie baisse plus vite.</string>
     <string name="spatial_setup">Régler sur vos oreilles</string>
@@ -216,7 +216,7 @@
     <string name="lost_right_bud_title">Écouteur droit perdu ?</string>
     <string name="lost_bud_text">Il n\'est ni dans votre oreille ni dans le boîtier, et il ne répond plus. Faites demi-tour.</string>
     <string name="lost_bud_location">Retenir l\'endroit</string>
-    <string name="lost_bud_location_description">Pour vous montrer sur une carte où il est tombé, LibrePods a besoin de votre position. Rien ne sort du téléphone.</string>
+    <string name="lost_bud_location_description">Pour vous montrer sur une carte où il est tombé, BudKit a besoin de votre position. Rien ne sort du téléphone.</string>
     <string name="lost_bud_location_always">Encore une étape : choisissez « Toujours autoriser ». L\'app ne sera pas ouverte quand il tombera.</string>
     <string name="lost_bud_location_off">La localisation du téléphone est désactivée.</string>
     <string name="last_place">Dernier endroit connu</string>
@@ -240,11 +240,11 @@
     <string name="long_press">Appui long</string>
     <string name="open_shizuku">Ouvrir Shizuku</string>
     <string name="shizuku_not_installed">Shizuku n\'est pas installé.</string>
-    <string name="camera_control_accessibility_service_needed">Sans son service d\'accessibilité, LibrePods considère que l\'appareil photo est ouvert dès qu\'une caméra est utilisée. Activez-le pour ne réagir qu\'aux applications d\'appareil photo.</string>
+    <string name="camera_control_accessibility_service_needed">Sans son service d\'accessibilité, BudKit considère que l\'appareil photo est ouvert dès qu\'une caméra est utilisée. Activez-le pour ne réagir qu\'aux applications d\'appareil photo.</string>
     <string name="camera_control_shizuku_needed">Prendre des photos nécessite Shizuku ou l\'accès root</string>
     <string name="camera_control_app_description">Définir un paquet d\'application de caméra personnalisé</string>
     <string name="app_listener_service_label">Service d\'écoute de la caméra</string>
-    <string name="app_listener_service_description">Service d\'écoute pour que LibrePods détecte quand la caméra est active afin d\'activer le contrôle caméra via les AirPods.</string>
+    <string name="app_listener_service_description">Service d\'écoute pour que BudKit détecte quand la caméra est active afin d\'activer le contrôle caméra via les AirPods.</string>
     <string name="open_source_licenses">Licences open source</string>
     <string name="hearing_test">Mettre à jour le test d\'audition</string>
     <string name="update_hearing_test">Mettre à jour les résultats du test d\'audition</string>
@@ -274,7 +274,6 @@
     <string name="listening_mode_noise_cancellation_description">Bloquer les sons extérieurs</string>
     <string name="battery">Batterie</string>
     <string name="contact">Contact</string>
-    <string name="email">E-mail</string>
     <string name="version_code">Code de version</string>
     <string name="build_type">Type de build</string>
     <string name="no">Non</string>
@@ -288,8 +287,6 @@
     <string name="manufacturer">Fabricant</string>
     <string name="xposed_available">Xposed disponible</string>
     <string name="app_enabled_in_xposed">Application activée dans Xposed</string>
-    <string name="subject">Objet</string>
-    <string name="describe_your_issue">Décrivez votre problème</string>
     <string name="optimized_charging">Limite de charge optimisée</string>
     <string name="optimized_charging_description">S\'arrête parfois avant la charge complète, selon votre utilisation, pour que la batterie dure plus longtemps. Les anciens AirPods peuvent l\'ignorer.</string>
     <string name="popup_animations">Animations contextuelles</string>
@@ -300,7 +297,7 @@
     <string name="custom">Personnalisé</string>
     <string name="recommended">Recommandé</string>
     <string name="appearance">Apparence</string>
-    <string name="update_m3e_description">LibrePods propose désormais une toute nouvelle apparence basée sur Material 3 Expressive, avec une typographie revue et des couleurs adaptatives.\nVous pouvez revenir à l\'apparence Apple depuis les réglages de l\'application.</string>
+    <string name="update_m3e_description">BudKit propose désormais une toute nouvelle apparence basée sur Material 3 Expressive, avec une typographie revue et des couleurs adaptatives.\nVous pouvez revenir à l\'apparence Apple depuis les réglages de l\'application.</string>
     <string name="update_equalizer_description">Disponible uniquement avec le dernier firmware bêta des AirPods. Un appareil Apple sous la version 27 du système est nécessaire pour installer ce firmware bêta.</string>
     <string name="what_s_new">Nouveautés</string>
     <string name="permissions">Autorisations</string>
@@ -318,10 +315,7 @@
     <string name="devices">Appareils</string>
     <string name="configure_widget">Configurer le widget</string>
     <string name="welcome_to_appname">Bienvenue dans</string>
-    <string name="contact_email_supporting_text">Obtenez de l\'aide directement auprès du développeur. La réponse peut prendre du temps, je gère ce projet en solo :)</string>
-    <string name="contact_discord_supporting_text">Obtenez de l\'aide auprès de la communauté.</string>
     <string name="contact_github_supporting_text">Créez une issue sur le dépôt GitHub. À utiliser uniquement pour demander une fonctionnalité ou si vous êtes sûr d\'avoir trouvé un bug. Demandez d\'abord à la communauté avant d\'ouvrir une issue.</string>
-    <string name="error_opening_discord_invite">Erreur lors de l\'ouverture de l\'invitation Discord</string>
     <string name="error_opening_github_link">Erreur lors de l\'ouverture du lien GitHub</string>
     <string name="scanMode">Mode de recherche</string>
     <string name="ble_settings">Réglages BLE</string>
@@ -383,7 +377,7 @@
     <string name="reset_app_settings">Réinitialiser les réglages de l\'application</string>
     <string name="reset_app_settings_description">Tous les réglages de l\'application (apparence, interaction, accessibilité, îlot, etc.) seront réinitialisés.</string>
     <string name="not_compatible_update">Votre appareil n\'est pas compatible pour le moment. Veuillez le mettre à jour pour continuer.</string>
-    <string name="not_compatible_description">En raison d\'une limitation d\'Android, une version plus récente d\'Android est nécessaire pour utiliser LibrePods.
+    <string name="not_compatible_description">En raison d\'une limitation d\'Android, une version plus récente d\'Android est nécessaire pour utiliser BudKit.
         \n• Les appareils Google Pixel ont besoin de la mise à jour de mars d\'Android 16 ou ultérieure, avec la dernière mise à jour du système Google Play
         \n• Les appareils OnePlus et Oppo ont besoin d\'Android 16
         \n• Tous les autres appareils ont besoin d\'Android 17 (OneUI 9, MagicOS 11, Nothing OS 5.0, etc.)
@@ -431,7 +425,7 @@
     <string name="angular_velocity">Vitesse angulaire</string>
     <string name="test_head_gestures">Tester les gestes de la tête</string>
     <string name="done">Terminé</string>
-    <string name="widget_service_not_available">Service indisponible. Vérifiez que LibrePods est en cours d\'exécution et réessayez.</string>
+    <string name="widget_service_not_available">Service indisponible. Vérifiez que BudKit est en cours d\'exécution et réessayez.</string>
     <string name="widget_no_devices_found">Aucun appareil trouvé. Vérifiez qu\'un appareil compatible est associé à votre téléphone et réessayez.</string>
 
     <!-- device screens -->
@@ -472,7 +466,6 @@
     <string name="enable_hearing_aid">Activer l\'aide auditive</string>
     <string name="enable_hearing_aid_description">L\'activation de l\'aide auditive désactive l\'adaptation des écouteurs et le mode Transparence personnalisé.</string>
     <string name="close">Fermer</string>
-    <string name="send">Envoyer</string>
     <string name="clear_text">Effacer le texte</string>
     <string name="next_step">Suivant</string>
     <string name="grant_all">Tout autoriser</string>
@@ -553,14 +546,14 @@
     <string name="sound_guide">Guide sonore</string>
     <string name="sound_guide_summary">Allez quelque part à pied sans regarder le téléphone</string>
     <string name="sound_guide_description">À pied, le son vient du côté où il faut tourner. Gardez le téléphone en poche.</string>
-    <string name="guide_without_app_description">LibrePods trouve la direction lui-même, avec votre position.</string>
+    <string name="guide_without_app_description">BudKit trouve la direction lui-même, avec votre position.</string>
     <string name="guide_without_app">Sans app de cartes</string>
     <string name="guide_map_apps_running">Des coups graves : tournez vers eux. Deux notes qui montent : c\'est la bonne direction.</string>
     <string name="guide_speak_description">Du côté du virage. Coupez alors la voix de l\'app de cartes, sinon vous entendrez les deux.</string>
     <string name="guide_speak">Dire aussi les instructions</string>
     <string name="guide_open_app">Ouvrir %1$s</string>
     <string name="guide_follow_now">Suivre l\'itinéraire en cours</string>
-    <string name="guide_notifications_description">Les apps de cartes affichent le prochain virage dans une notification. Autorisez LibrePods à la lire : les autres sont ignorées et rien ne quitte le téléphone.</string>
+    <string name="guide_notifications_description">Les apps de cartes affichent le prochain virage dans une notification. Autorisez BudKit à la lire : les autres sont ignorées et rien ne quitte le téléphone.</string>
     <string name="guide_notifications">Accès aux notifications</string>
     <string name="guide_map_apps_description">Lancez un itinéraire à pied dans Vela, Google Maps ou une autre app de cartes : le guide démarre tout seul.</string>
     <string name="guide_map_apps">Avec votre app de cartes</string>
@@ -630,7 +623,7 @@
     <string name="gesture_speed_summary">Si les appuis ou les balayages sont trop rapides pour vous</string>
     <string name="when_worn">Quand vous les portez</string>
     <string name="popups_not_allowed">Rien ne peut s\'afficher</string>
-    <string name="popups_not_allowed_description">Autorisez LibrePods à s\'afficher par-dessus les autres applis, pour que l\'îlot et la carte puissent apparaître.</string>
+    <string name="popups_not_allowed_description">Autorisez BudKit à s\'afficher par-dessus les autres applis, pour que l\'îlot et la carte puissent apparaître.</string>
     <string name="island_small">Petit</string>
     <string name="island_large">Grand</string>
     <string name="island_listening_modes">Boutons des modes d\'écoute</string>
@@ -638,7 +631,11 @@
     <string name="island_keep_description">En pastille autour de la caméra. Nécessite le service d\'accessibilité.</string>
     <string name="try_it">Essayer</string>
     <string name="help_and_contact">Aide et contact</string>
-    <string name="help_and_contact_summary">E-mail, Discord, GitHub</string>
+    <string name="based_on">Basé sur LibrePods</string>
+    <string name="based_on_description">L\'app libre dont BudKit est issue. BudKit est un projet à part : ne signalez pas ses problèmes là-bas.</string>
+    <string name="source_code">Code source</string>
+    <string name="source_code_description">Logiciel libre, GPL-3.0</string>
+    <string name="help_and_contact_summary">Signaler un problème, code source</string>
     <string name="appearance_summary">Thème, style, couleurs</string>
     <string name="advanced_options_summary">Débogage, Bluetooth, réinitialisation</string>
     <string name="more_options">Plus d\'options</string>

@@ -150,7 +150,7 @@
     <string name="camera_remote">Controle Remoto da Câmera</string>
     <string name="camera_control_app_description">Defina um pacote de aplicativo personalizado para detecção de câmera</string>
     <string name="app_listener_service_label">Ouvinte de câmera</string>
-    <string name="app_listener_service_description">Serviço de ouvinte do LibrePods para detectar quando a câmera está ativa para ativar o controle da câmera nos AirPods.</string>
+    <string name="app_listener_service_description">Serviço de ouvinte do BudKit para detectar quando a câmera está ativa para ativar o controle da câmera nos AirPods.</string>
     <string name="open_source_licenses">Licenças de Código Aberto</string>
     <string name="hearing_test">Atualizar Teste Auditivo</string>
     <string name="update_hearing_test">Atualizar Resultado do Teste Auditivo</string>

@@ -150,7 +150,7 @@
     <string name="camera_remote">Kamera Uzaktan Kumandası</string>
     <string name="camera_control_app_description">Kamera algılama için özel uygulama paketi ayarlayın</string>
     <string name="app_listener_service_label">Kamera dinleyicisi</string>
-    <string name="app_listener_service_description">Kamera aktif olduğunda algılamak ve AirPods\'ta kamera kontrolünü etkinleştirmek için LibrePods dinleyici servisi.</string>
+    <string name="app_listener_service_description">Kamera aktif olduğunda algılamak ve AirPods\'ta kamera kontrolünü etkinleştirmek için BudKit dinleyici servisi.</string>
     <string name="open_source_licenses">Açık Kaynak Lisansları</string>
     <string name="hearing_test">İşitme Testini Güncelle</string>
     <string name="update_hearing_test">İşitme Testi Sonucunu Güncelle</string>

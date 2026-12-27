@@ -52,7 +52,7 @@ object Routes {
             try {
                 connection.connectTimeout = TIMEOUT
                 connection.readTimeout = TIMEOUT
-                connection.setRequestProperty("User-Agent", "LibrePods")
+                connection.setRequestProperty("User-Agent", "BudKit")
                 if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                     Log.w(TAG, "the server answered ${connection.responseCode}")
                     return@withContext null

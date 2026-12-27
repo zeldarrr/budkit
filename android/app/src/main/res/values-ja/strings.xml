@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name" translatable="false">LibrePods</string>
+    <string name="app_name" translatable="false">BudKit</string>
     <string name="app_description">AirPodsをAppleのエコシステムから解放します。</string>
     <string name="app_widget_description">ホーム画面から直接AirPodsのバッテリー状況を確認できます！</string>
     <string name="accessibility">アクセシビリティ</string>
@@ -156,7 +156,7 @@
     <string name="camera_remote">カメラリモート</string>
     <string name="camera_control_app_description">カメラ検出用のカスタムアプリのパッケージ名を設定します</string>
     <string name="app_listener_service_label">カメラリスナー</string>
-    <string name="app_listener_service_description">カメラの起動を検出してAirPodsのカメラコントロールを有効にするためのLibrePodsのリスナーサービスです。</string>
+    <string name="app_listener_service_description">カメラの起動を検出してAirPodsのカメラコントロールを有効にするためのBudKitのリスナーサービスです。</string>
     <string name="open_source_licenses">オープンソースライセンス</string>
     <string name="hearing_test">ヒアリングチェックを更新</string>
     <string name="update_hearing_test">ヒアリングチェックの結果を更新</string>
@@ -186,8 +186,6 @@
     <string name="listening_mode_noise_cancellation_description">周囲の音を遮断します</string>
     <string name="battery">バッテリー</string>
     <string name="contact">お問い合わせ</string>
-    <string name="email">メール</string>
-    <string name="discord">Discord</string>
     <string name="github_issues">GitHub Issues</string>
     <string name="version_code">バージョンコード</string>
     <string name="flavor" translatable="false">Flavor</string>
@@ -211,16 +209,14 @@
     <string name="customizations_unavailable">カスタマイズは利用できません。アクセスするにはAirPodsを少なくとも1回接続してください。</string>
     <string name="xposed_available">Xposed利用可能</string>
     <string name="app_enabled_in_xposed">Xposedでアプリが有効</string>
-    <string name="subject">件名</string>
-    <string name="describe_your_issue">問題の詳細を入力してください</string>
     <string name="optimized_charging">最適化された充電上限</string>
     <string name="optimized_charging_description">AirPodsが毎日の使用状況を学習し、最適化された上限まで充電するタイミングと、フル充電を許可するタイミングを判断します。この上限は日々の使用状況に適応し、長期的にバッテリーの寿命を延ばします。\n非対応のAirPodsや古いファームウェアバージョンのAirPodsでは、この設定が反映されない場合があります。</string>
-    <string name="enable_app_in_xposed_or_update_device">続行するには、デバイスをアップデートするか、XposedでLibrePodsを有効にしてからアプリを開き直してください。</string>
+    <string name="enable_app_in_xposed_or_update_device">続行するには、デバイスをアップデートするか、XposedでBudKitを有効にしてからアプリを開き直してください。</string>
     <string name="custom">カスタム</string>
     <string name="recommended">推奨</string>
     <string name="appearance">外観</string>
     <string name="material3e">Material 3 Expressive</string>
-    <string name="update_m3e_description">LibrePodsは、刷新されたタイポグラフィやアダプティブカラースキームを含む、Material 3 Expressiveに基づいた新しいデザインに対応しました。\nアプリの設定からいつでもAppleスタイルの外観に戻すことができます。</string>
+    <string name="update_m3e_description">BudKitは、刷新されたタイポグラフィやアダプティブカラースキームを含む、Material 3 Expressiveに基づいた新しいデザインに対応しました。\nアプリの設定からいつでもAppleスタイルの外観に戻すことができます。</string>
     <string name="update_equalizer_description">最新のAirPodsベータ版ファームウェアでのみ利用可能です。ベータ版ファームウェアをインストールするには、OSバージョン27を実行しているAppleデバイスが必要です。</string>
     <string name="what_s_new">新機能</string>
     <string name="reconnecting">再接続中</string>
@@ -230,7 +226,7 @@
     <string name="i_agree">同意する</string>
     <string name="compatibility_check_bypassed">互換性チェックがスキップされました。お使いのデバイスに互換性があることを確認しましたか？</string>
     <string name="not_compatible_update">お使いのデバイスは現在互換性がありません。続行するにはデバイスをアップデートしてください。</string>
-    <string name="not_compatible_description">Androidの制限により、LibrePodsを使用するにはより新しいバージョンのAndroidが必要です。
+    <string name="not_compatible_description">Androidの制限により、BudKitを使用するにはより新しいバージョンのAndroidが必要です。
         \n• Google Pixelデバイス: Android 16（3月のアップデート以降）および最新のGoogle Playシステムアップデートが必要
         \n• OnePlusおよびOppoデバイス: Android 16が必要
         \n• その他のすべてのデバイス: Android 17（OneUI 9、MagicOS 11、Nothing OS 5.0など）が必要

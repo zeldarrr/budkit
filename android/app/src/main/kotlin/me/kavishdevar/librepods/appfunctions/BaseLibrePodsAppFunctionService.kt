@@ -247,7 +247,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Turns the spatial audio of LibrePods on or off. Everything that is played seems to come from speakers around the
+     * Turns the spatial audio of BudKit on or off. Everything that is played seems to come from speakers around the
      * user, that stay in place when the head turns. Turning it on needs Shizuku, another app, to be running.
      *
      * @param enabled Whether to turn it on.
@@ -260,7 +260,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
         if (enabled) when (ShizukuManager.status.value) {
             ShizukuStatus.READY -> {}
             ShizukuStatus.PERMISSION_NEEDED -> throw RemoteControlException.SetupNeeded(
-                "Spatial audio needs the permission of Shizuku. The user can give it in the Sound page of LibrePods."
+                "Spatial audio needs the permission of Shizuku. The user can give it in the Sound page of BudKit."
             )
             ShizukuStatus.NOT_RUNNING -> throw RemoteControlException.SetupNeeded(
                 "Spatial audio needs Shizuku, which isn't running. The user has to start it."
@@ -380,7 +380,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
     ): Unit = handle {
         val cameraAction = parseCameraRemote(press)
         val device = access.device(deviceId)
-        if (BuildConfig.PLAY_BUILD) throw RemoteControlException.NotSupported("This version of LibrePods can't take photos.")
+        if (BuildConfig.PLAY_BUILD) throw RemoteControlException.NotSupported("This version of BudKit can't take photos.")
         device.requireCapability(BaseCapability.STEM_CONFIG, "stems that can be pressed")
         device.updateSettings { it.copy(cameraAction = cameraAction) }
     }
@@ -432,7 +432,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
     suspend fun stopFindSound(): Unit = handle { FindSoundPlayer.stop() }
 
     /**
-     * Gets a way to open a page of LibrePods, for what the user has to see or do there. It opens nothing by itself.
+     * Gets a way to open a page of BudKit, for what the user has to see or do there. It opens nothing by itself.
      *
      * @param page AIRPODS for the main page of the AirPods, SOUND, EQUALIZER, CONTROLS, HEAD_GESTURES, CAMERA_REMOTE,
      *   CONNECTION_AND_BATTERY, FIND, HEART_RATE, RECORDER, INTERCOM (to hear and talk to another room), HEAD_MOUSE (to
@@ -539,7 +539,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
 
     /**
      * Starts recording with the microphone of connected AirPods. The user sees a notification while it records, and can stop
-     * it from there. The recording is saved in LibrePods.
+     * it from there. The recording is saved in BudKit.
      *
      * @param maxMinutes When to stop if nothing did it before, in minutes from 1 to 120. If 0, 30 minutes.
      * @param deviceId Id or name of the AirPods. If null, the connected ones.
@@ -568,7 +568,7 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Stops the recording in progress and saves it in LibrePods.
+     * Stops the recording in progress and saves it in BudKit.
      *
      * @param deviceId Id or name of the AirPods. If null, the connected ones.
      * @return The recording that was saved.
@@ -600,8 +600,8 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
         try {
             val settings = librePods.externalControlRepository.settings.value
             if (!settings.allows(isSensitive)) throw RemoteControlException.TurnedOff(
-                if (settings.isEnabled) "The user doesn't share the heart rate and the recordings with other apps. It can be changed in the settings of LibrePods."
-                else "The user doesn't let other apps control LibrePods. It can be changed in the settings of LibrePods."
+                if (settings.isEnabled) "The user doesn't share the heart rate and the recordings with other apps. It can be changed in the settings of BudKit."
+                else "The user doesn't let other apps control BudKit. It can be changed in the settings of BudKit."
             )
             block()
         } catch (e: RemoteControlException) {

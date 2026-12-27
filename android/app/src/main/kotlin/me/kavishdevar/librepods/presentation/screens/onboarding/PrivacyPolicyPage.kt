@@ -40,52 +40,42 @@ fun PrivacyPolicyPage(
     ) {
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Last updated: 20 June 2026",
+            text = "Last updated: 27 December 2026",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         PolicyTitle("Overview")
 
-        PolicyText("LibrePods does not collect, store, sell, or share personal information for advertising, analytics, tracking, or profiling purposes. The app does not include analytics, crash reporting, telemetry, advertising SDKs, or tracking services.")
+        PolicyText("BudKit does not collect, sell, or share personal information. It has no account, analytics, crash reporting, telemetry, advertising, or tracking.")
 
-        PolicyText("All information remains on your device unless you explicitly choose to contact me or create a GitHub issue from the app.")
+        PolicyText("Your heart rate, your recordings, and the places that you save stay on your device. Other apps only get them if you allow it: through Health Connect, or in the settings of BudKit for apps that control it.")
 
-        PolicyTitle("Third Party Services")
+        PolicyTitle("What uses the network")
 
-        PolicyText("LibrePods provides several ways to contact me, including email, Discord, and GitHub Issues.")
-
-        PolicySubtitle("Email")
-
-        PolicyText("If you contact me by email, I receive your email address and any information you choose to include in your message. When using the contact form within LibrePods, your email client will open with a pre-filled email address, the subject line and body that you fill out. The body will also include LibrePods version information and device information to help with troubleshooting.")
-
-        PolicyText("You can edit or remove any of this information before sending the email.")
-
-        PolicySubtitle("Discord")
-
-        PolicyText("The app provides a link to the LibrePods Discord server. If you choose to join the Discord server, you will be subject to Discord's privacy policy.")
-
-        PolicyText("I do not receive any information about you from Discord other than what is publicly visible in the Discord server, such as your username, joining date, common servers, and any messages or content you post in the server, unless you choose to share it with me in the Discord server.")
-
-        PolicySubtitle("GitHub Issues")
-
-        PolicyText("When creating a GitHub issue through LibrePods, the app will pre-fill the issue form with:")
+        PolicyText("Only the sound guide, when it finds the way itself, and only after you allow it:")
 
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.padding(start = 8.dp)
         ) {
-            PolicyText("• LibrePods version name and version code")
-            PolicyText("• Device manufacturer and model")
-            PolicyText("• Android build information")
-            PolicyText("• Installation source (Google Play or GitHub)")
+            PolicyText("• With \"Follow the streets\" on, your position and your destination are sent to the routing server of FOSSGIS (valhalla1.openstreetmap.de), which answers with the way to walk.")
+            PolicyText("• The address that you type is looked up by the geocoder of your phone, which may use the network.")
         }
 
-        PolicyText("This information helps diagnose bugs and provide support. No information is sent automatically. The information is only submitted if you choose to create the GitHub issue.")
+        PolicyText("When the guide follows a map app instead, it reads the directions in the notification of that app. Other notifications are ignored, and nothing is sent.")
+
+        PolicyTitle("Location")
+
+        PolicyText("It is used by the sound guide while it runs, and to remember where a bud fell, if you turn that on. These places are only kept on your device.")
+
+        PolicyTitle("Reporting a problem")
+
+        PolicyText("The app can open a form on GitHub, filled in with the version of BudKit, the model of your device and its Android build. Nothing is sent until you submit it, and you can edit it before. The privacy policy of GitHub applies there.")
 
         PolicyTitle("Contact")
 
-        PolicyText("If you have questions about this privacy policy, please contact me via email at privacy@kavish.xyz.")
+        PolicyText("Questions about this policy can be asked at github.com/zeldarrr/budkit/issues.")
 
         val buttonHeight = ButtonDefaults.MediumContainerHeight
         Button(

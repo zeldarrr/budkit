@@ -127,7 +127,7 @@ class HeadMouse(private val device: AppleDevice, private val host: BluetoothDevi
 
         try {
             val settings = BluetoothHidDeviceAppSdpSettings(
-                "LibrePods", "Mouse", "LibrePods", BluetoothHidDevice.SUBCLASS1_MOUSE, MouseReport.DESCRIPTOR
+                "BudKit", "Mouse", "BudKit", BluetoothHidDevice.SUBCLASS1_MOUSE, MouseReport.DESCRIPTOR
             )
             hid.registerApp(settings, null, null, context.mainExecutor, callback)
             if (withTimeoutOrNull(5.seconds) { isRegistered.first { it } } == null) {

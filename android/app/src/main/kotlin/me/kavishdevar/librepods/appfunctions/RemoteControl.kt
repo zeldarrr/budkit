@@ -39,7 +39,7 @@ internal sealed class RemoteControlException(message: String) : Exception(messag
     /** The user doesn't want other apps to do that. */
     class TurnedOff(message: String) : RemoteControlException(message)
 
-    /** LibrePods itself is missing something that only the user can give. */
+    /** BudKit itself is missing something that only the user can give. */
     class SetupNeeded(message: String) : RemoteControlException(message)
     class Failed(message: String) : RemoteControlException(message)
 }

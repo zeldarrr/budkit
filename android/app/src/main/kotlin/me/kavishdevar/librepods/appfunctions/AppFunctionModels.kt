@@ -75,7 +75,7 @@ data class AirPodsSettings(
     val conversationAwareness: Boolean?,
     /** Whether the volume adapts to the surroundings and to the habits of the user. */
     val personalizedVolume: Boolean?,
-    /** Whether the spatial audio of LibrePods, which follows the head, is on for everything that is played. */
+    /** Whether the spatial audio of BudKit, which follows the head, is on for everything that is played. */
     val spatialAudio: Boolean?,
     /** Whether nodding answers calls and shaking the head declines them. */
     val headGestures: Boolean?,

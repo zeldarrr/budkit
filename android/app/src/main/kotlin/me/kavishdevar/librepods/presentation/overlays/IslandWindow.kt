@@ -152,7 +152,7 @@ class IslandWindow(
     ).apply {
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        title = "LibrePods island"
+        title = "BudKit island"
     }
 
     @Composable

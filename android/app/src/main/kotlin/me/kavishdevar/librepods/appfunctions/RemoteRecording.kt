@@ -50,7 +50,7 @@ private const val NOTIFICATION_TAG = "remote_recording"
 private const val ACTION_STOP = "me.kavishdevar.librepods.action.STOP_REMOTE_RECORDING"
 
 /**
- * Recordings started by other apps. Android doesn't show that the microphone of AirPods is used, since LibrePods talks to
+ * Recordings started by other apps. Android doesn't show that the microphone of AirPods is used, since BudKit talks to
  * it directly. So there is a notification for as long as it is, with a button to stop it.
  */
 internal object RemoteRecording {
@@ -62,7 +62,7 @@ internal object RemoteRecording {
         createChannel(context, notificationManager)
         if (!canNotify(notificationManager)) {
             throw RemoteControlException.SetupNeeded(
-                "The user has to allow the notifications of LibrePods, which show that another app is recording."
+                "The user has to allow the notifications of BudKit, which show that another app is recording."
             )
         }
 

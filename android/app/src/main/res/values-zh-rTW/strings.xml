@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name" translatable="false">LibrePods</string>
+    <string name="app_name" translatable="false">BudKit</string>
     <string name="app_description">讓你的 AirPods 擺脫 Apple 生態系統的束縛。</string>
     <string name="app_widget_description">直接從主畫面查看 AirPods 電池狀態！</string>
     <string name="accessibility">輔助使用</string>
@@ -153,7 +153,7 @@
     <string name="camera_remote">相機遙控</string>
     <string name="camera_control_app_description">設定用於相機偵測的自訂應用程式套件</string>
     <string name="app_listener_service_label">相機監聽器</string>
-    <string name="app_listener_service_description">LibrePods 的監聽器服務，用於偵測相機何時啟用，以啟動 AirPods 上的相機控制。</string>
+    <string name="app_listener_service_description">BudKit 的監聽器服務，用於偵測相機何時啟用，以啟動 AirPods 上的相機控制。</string>
     <string name="open_source_licenses">開放原始碼授權</string>
     <string name="hearing_test">更新聽力測試</string>
     <string name="update_hearing_test">更新聽力測試結果</string>
@@ -183,8 +183,6 @@
     <string name="listening_mode_noise_cancellation_description">阻隔外部聲音</string>
     <string name="battery">電池</string>
     <string name="contact">聯絡</string>
-    <string name="email">電子郵件</string>
-    <string name="discord">Discord</string>
     <string name="github_issues">GitHub Issues</string>
     <string name="version_code">版本代碼</string>
     <string name="build_type">建置類型</string>

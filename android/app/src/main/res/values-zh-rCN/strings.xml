@@ -157,7 +157,7 @@
     <string name="camera_remote">相机遥控器</string>
     <string name="camera_control_app_description">为相机检测设置自定义应用包名</string>
     <string name="app_listener_service_label">相机监听器</string>
-    <string name="app_listener_service_description">LibrePods 的监听服务，用于检测相机何时处于活动状态，以激活 AirPods 上的相机控制。</string>
+    <string name="app_listener_service_description">BudKit 的监听服务，用于检测相机何时处于活动状态，以激活 AirPods 上的相机控制。</string>
     <string name="open_source_licenses">开源许可证</string>
     <string name="hearing_test">更新听力测试</string>
     <string name="update_hearing_test">更新听力测试结果</string>
@@ -187,8 +187,6 @@
     <string name="listening_mode_noise_cancellation_description">阻隔外部声音</string>
     <string name="battery">电池</string>
     <string name="contact">联系方式</string>
-    <string name="email">电子邮件</string>
-    <string name="discord">Discord</string>
     <string name="github_issues">GitHub Issues</string>
     <string name="version_code">版本号</string>
     <string name="build_type">构建类型</string>
@@ -211,16 +209,14 @@
     <string name="customizations_unavailable">个性化设置不可用。请至少连接一次 AirPods 后再使用。</string>
     <string name="xposed_available">Xposed 可用</string>
     <string name="app_enabled_in_xposed">应用已在 Xposed 中启用</string>
-    <string name="subject">主题</string>
-    <string name="describe_your_issue">描述你遇到的问题</string>
     <string name="optimized_charging">优化充电上限</string>
     <string name="optimized_charging_description">AirPods 可学习你的每日用量，并决定何时充电至优化上限以及何时允许完全充电。此上限根据你的每日用量调整，并可在长期内延长电池寿命。\n此设置可能对不受支持的 AirPods 或固件版本较旧的 AirPods 无效。</string>
-    <string name="enable_app_in_xposed_or_update_device">请更新你的设备，或在 Xposed 中启用 LibrePods 并重新打开应用以继续。</string>
+    <string name="enable_app_in_xposed_or_update_device">请更新你的设备，或在 Xposed 中启用 BudKit 并重新打开应用以继续。</string>
     <string name="custom">自定义</string>
     <string name="recommended">推荐</string>
     <string name="appearance">外观</string>
     <string name="material3e">Material 3 Expressive</string>
-    <string name="update_m3e_description">LibrePods 现已支持基于 Material 3 Expressive 的全新外观，包括更新的字体排版和自适应配色方案。\n你可以在应用设置中切换回 Apple 外观。</string>
+    <string name="update_m3e_description">BudKit 现已支持基于 Material 3 Expressive 的全新外观，包括更新的字体排版和自适应配色方案。\n你可以在应用设置中切换回 Apple 外观。</string>
     <string name="update_equalizer_description">仅在最新的 AirPods Beta 固件上可用。安装 Beta 固件需要一台运行 OS 27 版本的 Apple 设备。</string>
     <string name="what_s_new">新功能</string>
     <string name="reconnecting">正在重新连接</string>
@@ -242,10 +238,7 @@
     <string name="devices">设备</string>
     <string name="configure_widget">配置小组件</string>
     <string name="welcome_to_appname">欢迎使用</string>
-    <string name="contact_email_supporting_text">直接向开发者求助。回复可能不及时，这个项目只有我一个人在做 :)</string>
-    <string name="contact_discord_supporting_text">向社区求助。</string>
     <string name="contact_github_supporting_text">在 GitHub 仓库中创建 issue。仅在你要提交功能建议、或已确认发现 bug 时使用。开 issue 之前请先向社区求助。</string>
-    <string name="error_opening_discord_invite">无法打开 Discord 邀请链接</string>
     <string name="error_opening_github_link">无法打开 GitHub 链接</string>
     <string name="scanMode">扫描模式</string>
     <string name="ble_settings">BLE 设置</string>

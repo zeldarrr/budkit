@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in BudKit doesn't work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        BudKit is a fork of LibrePods. Please report problems of this app here, not to the LibrePods project.
+        You can write in English or French.
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Filled in when you come from the Help page of the app.
+      placeholder: "1.0.0-beta.1"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone
+      placeholder: "Google Pixel 10 Pro"
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version
+      placeholder: "17"
+    validations:
+      required: true
+  - type: input
+    id: airpods
+    attributes:
+      label: AirPods model and firmware
+      placeholder: "AirPods Pro 3, 81.267"
+  - type: dropdown
+    id: access
+    attributes:
+      label: Shizuku or root
+      options:
+        - Neither
+        - Shizuku
+        - Root and Xposed
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens, and what did you expect?
+      description: How to make it happen again helps the most.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Optional, but many bugs can't be found without them. With a computer and wireless or USB debugging:
+        `adb logcat -v time > budkit.txt`, make the bug happen, then press Ctrl+C and attach the file.
+
+        Logs contain Bluetooth addresses and the names of your apps. Remove what you don't want to publish.

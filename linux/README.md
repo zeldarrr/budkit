@@ -1,3 +1,6 @@
+> [!NOTE]
+> BudKit is about Android. This is the Linux app of [LibrePods](https://github.com/librepods-org/librepods), unchanged. Only `airpods-settings.py` and `apple-identity.sh` were added.
+
 # LibrePods on Linux
 
 A new rewrite is being worked upon. Please look at the list of features in the root README to see what's supported in the new version. 

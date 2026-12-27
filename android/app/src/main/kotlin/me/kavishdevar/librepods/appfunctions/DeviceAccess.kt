@@ -75,12 +75,12 @@ internal class DeviceAccess(private val context: Context) {
             !application.appDataRepository.state.value.hasCompletedOnboarding ||
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
         ) {
-            throw RemoteControlException.SetupNeeded("LibrePods isn't set up yet. The user has to open it first.")
+            throw RemoteControlException.SetupNeeded("BudKit isn't set up yet. The user has to open it first.")
         }
 
         bind()
         return withTimeoutOrNull(SERVICE_TIMEOUT) { service.filterNotNull().first() }
-            ?: throw RemoteControlException.Failed("LibrePods couldn't be started. Opening it may help.")
+            ?: throw RemoteControlException.Failed("BudKit couldn't be started. Opening it may help.")
     }
 
     suspend fun devices(): List<AppleDevice> = service().devices.value.values.filterIsInstance<AppleDevice>()

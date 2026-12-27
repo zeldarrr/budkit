@@ -81,7 +81,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "me.kavishdevar.librepods"
+        applicationId = "io.github.zeldarrr.budkit"
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
@@ -239,7 +239,7 @@ tasks.register<Copy>("collectReleaseArtifacts") {
         include("*.apk")
         rename(
             ".*\\.apk",
-            "LibrePods-FOSS-v${appVersionName}-${appVersionCode}-release.apk"
+            "BudKit-v${appVersionName}-release.apk"
         )
     }
 
@@ -247,7 +247,7 @@ tasks.register<Copy>("collectReleaseArtifacts") {
         include("*.apk")
         rename(
             ".*\\.apk",
-            "LibrePods-FOSS-v${appVersionName}-${appVersionCode}-debug.apk"
+            "BudKit-v${appVersionName}-debug.apk"
         )
     }
 
