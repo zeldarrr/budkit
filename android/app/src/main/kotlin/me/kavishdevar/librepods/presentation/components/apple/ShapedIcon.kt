@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
-import me.kavishdevar.librepods.presentation.design.iconPolygon
 
 /** An icon on one of the Material shapes: [shape], unless the user wants the same one everywhere. */
 @Composable
@@ -34,7 +33,7 @@ internal fun ShapedIcon(
     Box(
         modifier = modifier
             .size(size)
-            .background(containerColor, iconPolygon(shape).toShape()),
+            .background(containerColor, shape.toShape()),
         contentAlignment = Alignment.Center
     ) {
         Icon(

@@ -39,6 +39,7 @@ import me.kavishdevar.librepods.tools.Tool
 fun ToolsScreen(
     running: Tool?,
     hasHeadTracking: Boolean,
+    navigateToFind: () -> Unit,
     navigateToIntercom: () -> Unit,
     navigateToHeadMouse: () -> Unit,
     navigateToSoundGuide: () -> Unit,
@@ -51,6 +52,12 @@ fun ToolsScreen(
         navigateBack = navigateBack
     ) {
         StyledList {
+            styledListItem(
+                contentText = stringResource(R.string.find),
+                supportingText = stringResource(R.string.find_summary),
+                onClick = navigateToFind,
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.MyLocation, MaterialShapes.Cookie12Sided)
+            )
             styledListItem(
                 contentText = stringResource(R.string.intercom),
                 supportingText = if (running is Intercom) active else stringResource(R.string.intercom_summary),

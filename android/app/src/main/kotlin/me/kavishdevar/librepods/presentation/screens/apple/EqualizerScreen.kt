@@ -66,7 +66,7 @@ fun EqualizerScreen(
     val enabled = customEq.isEnabled()
 
     SettingsPage(
-        title = stringResource(R.string.equalizer),
+        title = stringResource(R.string.equalizer_airpods),
         navigateBack = navigateBack
     ) {
         StyledList {

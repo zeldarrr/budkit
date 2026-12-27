@@ -25,11 +25,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
-import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -58,6 +56,10 @@ import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
 import me.kavishdevar.librepods.repository.AppDataRepository
 import me.kavishdevar.librepods.services.LibrePodsService
 import me.kavishdevar.librepods.utils.XposedState
+import android.content.ContentResolver
+import androidx.compose.runtime.setValue
+import me.kavishdevar.librepods.music.MusicService
+import me.kavishdevar.librepods.music.PlayerConnection
 import kotlin.time.Duration.Companion.hours
 
 private lateinit var serviceConnection: ServiceConnection
@@ -75,8 +77,28 @@ class MainActivity: ComponentActivity() {
 
     val appDataRepository by lazy { (application as LibrePodsApplication).appDataRepository }
 
+    /** Asked by the notification of the player. */
+    private var isPlayerWanted by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openMusic(intent)
+    }
+
+    private fun openMusic(intent: Intent) {
+        when (intent.action) {
+            MusicService.ACTION_SHOW_PLAYER -> isPlayerWanted = true
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT } ?: return
+                PlayerConnection.play(this, uri)
+                isPlayerWanted = true
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openMusic(intent)
         enableEdgeToEdge()
 
         setContent {
@@ -97,20 +119,10 @@ class MainActivity: ComponentActivity() {
                 WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
             }
 
-            LaunchedEffect(settings.swipeAnywhereForBack) {
-                if (settings.useHighestRefreshRate) {
-                    val display = getSystemService(DisplayManager::class.java)
-                        .getDisplay(Display.DEFAULT_DISPLAY)
-
-                    val highest = display.supportedModes
-                        .maxByOrNull { it.refreshRate }
-
-                    highest?.let {
-                        window.attributes = window.attributes.apply {
-                            preferredRefreshRate = it.refreshRate
-                        }
-                    }
-                }
+            LaunchedEffect(window) {
+                // Some phones keep the apps that they don't know at 60 Hz. The battery saver still has the last word.
+                val highest = window.context.display.supportedModes.maxOfOrNull { it.refreshRate } ?: return@LaunchedEffect
+                window.attributes = window.attributes.apply { preferredRefreshRate = highest }
             }
 
             CompositionLocalProvider(
@@ -122,7 +134,11 @@ class MainActivity: ComponentActivity() {
 //                windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 //                windowInsetsController.hide(WindowInsetsCompat.Type.statusBars())
 
-                    Main(initialScreens = remember { AppPage.screensOf(intent) })
+                    Main(
+                        initialScreens = remember { AppPage.screensOf(intent) },
+                        isPlayerWanted = isPlayerWanted,
+                        onPlayerShown = { isPlayerWanted = false }
+                    )
                 }
             }
         }
@@ -146,7 +162,7 @@ class MainActivity: ComponentActivity() {
 }
 
 @Composable
-fun Main(initialScreens: List<Screen> = emptyList()) {
+fun Main(initialScreens: List<Screen> = emptyList(), isPlayerWanted: Boolean = false, onPlayerShown: () -> Unit = {}) {
     val context = LocalContext.current
     val librepodsService = remember { mutableStateOf<LibrePodsService?>(null) }
 
@@ -256,7 +272,9 @@ fun Main(initialScreens: List<Screen> = emptyList()) {
             bindService()
         },
         devicesState = devicesState,
-        initialScreens = initialScreens
+        initialScreens = initialScreens,
+        isPlayerWanted = isPlayerWanted,
+        onPlayerShown = onPlayerShown
     )
 }
 

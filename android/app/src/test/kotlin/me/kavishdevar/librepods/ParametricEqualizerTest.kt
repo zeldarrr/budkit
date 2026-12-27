@@ -7,6 +7,8 @@ import me.kavishdevar.librepods.audio.EqSteps
 import me.kavishdevar.librepods.audio.EqText
 import me.kavishdevar.librepods.core.data.EqBand
 import me.kavishdevar.librepods.core.data.EqBandType
+import me.kavishdevar.librepods.core.data.EqTuning
+import me.kavishdevar.librepods.core.data.ParametricEq
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -94,6 +96,21 @@ class ParametricEqualizerTest {
             val error = (4..200).maxOf { abs(curve.gainAt(it * EqSteps.BIN_WIDTH) - steps.gainAt(it * EqSteps.BIN_WIDTH)) }
             println("$name: $error dB")
             assertTrue("$name: $error dB", error < 0.8f)
+        }
+    }
+
+    @Test
+    fun tuningsReplaceTheBandsOfTheUser() {
+        for (tuning in EqTuning.entries) {
+            tuning.bands.forEach { assertEquals(it, it.coerced()) }
+            val curve = EqCurve(tuning.bands)
+            println("$tuning: preamp ${curve.preamp} dB, 40 Hz ${curve.gainAt(40f)}, 3.5 kHz ${curve.gainAt(3_500f)}, 10 kHz ${curve.gainAt(10_000f)}")
+            assertTrue(curve.preamp > -7)
+
+            val eq = ParametricEq(isEnabled = true, bands = bands, tuning = tuning)
+            assertEquals(tuning.bands, eq.activeBands)
+            assertEquals(bands, eq.copy(tuning = null).activeBands)
+            assertTrue(eq.copy(isEnabled = false).activeBands.isEmpty())
         }
     }
 

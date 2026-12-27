@@ -19,7 +19,6 @@
 package me.kavishdevar.librepods.presentation.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -35,12 +34,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.materialkolor.material3.rememberDynamicColorScheme
 import me.kavishdevar.librepods.data.app.ColorStyle
-import me.kavishdevar.librepods.data.app.Corners
-import me.kavishdevar.librepods.data.app.MotionStyle
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
 
 val ColorScheme.sectionHeader: Color
@@ -188,19 +184,16 @@ private fun rememberColorScheme(settings: AppSettingsEntity, darkTheme: Boolean)
     }
 }
 
-private fun shapes(corners: Corners): Shapes {
-    fun shape(size: Dp) = RoundedCornerShape(size * corners.scale)
-    return Shapes(
-        extraSmall = shape(4.dp),
-        small = shape(8.dp),
-        medium = shape(12.dp),
-        large = shape(16.dp),
-        largeIncreased = shape(20.dp),
-        extraLarge = shape(28.dp),
-        extraLargeIncreased = shape(32.dp),
-        extraExtraLarge = shape(48.dp)
-    )
-}
+private val RoundShapes = Shapes(
+    extraSmall = roundedShape(4.dp),
+    small = roundedShape(8.dp),
+    medium = roundedShape(12.dp),
+    large = roundedShape(16.dp),
+    largeIncreased = roundedShape(20.dp),
+    extraLarge = roundedShape(28.dp),
+    extraLargeIncreased = roundedShape(32.dp),
+    extraExtraLarge = roundedShape(48.dp)
+)
 
 @Composable
 fun LibrePodsTheme(
@@ -217,17 +210,11 @@ fun LibrePodsTheme(
     ) {
         MaterialExpressiveTheme(
             colorScheme = rememberColorScheme(settings, darkTheme),
-            motionScheme = when {
-                isMotionReduced -> ReducedMotionScheme
-                look.motion == MotionStyle.Expressive -> MotionScheme.expressive()
-                else -> MotionScheme.standard()
-            },
-            shapes = remember(look.corners) { shapes(look.corners) },
-            // only what changes the text matters
-            typography = remember(look.font, look.fontRoundness, look.fontWidth, look.titleWeight, look.textScale) {
-                typography(look)
-            },
-            content = content
-        )
+            motionScheme = if (isMotionReduced) ReducedMotionScheme else MotionScheme.expressive(),
+            shapes = RoundShapes,
+            typography = remember(look.textScale) { typography(look.textScale) }
+        ) {
+            ProvideBuzz(level = look.haptics, content = content)
+        }
     }
 }

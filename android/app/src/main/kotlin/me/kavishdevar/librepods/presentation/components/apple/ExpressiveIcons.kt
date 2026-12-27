@@ -92,6 +92,10 @@ internal object ExpressiveIcons {
         icon("Apps", "M4 8h4V4H4v4ZM10 20h4v-4h-4v4ZM4 20h4v-4H4v4ZM4 14h4v-4H4v4ZM10 14h4v-4h-4v4ZM16 4v4h4V4h-4ZM10 8h4V4h-4v4ZM16 14h4v-4h-4v4ZM16 20h4v-4h-4v4Z")
     }
 
+    val SkipNext by lazy { icon("SkipNext", "M6 18l8.5 -6L6 6v12ZM16 6v12h2V6h-2Z") }
+
+    val SkipPrevious by lazy { icon("SkipPrevious", "M6 6h2v12H6V6ZM9.5 12l8.5 6V6l-8.5 6Z") }
+
     private fun icon(name: String, pathData: String): ImageVector =
         ImageVector.Builder(
             name = name,

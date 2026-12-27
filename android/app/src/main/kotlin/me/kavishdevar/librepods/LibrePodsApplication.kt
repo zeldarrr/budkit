@@ -27,6 +27,8 @@ import me.kavishdevar.librepods.repository.HeartRateRepository
 import me.kavishdevar.librepods.repository.RecordingRepository
 import me.kavishdevar.librepods.repository.WidgetConfigRepository
 import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
+import me.kavishdevar.librepods.music.MusicLibrary
+import me.kavishdevar.librepods.music.MusicStore
 import me.kavishdevar.librepods.utils.XposedServiceHolder
 import me.kavishdevar.librepods.utils.XposedState
 
@@ -43,6 +45,8 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
 
     val externalControlRepository by lazy { ExternalControlRepository(applicationContext) }
     val lastPlaces by lazy { LastPlaces(applicationContext) }
+    val musicLibrary by lazy { MusicLibrary(applicationContext) }
+    val musicStore by lazy { MusicStore(applicationContext) }
     val guideStore by lazy { GuideStore(applicationContext) }
 
     val healthConnectClient: HealthConnectClient? by lazy {
@@ -63,6 +67,8 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
+        super<Application>.onCreate()
+
         System.loadLibrary("hiddenapi")
 
         database = Room.databaseBuilder(
@@ -100,9 +106,6 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
         GestureFeedback.init(this)
 
         externalControlRepository.publishStates()
-
-        super<Application>.onCreate()
-
     }
 
     override fun onResume(owner: LifecycleOwner) {

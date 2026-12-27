@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import me.kavishdevar.librepods.core.data.ParametricEq
 import me.kavishdevar.librepods.core.data.SpatialProfile
 import me.kavishdevar.librepods.core.data.StemAction
+import me.kavishdevar.librepods.core.data.StemPressBud
 import me.kavishdevar.librepods.core.data.StemPressType
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -31,6 +32,9 @@ data class AppleSettings(
 
     val leftTriplePressAction: StemAction = StemAction.PREVIOUS_TRACK,
     val rightTriplePressAction: StemAction = StemAction.PREVIOUS_TRACK,
+
+    /** Package names, for the presses that open an app. See [stemApp]. */
+    val stemApps: Map<String, String> = emptyMap(),
 
     val cameraAction: StemPressType? = null,
 
@@ -67,4 +71,31 @@ data class AppleSettings(
 
     val hrmAlertEnabled: Boolean = false,
     @IntRange(from = 120, to = 200) val hrmAlertThreshold: Int = 150,
-): DeviceSettings
+): DeviceSettings {
+    fun stemAction(bud: StemPressBud, type: StemPressType): StemAction {
+        val isLeft = bud == StemPressBud.LEFT
+        return when (type) {
+            StemPressType.SINGLE_PRESS -> StemAction.PLAY_PAUSE
+            StemPressType.DOUBLE_PRESS -> if (isLeft) leftDoublePressAction else rightDoublePressAction
+            StemPressType.TRIPLE_PRESS -> if (isLeft) leftTriplePressAction else rightTriplePressAction
+            StemPressType.LONG_PRESS -> if (isLeft) leftLongPressAction else rightLongPressAction
+        }
+    }
+
+    fun withStemAction(bud: StemPressBud, type: StemPressType, action: StemAction): AppleSettings {
+        val isLeft = bud == StemPressBud.LEFT
+        return when (type) {
+            StemPressType.SINGLE_PRESS -> this
+            StemPressType.DOUBLE_PRESS -> if (isLeft) copy(leftDoublePressAction = action) else copy(rightDoublePressAction = action)
+            StemPressType.TRIPLE_PRESS -> if (isLeft) copy(leftTriplePressAction = action) else copy(rightTriplePressAction = action)
+            StemPressType.LONG_PRESS -> if (isLeft) copy(leftLongPressAction = action) else copy(rightLongPressAction = action)
+        }
+    }
+
+    /** The app that this press opens, if one was chosen. */
+    fun stemApp(bud: StemPressBud, type: StemPressType): String? = stemApps["$bud $type"]
+
+    fun withStemApp(bud: StemPressBud, type: StemPressType, packageName: String): AppleSettings =
+        withStemAction(bud, type, StemAction.OPEN_APP).copy(stemApps = stemApps + ("$bud $type" to packageName))
+}
+

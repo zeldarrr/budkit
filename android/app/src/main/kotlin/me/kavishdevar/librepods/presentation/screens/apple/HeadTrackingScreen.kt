@@ -96,6 +96,9 @@ import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledButton
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.roundedShape
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
@@ -128,6 +131,7 @@ fun HeadTrackingScreen(
     }
 
     val motionHistory = rememberMotionHistory()
+    val buzz = LocalBuzz.current
 
     val active = headTrackingState == BuddyState.ACTIVE
     val toggleDescription = stringResource(if (active) R.string.stop_head_tracking else R.string.start_head_tracking)
@@ -139,7 +143,10 @@ fun HeadTrackingScreen(
             {
                 FilledTonalIconToggleButton(
                     checked = active,
-                    onCheckedChange = { if (it) viewModel.startHeadTracking() else viewModel.stopHeadTracking() },
+                    onCheckedChange = {
+                        buzz(if (it) Feel.ON else Feel.OFF)
+                        if (it) viewModel.startHeadTracking() else viewModel.stopHeadTracking()
+                    },
                     shapes = IconButtonDefaults.toggleableShapes(),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
@@ -217,7 +224,7 @@ private fun GestureTestSection(
             )
             if (recenter != null) {
                 FilledTonalIconButton(
-                    onClick = recenter,
+                    onClick = buzzing(onClick = recenter),
                     shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.size(ButtonDefaults.MediumContainerHeight)
                 ) {

@@ -53,6 +53,7 @@ import me.kavishdevar.librepods.tools.HeadMouse
 import me.kavishdevar.librepods.tools.Intercom
 import me.kavishdevar.librepods.tools.ToolService
 import me.kavishdevar.librepods.utils.FindSoundPlayer
+import me.kavishdevar.librepods.tools.keepReportingHead
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -223,6 +224,11 @@ class AppleViewModel(
 
 
     fun startHeadTracking() = device.startHeadTracking()
+    suspend fun keepReportingHead() = try {
+        device.keepReportingHead()
+    } finally {
+        device.stopHeadTracking()
+    }
     fun stopHeadTracking() = device.stopHeadTracking()
 
     fun setHeadGesturesEnabled(enabled: Boolean) = device.setHeadGesturesEnabled(enabled)

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -33,15 +34,17 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.corner
 import me.kavishdevar.librepods.presentation.design.isCompact
 
@@ -63,7 +66,7 @@ private val tileSpacing: Dp
     get() = if (isCompact()) 8.dp else 12.dp
 
 /**
- * Rounded corners that spring to [radius], as round as the user wants them. Only the layer reads them, so that nothing is
+ * Rounded corners that spring to [radius]. Only the layer reads them, so that nothing is
  * composed or laid out again.
  */
 @Composable
@@ -97,7 +100,7 @@ internal fun ActionTile(
                 interactionSource = interactionSource,
                 indication = ripple(),
                 role = Role.Button,
-                onClick = onClick
+                onClick = buzzing(onClick = onClick)
             )
             .padding(tilePadding)
     ) {
@@ -132,7 +135,7 @@ internal fun ToggleTile(
     iconShape: RoundedPolygon = MaterialShapes.Clover4Leaf,
     enabled: Boolean = true
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = LocalBuzz.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
 
@@ -163,7 +166,7 @@ internal fun ToggleTile(
                 enabled = enabled,
                 role = Role.Switch,
                 onValueChange = {
-                    haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    buzz(if (it) Feel.ON else Feel.OFF)
                     onCheckedChange(it)
                 }
             )
@@ -202,11 +205,12 @@ internal fun ExpressiveButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    colors: ButtonColors = ButtonDefaults.buttonColors()
+    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    feel: Feel = Feel.TAP
 ) {
     val height = ButtonDefaults.MediumContainerHeight
     Button(
-        onClick = onClick,
+        onClick = buzzing(feel, onClick),
         shapes = ButtonDefaults.shapesFor(height),
         modifier = modifier.heightIn(min = height),
         enabled = enabled,
@@ -224,7 +228,9 @@ internal fun ExpressiveButton(
         Text(
             text = text,
             style = ButtonDefaults.textStyleFor(height),
-            maxLines = 2,
+            // in the middle of a word it would look broken
+            maxLines = if (' ' in text) 2 else 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = ButtonDefaults.textStyleFor(height).fontSize, stepSize = 0.5.sp),
             overflow = TextOverflow.Ellipsis
         )
     }

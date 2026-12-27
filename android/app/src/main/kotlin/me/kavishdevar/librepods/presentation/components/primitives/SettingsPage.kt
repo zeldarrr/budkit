@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -59,8 +58,7 @@ fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val fit = rememberPageFit(title, fitKey)
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(fit, spec) { fit.apply(spec) }
+    LaunchedEffect(fit) { fit.apply() }
 
     StyledScaffold(
         modifier = modifier,
@@ -68,9 +66,7 @@ fun SettingsPage(
         title = title,
         navigateBack = navigateBack,
         actionButtons = actionButtons,
-        snackbarHostState = snackbarHostState,
-        collapsingTopBar = true,
-        fit = fit
+        snackbarHostState = snackbarHostState
     ) { topPadding, bottomPadding ->
         val scrollState = rememberScrollState()
         val canScroll by remember(scrollState) { derivedStateOf { scrollState.maxValue > 0 } }

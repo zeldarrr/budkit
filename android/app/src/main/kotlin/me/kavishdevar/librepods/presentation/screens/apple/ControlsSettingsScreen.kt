@@ -26,17 +26,19 @@ import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.data.StemAction
+import me.kavishdevar.librepods.core.data.StemPressBud
 import me.kavishdevar.librepods.core.data.StemPressType
 import me.kavishdevar.librepods.core.devices.AirPodsSpecs
+import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.core.devices.BaseCapability
 import me.kavishdevar.librepods.presentation.components.apple.ChoiceGroup
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.rememberAppName
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
-import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
@@ -50,8 +52,7 @@ fun ControlsSettingsScreen(
     navigateToRightLongPress: () -> Unit,
     navigateToHeadTracking: () -> Unit,
     navigateToCameraControl: () -> Unit,
-    navigateToMicrophoneSettings: () -> Unit,
-    navigateToGestureSpeed: () -> Unit
+    navigateToMoreOptions: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
     val state = uiState.state
@@ -68,30 +69,28 @@ fun ControlsSettingsScreen(
             StyledList(title = stringResource(R.string.press_and_hold)) {
                 styledListItem(
                     contentText = stringResource(R.string.left),
-                    supportingText = stemActionText(settings.leftLongPressAction),
+                    supportingText = longPressText(settings, StemPressBud.LEFT),
                     onClick = navigateToLeftLongPress
                 )
                 styledListItem(
                     contentText = stringResource(R.string.right),
-                    supportingText = stemActionText(settings.rightLongPressAction),
+                    supportingText = longPressText(settings, StemPressBud.RIGHT),
                     onClick = navigateToRightLongPress
                 )
             }
         }
 
-        ChoiceGroup(
-            title = stringResource(R.string.hang_up_during_call),
-            description = stringResource(R.string.hang_up_during_call_description),
-            options = mapOf(
-                HANG_UP_ONE_PRESS to stringResource(R.string.one_press),
-                HANG_UP_TWO_PRESSES to stringResource(R.string.two_presses)
-            ),
-            selected = state.controlStates[ControlCommandIdentifier.CALL_MANAGEMENT_CONFIG]?.getOrNull(1)
-                ?.takeIf { it == HANG_UP_ONE_PRESS } ?: HANG_UP_TWO_PRESSES,
-            onSelected = { viewModel.setControlCommand(ControlCommandIdentifier.CALL_MANAGEMENT_CONFIG, byteArrayOf(0x00, it)) }
-        )
+        if (BaseCapability.SWIPE_FOR_VOLUME in capabilities) {
+            val id = ControlCommandIdentifier.VOLUME_SWIPE_MODE
+            StyledToggle(
+                label = stringResource(R.string.volume_control),
+                description = stringResource(R.string.volume_control_description),
+                checked = state.controlStates[id]?.getOrNull(0)?.toInt() == 1,
+                onCheckedChange = { viewModel.setControlCommand(id, it) }
+            )
+        }
 
-        StyledList(title = stringResource(R.string.hands_free)) {
+        StyledList {
             if (BaseCapability.HEAD_GESTURES in capabilities) {
                 styledListItem(
                     contentText = stringResource(R.string.head_gestures),
@@ -115,9 +114,48 @@ fun ControlsSettingsScreen(
                 )
             }
             styledListItem(
+                contentText = stringResource(R.string.more_options),
+                supportingText = stringResource(R.string.controls_more_summary),
+                onClick = navigateToMoreOptions,
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.Tune, MaterialShapes.Cookie6Sided)
+            )
+        }
+    }
+}
+
+/** What is chosen once and then forgotten. */
+@Composable
+fun ControlsMoreScreen(
+    viewModel: AppleViewModel,
+    navigateBack: (() -> Unit)?,
+    navigateToMicrophoneSettings: () -> Unit,
+    navigateToGestureSpeed: () -> Unit
+) {
+    val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
+    val controlStates = uiState.state.controlStates
+
+    SettingsPage(
+        title = stringResource(R.string.more_options),
+        navigateBack = navigateBack,
+        fitKey = "controls"
+    ) {
+        ChoiceGroup(
+            title = stringResource(R.string.hang_up_during_call),
+            description = stringResource(R.string.hang_up_during_call_description),
+            options = mapOf(
+                HANG_UP_ONE_PRESS to stringResource(R.string.one_press),
+                HANG_UP_TWO_PRESSES to stringResource(R.string.two_presses)
+            ),
+            selected = controlStates[ControlCommandIdentifier.CALL_MANAGEMENT_CONFIG]?.getOrNull(1)
+                ?.takeIf { it == HANG_UP_ONE_PRESS } ?: HANG_UP_TWO_PRESSES,
+            onSelected = { viewModel.setControlCommand(ControlCommandIdentifier.CALL_MANAGEMENT_CONFIG, byteArrayOf(0x00, it)) }
+        )
+
+        StyledList {
+            styledListItem(
                 contentText = stringResource(R.string.microphone_mode),
                 supportingText = stringResource(
-                    when (state.controlStates[ControlCommandIdentifier.MIC_MODE]?.getOrNull(0)?.toInt()) {
+                    when (controlStates[ControlCommandIdentifier.MIC_MODE]?.getOrNull(0)?.toInt()) {
                         1 -> R.string.microphone_always_right
                         2 -> R.string.microphone_always_left
                         else -> R.string.microphone_automatic
@@ -126,23 +164,13 @@ fun ControlsSettingsScreen(
                 onClick = navigateToMicrophoneSettings,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.Mic, MaterialShapes.Clover4Leaf)
             )
-        }
-
-        if (BaseCapability.SWIPE_FOR_VOLUME in capabilities) {
-            val id = ControlCommandIdentifier.VOLUME_SWIPE_MODE
-            StyledToggle(
-                label = stringResource(R.string.volume_control),
-                description = stringResource(R.string.volume_control_description),
-                checked = state.controlStates[id]?.getOrNull(0)?.toInt() == 1,
-                onCheckedChange = { viewModel.setControlCommand(id, it) }
+            styledListItem(
+                contentText = stringResource(R.string.gesture_speed),
+                supportingText = stringResource(R.string.gesture_speed_summary),
+                onClick = navigateToGestureSpeed,
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.TouchApp)
             )
         }
-
-        StyledListItem(
-            contentText = stringResource(R.string.gesture_speed),
-            supportingText = stringResource(R.string.gesture_speed_summary),
-            onClick = navigateToGestureSpeed
-        )
     }
 }
 
@@ -150,10 +178,10 @@ private const val HANG_UP_ONE_PRESS: Byte = 0x02
 private const val HANG_UP_TWO_PRESSES: Byte = 0x03
 
 @Composable
-private fun stemActionText(action: StemAction): String? = when (action) {
-    StemAction.CYCLE_listening_mode_MODES -> stringResource(R.string.listening_mode)
-    StemAction.DIGITAL_ASSISTANT -> stringResource(R.string.digital_assistant)
-    else -> null
+private fun longPressText(settings: AppleSettings, bud: StemPressBud): String {
+    val action = settings.stemAction(bud, StemPressType.LONG_PRESS)
+    val app = settings.stemApp(bud, StemPressType.LONG_PRESS)?.takeIf { action == StemAction.OPEN_APP }
+    return app?.let { rememberAppName(it) } ?: stemActionLabel(action)
 }
 
 /** For who finds the gestures too fast. */

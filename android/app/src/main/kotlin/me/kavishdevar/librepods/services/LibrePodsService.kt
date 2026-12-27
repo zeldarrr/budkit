@@ -254,7 +254,8 @@ class LibrePodsService: Service() {
     }
 
     private val equalizerController by lazy { EqualizerController(this, serviceCoroutineScope) }
-    private val spatialAudioController by lazy { SpatialAudioController(serviceCoroutineScope) }
+    private val stemShortcuts by lazy { StemShortcuts(this) }
+    private val spatialAudioController by lazy { SpatialAudioController(this, serviceCoroutineScope) }
     private val cameraRemote by lazy { CameraRemote(this, serviceCoroutineScope) }
     private val virtualMicrophoneController by lazy { VirtualMicrophoneController(this, serviceCoroutineScope) }
 
@@ -1234,16 +1235,6 @@ class LibrePodsService: Service() {
         val longPress: Boolean
     )
 
-    private fun stemActionFor(settings: AppleSettings, type: StemPressType, bud: StemPressBud): StemAction {
-        val isLeft = bud == StemPressBud.LEFT
-        return when (type) {
-            StemPressType.SINGLE_PRESS -> StemAction.PLAY_PAUSE
-            StemPressType.DOUBLE_PRESS -> if (isLeft) settings.leftDoublePressAction else settings.rightDoublePressAction
-            StemPressType.TRIPLE_PRESS -> if (isLeft) settings.leftTriplePressAction else settings.rightTriplePressAction
-            StemPressType.LONG_PRESS -> if (isLeft) settings.leftLongPressAction else settings.rightLongPressAction
-        }
-    }
-
     private fun observeStemGestures(device: AppleDevice) {
         keepRunning {
             combine(
@@ -1257,7 +1248,7 @@ class LibrePodsService: Service() {
                 val cameraAction = settings.cameraAction.takeIf { isCameraRemoteActive }
 
                 fun isCustomized(type: StemPressType) = StemPressBud.entries.any { bud ->
-                    stemActionFor(settings, type, bud) != StemAction.defaultActions[type]
+                    settings.stemAction(bud, type) != StemAction.defaultActions[type]
                 }
 
                 if (ready) RawGestures(
@@ -1293,7 +1284,7 @@ class LibrePodsService: Service() {
                 if (cameraRemote.isActive.value && event.pressType == settings.cameraAction) {
                     cameraRemote.pressShutter()
                 } else if (event.pressType != StemPressType.SINGLE_PRESS) {
-                    executeStemAction(device, stemActionFor(settings, event.pressType, event.bud))
+                    executeStemAction(device, settings, event)
                 }
             }
         }
@@ -1343,13 +1334,19 @@ class LibrePodsService: Service() {
             .notify(SLEEP_NOTIFICATION_TAG, device.macAddress.toNotificationId(), notification)
     }
 
-    private fun executeStemAction(device: AppleDevice, action: StemAction) {
-        when (action) {
+    private fun executeStemAction(device: AppleDevice, settings: AppleSettings, press: AppleEvent.StemPress) {
+        when (settings.stemAction(press.bud, press.pressType)) {
             StemAction.PLAY_PAUSE -> MediaController.togglePlayback()
             StemAction.PREVIOUS_TRACK -> MediaController.sendPreviousTrack()
             StemAction.NEXT_TRACK -> MediaController.sendNextTrack()
             StemAction.CYCLE_listening_mode_MODES -> device.cycleListeningMode()
             StemAction.DIGITAL_ASSISTANT -> serviceCoroutineScope.launch { openAssistant() }
+            StemAction.SPATIAL_AUDIO -> serviceCoroutineScope.launch { stemShortcuts.toggleSpatialAudio(device) }
+            StemAction.EQUALIZER -> serviceCoroutineScope.launch { stemShortcuts.toggleEqualizer(device) }
+            StemAction.FLASHLIGHT -> serviceCoroutineScope.launch { stemShortcuts.toggleFlashlight() }
+            StemAction.OPEN_APP -> serviceCoroutineScope.launch {
+                stemShortcuts.openApp(settings.stemApp(press.bud, press.pressType))
+            }
         }
     }
 

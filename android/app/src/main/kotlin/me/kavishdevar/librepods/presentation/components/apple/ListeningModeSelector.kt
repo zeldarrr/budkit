@@ -164,7 +164,8 @@ internal fun ListeningModeSelector(
                     checked = selected == mode,
                     onCheckedChange = {
                         if (it) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            // the island has no LocalBuzz
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             onSelected(mode)
                         }
                     },

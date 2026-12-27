@@ -31,11 +31,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
+import me.kavishdevar.librepods.presentation.design.Feel
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalAccessibilitySettings
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
 /** @param onCheckedChange null when the switch only shows the state, because the whole item can be toggled */
@@ -47,13 +47,13 @@ fun StyledSwitch(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = LocalBuzz.current
 
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange?.let { onChange ->
             { isOn: Boolean ->
-                haptics.performHapticFeedback(if (isOn) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                buzz(if (isOn) Feel.ON else Feel.OFF)
                 onChange(isOn)
             }
         },

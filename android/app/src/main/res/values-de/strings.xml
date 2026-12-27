@@ -162,11 +162,8 @@
     <string name="model_number">Modellnummer</string>
     <string name="serial_number">Seriennummer</string>
     <string name="version">Version</string>
-    <string name="hearing_protection">Gehörschutz</string>
-    <string name="workspace_use">Verwendung am Arbeitsplatz</string>
     <string name="ppe">EN 352 Schutz</string>
     <string name="workspace_use_description">EN 352 Schutz begrenzt die maximale Medienlautstärke auf 82 dB(A) und erfüllt die geltenden Anforderungen der Norm EN 352 für persönlichen Gehörschutz.</string>
-    <string name="environmental_noise">Umgebungsgeräusche</string>
     <string name="reconnect_to_last_device">Mit zuletzt verbundenem Gerät neu verbinden</string>
     <string name="disconnect">Trennen</string>
     <string name="listening_mode_off_description">Schaltet die Geräuschkontrolle aus</string>

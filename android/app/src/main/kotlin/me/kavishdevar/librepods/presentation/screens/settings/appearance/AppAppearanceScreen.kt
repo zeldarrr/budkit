@@ -21,51 +21,54 @@ package me.kavishdevar.librepods.presentation.screens.settings.appearance
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.AppFont
 import me.kavishdevar.librepods.data.app.ColorStyle
+import me.kavishdevar.librepods.data.app.HapticLevel
 import me.kavishdevar.librepods.data.app.Look
-import me.kavishdevar.librepods.data.app.MotionStyle
 import me.kavishdevar.librepods.data.app.NightTheme
-import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
+import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.leadingShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
 import me.kavishdevar.librepods.presentation.icons.SettingsIcons
+import me.kavishdevar.librepods.presentation.screens.music.MusicIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun AppAppearanceScreen(
     viewModel: AppSettingsViewModel,
     navigateBack: (() -> Unit)?,
     navigateToColors: () -> Unit,
-    navigateToText: () -> Unit,
-    navigateToShapes: () -> Unit,
-    navigateToMoreOptions: () -> Unit
+    navigateToBarAndPlayer: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val settings = uiState.settings
     val look = settings.look
 
+    fun updateLook(transform: (Look) -> Look) = viewModel.updateSettings { it.copy(look = transform(it.look)) }
+
     SettingsPage(
         title = stringResource(R.string.appearance),
         navigateBack = navigateBack
     ) {
-        LookPresetPicker(
-            selected = look,
-            onSelected = { preset ->
-                // the size of the text depends on the eyes of the user, not on their taste
-                viewModel.updateSettings { it.copy(look = preset.copy(textScale = it.look.textScale)) }
-            }
-        )
-
         StyledChoiceGroup(
             choices = listOf(
                 StyledChoice(NightTheme.Light, stringResource(R.string.light), SettingsIcons.LightMode),
@@ -94,120 +97,75 @@ fun AppAppearanceScreen(
                 )
             )
             styledListItem(
-                contentText = stringResource(R.string.text),
-                supportingText = stringResource(
-                    when (look.font) {
-                        AppFont.GoogleSansFlex -> R.string.google_sans_flex
-                        AppFont.System -> R.string.phone_font
-                    }
-                ),
-                onClick = navigateToText,
+                contentText = stringResource(R.string.bar_and_player),
+                supportingText = stringResource(R.string.bar_and_player_summary),
+                onClick = navigateToBarAndPlayer,
                 leadingContent = leadingShapedIcon(
-                    imageVector = SettingsIcons.Font,
-                    polygon = MaterialShapes.Clover4Leaf,
+                    imageVector = MusicIcons.Queue,
+                    polygon = MaterialShapes.Clover8Leaf,
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer
                 )
             )
-            styledListItem(
-                contentText = stringResource(R.string.shapes_and_lists),
-                supportingText = "${stringResource(look.corners.label)} · ${stringResource(look.listStyle.label)}",
-                onClick = navigateToShapes,
-                leadingContent = leadingShapedIcon(
-                    imageVector = SettingsIcons.Shapes,
-                    polygon = MaterialShapes.Pentagon
-                )
+            styledToggle(
+                label = stringResource(R.string.black_background),
+                checked = settings.amoledMode,
+                // it only changes the dark theme
+                enabled = settings.nightMode != NightTheme.Light,
+                onCheckedChange = { checked -> viewModel.updateSettings { it.copy(amoledMode = checked) } }
             )
-            styledListItem(
-                contentText = stringResource(R.string.more_options),
-                supportingText = stringResource(R.string.appearance_more_options_summary),
-                onClick = navigateToMoreOptions,
-                leadingContent = leadingShapedIcon(
-                    imageVector = SettingsIcons.Tune,
-                    polygon = MaterialShapes.Cookie6Sided
-                )
+            styledToggle(
+                label = stringResource(R.string.compact_display),
+                checked = look.compact,
+                onCheckedChange = { checked -> updateLook { it.copy(compact = checked) } }
+            )
+            styledToggle(
+                label = stringResource(R.string.reduced_animations),
+                checked = look.reducedMotion,
+                onCheckedChange = { checked -> updateLook { it.copy(reducedMotion = checked) } }
             )
         }
-    }
-}
 
-/** Animations, and what only a few people change. */
-@Composable
-fun AppAppearanceMoreScreen(
-    viewModel: AppSettingsViewModel,
-    navigateBack: (() -> Unit)?
-) {
-    val uiState by viewModel.uiState.collectAsState()
-    val settings = uiState.settings
-    val look = settings.look
+        TextSizeSlider(scale = look.textScale, onScaleChange = { scale -> updateLook { it.copy(textScale = scale) } })
 
-    fun updateLook(transform: (Look) -> Look) = viewModel.updateSettings { it.copy(look = transform(it.look)) }
-
-    SettingsPage(
-        title = stringResource(R.string.more_options),
-        navigateBack = navigateBack
-    ) {
         StyledChoiceGroup(
-            title = stringResource(R.string.animations),
+            title = stringResource(R.string.vibrations),
             choices = listOf(
-                StyledChoice(MotionStyle.Expressive, stringResource(R.string.motion_expressive)),
-                StyledChoice(MotionStyle.Standard, stringResource(R.string.motion_standard)),
-                StyledChoice(MotionStyle.Reduced, stringResource(R.string.motion_reduced))
+                StyledChoice(HapticLevel.Off, stringResource(R.string.vibrations_off)),
+                StyledChoice(HapticLevel.Light, stringResource(R.string.vibrations_light)),
+                StyledChoice(HapticLevel.Strong, stringResource(R.string.vibrations_strong))
             ),
-            selected = look.motion,
-            onSelected = { motion -> updateLook { it.copy(motion = motion) } }
+            selected = look.haptics,
+            onSelected = { haptics -> updateLook { it.copy(haptics = haptics) } }
         )
-
-        StyledList {
-            styledToggle(
-                label = stringResource(R.string.animated_shapes),
-                description = stringResource(R.string.animated_shapes_description),
-                checked = look.animatedShapes && look.motion != MotionStyle.Reduced,
-                enabled = look.motion != MotionStyle.Reduced,
-                onCheckedChange = { checked -> updateLook { it.copy(animatedShapes = checked) } }
-            )
-            styledToggle(
-                label = stringResource(R.string.use_highest_refresh_rate),
-                checked = settings.useHighestRefreshRate,
-                onCheckedChange = { checked -> viewModel.updateSettings { it.copy(useHighestRefreshRate = checked) } }
-            )
-        }
-
-        StyledList {
-            styledToggle(
-                label = stringResource(R.string.swipe_anywhere_to_go_back),
-                checked = settings.swipeAnywhereForBack,
-                onCheckedChange = { checked -> viewModel.updateSettings { it.copy(swipeAnywhereForBack = checked) } }
-            )
-            styledToggle(
-                label = stringResource(R.string.differentiate_without_color),
-                description = stringResource(R.string.differentiate_without_color_description),
-                checked = settings.accessibilitySettings.differentiateWithoutColor,
-                onCheckedChange = { checked ->
-                    viewModel.updateSettings {
-                        it.copy(accessibilitySettings = it.accessibilitySettings.copy(differentiateWithoutColor = checked))
-                    }
-                }
-            )
-        }
-
-        StyledList {
-            styledListItem(
-                contentText = stringResource(R.string.reset_appearance),
-                onClick = { viewModel.updateSettings { it.withDefaultAppearance() } }
-            )
-        }
     }
 }
 
-private fun AppSettingsEntity.withDefaultAppearance(): AppSettingsEntity {
-    val defaults = AppSettingsEntity()
-    return copy(
-        nightMode = defaults.nightMode,
-        look = defaults.look,
-        colorStyle = defaults.colorStyle,
-        paletteStyle = defaults.paletteStyle,
-        overrideMaterialColor = defaults.overrideMaterialColor,
-        contrastLevel = defaults.contrastLevel,
-        amoledMode = defaults.amoledMode
+private val TextSizes = (85..130 step 5).map { it.toFloat() }
+
+/** All the text of the app changes with it, so it only does once the finger slows down. */
+@Composable
+private fun TextSizeSlider(scale: Float, onScaleChange: (Float) -> Unit) {
+    var percent by remember(scale) { mutableFloatStateOf((scale * 100).roundToInt().toFloat()) }
+    val currentScale by rememberUpdatedState(scale)
+    val currentOnScaleChange by rememberUpdatedState(onScaleChange)
+
+    // the state is another one each time a size is applied
+    val currentPercent by rememberUpdatedState(percent)
+    LaunchedEffect(Unit) {
+        snapshotFlow { currentPercent }.drop(1).collectLatest {
+            delay(80.milliseconds)
+            if (it != (currentScale * 100).roundToInt().toFloat()) currentOnScaleChange(it / 100)
+        }
+    }
+
+    StyledSlider(
+        label = stringResource(R.string.text_size),
+        startLabel = "${percent.roundToInt()} %",
+        value = percent,
+        onValueChange = { percent = it },
+        valueRange = TextSizes.first()..TextSizes.last(),
+        snapPoints = TextSizes,
+        // always on one of them
+        snapThreshold = 2.5f
     )
 }

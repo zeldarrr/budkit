@@ -394,8 +394,8 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
      *
      * @param side Which AirPod: LEFT, RIGHT or BOTH.
      * @param press Which press: DOUBLE, TRIPLE, or LONG for pressing and holding.
-     * @param action PLAY_PAUSE, NEXT_TRACK, PREVIOUS_TRACK, LISTENING_MODE to switch to the next listening mode, or
-     *   ASSISTANT to open the assistant.
+     * @param action PLAY_PAUSE, NEXT_TRACK, PREVIOUS_TRACK, LISTENING_MODE to switch to the next listening mode,
+     *   ASSISTANT to open the assistant, or SPATIAL_AUDIO, EQUALIZER or FLASHLIGHT to turn these on or off.
      * @param deviceId Id or name of the AirPods. If null, the connected ones, or the only paired ones.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -404,13 +404,14 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
         side: String,
         @AppFunctionStringValueConstraint(enumValues = ["DOUBLE", "TRIPLE", "LONG"])
         press: String,
-        @AppFunctionStringValueConstraint(enumValues = ["PLAY_PAUSE", "NEXT_TRACK", "PREVIOUS_TRACK", "LISTENING_MODE", "ASSISTANT"])
+        @AppFunctionStringValueConstraint(enumValues = ["PLAY_PAUSE", "NEXT_TRACK", "PREVIOUS_TRACK", "LISTENING_MODE", "ASSISTANT", "SPATIAL_AUDIO", "EQUALIZER", "FLASHLIGHT"])
         action: String,
         deviceId: String? = null
     ): Unit = handle {
         val wantedSide = parseChoice<BudSide>(side, "side")
         val wantedPress = parseChoice<StemPress>(press, "press")
         val wantedAction = parseChoice<StemPressAction>(action, "action")
+        if (wantedAction == StemPressAction.OPEN_APP) throw RemoteControlException.NotSupported("The app to open can only be chosen in BudKit.")
         val device = access.device(deviceId)
         device.requireCapability(BaseCapability.STEM_CONFIG, "stems that can be pressed")
         device.updateSettings { it.withStemAction(wantedSide, wantedPress, wantedAction) }

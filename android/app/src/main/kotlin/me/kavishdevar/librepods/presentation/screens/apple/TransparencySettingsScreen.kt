@@ -55,6 +55,8 @@ import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSectionTitle
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
+import me.kavishdevar.librepods.presentation.design.rememberSliderNotches
 import me.kavishdevar.librepods.presentation.design.roundedShape
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
@@ -267,6 +269,8 @@ private fun EqualizerBandSlider(
     value: Float,
     onValueChange: (Float) -> Unit
 ) {
+    val buzz = LocalBuzz.current
+    val notches = rememberSliderNotches(0f..100f)
     val valueText = String.format(LocalLocale.current.platformLocale, "%.2f", value)
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -285,7 +289,11 @@ private fun EqualizerBandSlider(
         }
         Slider(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = {
+                notches.feel(from = value, to = it)?.let(buzz)
+                onValueChange(it)
+            },
+            onValueChangeFinished = notches::reset,
             valueRange = 0f..100f,
             modifier = Modifier.semantics { contentDescription = label }
         )

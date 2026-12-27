@@ -52,7 +52,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import me.kavishdevar.librepods.data.app.Look
-import me.kavishdevar.librepods.data.app.MotionStyle
 
 /** True when animations are turned off in the system settings. */
 @Composable
@@ -61,7 +60,7 @@ fun rememberReducedMotion(look: Look = LocalLook.current): Boolean {
     val isReducedBySystem = remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
-    return isReducedBySystem || look.motion == MotionStyle.Reduced
+    return isReducedBySystem || look.reducedMotion
 }
 
 /** Things go where they have to at once. Only colors and transparency still change progressively. */
@@ -78,7 +77,7 @@ internal object ReducedMotionScheme : MotionScheme {
 /** A rotation in degrees that never stops, unless [running] is false or animations are turned off. */
 @Composable
 fun rememberSlowRotation(running: Boolean, durationMillis: Int = 40_000): State<Float> {
-    if (!running || !LocalLook.current.animatedShapes || rememberReducedMotion()) return remember { mutableFloatStateOf(0f) }
+    if (!running || rememberReducedMotion()) return remember { mutableFloatStateOf(0f) }
 
     return rememberInfiniteTransition(label = "slowRotation").animateFloat(
         initialValue = 0f,

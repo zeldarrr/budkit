@@ -169,11 +169,8 @@
     <string name="model_number">型号</string>
     <string name="serial_number">序列号</string>
     <string name="version">版本</string>
-    <string name="hearing_protection">听力保护</string>
-    <string name="workspace_use">工作场所使用</string>
     <string name="ppe">EN 352 保护</string>
     <string name="workspace_use_description">EN 352 保护将媒体的最大音量限制为 82 dBA，并符合适用的 EN 352 个人听力保护标准要求。</string>
-    <string name="environmental_noise">环境噪声</string>
     <string name="reconnect_to_last_device">重新连接到上次连接的设备</string>
     <string name="disconnect">断开连接</string>
     <string name="listening_mode_off_description">关闭噪声管理</string>
@@ -261,7 +258,6 @@
     <string name="permission_overlay">显示在其他应用上层</string>
     <string name="permission_description_overlay">当 AirPods 在附近、或音频切换到 AirPods 时显示弹窗。</string>
     <string name="swipe_anywhere_to_go_back">在任意位置滑动返回</string>
-    <string name="use_highest_refresh_rate">使用设备支持的最高刷新率</string>
     <string name="debug_mode_description">显示额外的信息和设置。</string>
     <string name="heart_rate_monitoring">心率监测</string>
     <string name="hrm_alert_description">心率超过阈值时发送通知。会增加耗电。</string>

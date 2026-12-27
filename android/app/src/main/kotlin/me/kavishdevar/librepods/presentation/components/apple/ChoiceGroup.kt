@@ -22,15 +22,15 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 import me.kavishdevar.librepods.presentation.design.LocalLook
 import me.kavishdevar.librepods.presentation.design.isCompact
 
@@ -134,13 +134,13 @@ private fun ChoiceButton(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = LocalBuzz.current
 
     ToggleButton(
         checked = selected,
         onCheckedChange = {
             if (it) {
-                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                buzz(Feel.TAP)
                 onSelected()
             }
         },

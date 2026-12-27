@@ -71,8 +71,7 @@ fun DebugScreen(
 
     StyledScaffold(
         title = "debug",
-        navigateBack = navigateBack,
-        collapsingTopBar = false
+        navigateBack = navigateBack
     ) { topPadding, bottomPadding ->
         Column(
             modifier = Modifier

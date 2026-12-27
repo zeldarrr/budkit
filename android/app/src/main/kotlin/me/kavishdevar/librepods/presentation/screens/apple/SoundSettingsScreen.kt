@@ -18,8 +18,7 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
-import android.media.AudioManager
-import android.media.Spatializer
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,14 +26,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
-import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
-import me.kavishdevar.librepods.core.data.SpatialProfile
 import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.core.devices.BaseCapability
@@ -58,42 +54,87 @@ import kotlin.time.Duration.Companion.milliseconds
 fun SoundSettingsScreen(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?,
+    navigateToSurround: () -> Unit,
     navigateToEqualizer: () -> Unit,
-    navigateToParametricEq: () -> Unit,
-    navigateToSpatialSetup: () -> Unit,
-    navigateToTransparency: () -> Unit
+    navigateToMoreOptions: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
     val state = uiState.state
     val settings = uiState.settings
-
     val capabilities = AirPodsSpecs.getSpec(uiState.metadata.model).baseCapabilities
-    val firmware = uiState.metadata.version3.firstOrNull()?.digitToIntOrNull() ?: 0
-
-    fun value(id: ControlCommandIdentifier, index: Int = 0): Int? = state.controlStates[id]?.getOrNull(index)?.toInt()
-    fun isOn(id: ControlCommandIdentifier) = value(id) == 1
 
     SettingsPage(
         title = stringResource(R.string.sound),
         navigateBack = navigateBack
     ) {
-        val hasEqualizer = firmware >= 9
-        val hasPersonalizedVolume = BaseCapability.ADAPTIVE_VOLUME in capabilities
+        // it follows the head, with the same sensors as the gestures
+        val hasSurround = BaseCapability.HEAD_GESTURES in capabilities
+        if (hasSurround) {
+            ShizukuToggle(
+                label = stringResource(R.string.media_spatializer),
+                description = stringResource(R.string.surround_summary),
+                checked = settings.mediaSpatializerEnabled,
+                onCheckedChange = { enabled -> viewModel.updateSettings { it.copy(mediaSpatializerEnabled = enabled) } }
+            )
+        }
+
         StyledList {
-            if (hasEqualizer) {
+            if (hasSurround) {
                 styledListItem(
-                    contentText = stringResource(R.string.equalizer),
-                    onClick = navigateToEqualizer,
-                    leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq)
+                    contentText = stringResource(R.string.spatial_view),
+                    supportingText = stringResource(R.string.spatial_view_description),
+                    onClick = navigateToSurround,
+                    leadingContent = shapedLeadingIcon(ExpressiveIcons.Hearing, MaterialShapes.Sunny)
                 )
             }
             styledListItem(
-                contentText = stringResource(R.string.parametric_eq),
+                contentText = stringResource(R.string.equalizer),
                 supportingText = stringResource(if (settings.parametricEq.isEnabled) R.string.on else R.string.parametric_eq_description),
-                onClick = navigateToParametricEq,
-                leadingContent = shapedLeadingIcon(ExpressiveIcons.Tune)
+                onClick = navigateToEqualizer,
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq)
             )
-            if (hasPersonalizedVolume) {
+            if (BaseCapability.CONVERSATION_AWARENESS in capabilities) {
+                val id = ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG
+                styledToggle(
+                    label = stringResource(R.string.conversation_awareness),
+                    description = stringResource(R.string.conversation_awareness_description),
+                    checked = state.controlStates[id]?.getOrNull(0)?.toInt() == 1,
+                    onCheckedChange = { viewModel.setControlCommand(id, it) }
+                )
+            }
+            styledListItem(
+                contentText = stringResource(R.string.more_options),
+                supportingText = stringResource(R.string.sound_more_summary),
+                onClick = navigateToMoreOptions,
+                leadingContent = shapedLeadingIcon(ExpressiveIcons.Tune, MaterialShapes.Cookie6Sided)
+            )
+        }
+    }
+}
+
+/** What is chosen once and then forgotten. */
+@Composable
+fun SoundMoreScreen(
+    viewModel: AppleViewModel,
+    navigateBack: (() -> Unit)?,
+    navigateToTransparency: () -> Unit
+) {
+    val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
+    val state = uiState.state
+    val settings = uiState.settings
+    val isVendorIdHooked = uiState.vendorIdHook
+    val capabilities = AirPodsSpecs.getSpec(uiState.metadata.model).baseCapabilities
+
+    fun value(id: ControlCommandIdentifier, index: Int = 0): Int? = state.controlStates[id]?.getOrNull(index)?.toInt()
+    fun isOn(id: ControlCommandIdentifier) = value(id) == 1
+
+    SettingsPage(
+        title = stringResource(R.string.more_options),
+        navigateBack = navigateBack,
+        fitKey = "sound"
+    ) {
+        StyledList {
+            if (BaseCapability.ADAPTIVE_VOLUME in capabilities) {
                 val id = ControlCommandIdentifier.ADAPTIVE_VOLUME_CONFIG
                 styledToggle(
                     label = stringResource(R.string.personalized_volume),
@@ -102,14 +143,8 @@ fun SoundSettingsScreen(
                     onCheckedChange = { viewModel.setControlCommand(id, it) }
                 )
             }
-        }
 
-        if (BaseCapability.LISTENING_MODE in capabilities) {
-            val hasLoudSoundReduction = BaseCapability.LOUD_SOUND_REDUCTION in capabilities
-            val isHearingAidOn = isOn(ControlCommandIdentifier.HEARING_AID) && value(ControlCommandIdentifier.HEARING_AID, 1) == 1
-
-            StyledList(title = stringResource(R.string.listening_mode)) {
-
+            if (BaseCapability.LISTENING_MODE in capabilities) {
                 val id = ControlCommandIdentifier.ONE_BUD_ANC_MODE
                 styledToggle(
                     label = stringResource(R.string.noise_cancellation_single_airpod),
@@ -118,18 +153,8 @@ fun SoundSettingsScreen(
                     onCheckedChange = { viewModel.setControlCommand(id, it) }
                 )
 
-                if (hasLoudSoundReduction && uiState.vendorIdHook) {
-                    styledToggle(
-                        label = stringResource(R.string.loud_sound_reduction),
-                        description = stringResource(R.string.loud_sound_reduction_description),
-                        checked = state.loudSoundReductionEnabled,
-                        onCheckedChange = {
-                            viewModel.writeATTCharacteristic(ATTHandle.LOUD_SOUND_REDUCTION, byteArrayOf(if (it) 1 else 0))
-                        }
-                    )
-                }
-
-                if (uiState.vendorIdHook && !isHearingAidOn) {
+                val isHearingAidOn = isOn(ControlCommandIdentifier.HEARING_AID) && value(ControlCommandIdentifier.HEARING_AID, 1) == 1
+                if (isVendorIdHooked && !isHearingAidOn) {
                     styledListItem(
                         contentText = stringResource(R.string.customize_transparency_mode),
                         onClick = navigateToTransparency
@@ -138,10 +163,8 @@ fun SoundSettingsScreen(
             }
         }
 
-        if (BaseCapability.CONVERSATION_AWARENESS in capabilities) {
+        if (BaseCapability.CONVERSATION_AWARENESS in capabilities && isOn(ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG)) {
             ConversationAwarenessSettings(
-                isEnabled = isOn(ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG),
-                onEnabledChanged = { viewModel.setControlCommand(ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG, it) },
                 volume = settings.conversationAwarenessVolume,
                 onVolumeChanged = { volume -> viewModel.updateSettings { it.copy(conversationAwarenessVolume = volume) } },
                 relativeVolume = settings.relativeConversationAwarenessVolumeEnabled,
@@ -151,64 +174,11 @@ fun SoundSettingsScreen(
             )
         }
 
-        // it follows the head, with the same sensors as the gestures
-        if (BaseCapability.HEAD_GESTURES in capabilities) {
-            SpatialAudioSettings(
-                settings = settings,
-                updateSettings = viewModel::updateSettings,
-                navigateToSetup = navigateToSpatialSetup
-            )
-        }
-
         ToneVolumeSlider(
             volume = value(ControlCommandIdentifier.CHIME_VOLUME)?.toFloat() ?: 75f,
             onVolumeChanged = { viewModel.setControlCommand(ControlCommandIdentifier.CHIME_VOLUME, byteArrayOf(it.toInt().toByte(), 0x50)) }
         )
     }
-}
-
-@Composable
-private fun SpatialAudioSettings(
-    settings: AppleSettings,
-    updateSettings: ((AppleSettings) -> AppleSettings) -> Unit,
-    navigateToSetup: () -> Unit
-) {
-    ShizukuToggle(
-        label = stringResource(R.string.media_spatializer),
-        description = stringResource(R.string.media_spatializer_description),
-        checked = settings.mediaSpatializerEnabled,
-        onCheckedChange = { enabled -> updateSettings { it.copy(mediaSpatializerEnabled = enabled) } }
-    )
-
-    if (settings.mediaSpatializerEnabled) {
-        StyledList {
-            styledListItem(
-                contentText = stringResource(R.string.spatial_setup),
-                supportingText = stringResource(
-                    if (settings.spatialProfile == SpatialProfile()) R.string.spatial_setup_description else R.string.spatial_setup_done
-                ),
-                onClick = navigateToSetup,
-                leadingContent = shapedLeadingIcon(ExpressiveIcons.Hearing)
-            )
-        }
-        // the one of Android is replaced
-        return
-    }
-
-    val context = LocalContext.current
-    val isSupported = remember {
-        context.getSystemService(AudioManager::class.java).spatializer.immersiveAudioLevel !=
-            Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE
-    }
-
-    if (!isSupported) return
-
-    ShizukuToggle(
-        label = stringResource(R.string.spatial_audio_head_tracking),
-        description = stringResource(R.string.spatial_audio_head_tracking_description),
-        checked = settings.spatialAudioEnabled,
-        onCheckedChange = { enabled -> updateSettings { it.copy(spatialAudioEnabled = enabled) } }
-    )
 }
 
 @Composable

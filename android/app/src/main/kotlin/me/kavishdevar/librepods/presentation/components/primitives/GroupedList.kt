@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -53,9 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -65,37 +62,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
-import me.kavishdevar.librepods.data.app.ListStyle
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 import me.kavishdevar.librepods.presentation.design.LocalLook
 import me.kavishdevar.librepods.presentation.design.corner
-import me.kavishdevar.librepods.presentation.design.iconPolygon
 import me.kavishdevar.librepods.presentation.design.isCompact
 
-/** Shapes, sizes and colors of the grouped lists. They follow the look that the user chose. */
+/** Shapes, sizes and colors of the grouped lists. */
 internal object GroupedListDefaults {
     val OuterCorner: Dp
-        @Composable
-        @ReadOnlyComposable
         get() = corner(28.dp)
 
     /** The corners between two items of a group. */
     val InnerCorner: Dp
-        @Composable
-        @ReadOnlyComposable
-        get() = when (LocalLook.current.listStyle) {
-            ListStyle.Segmented -> corner(6.dp)
-            ListStyle.Card -> 0.dp
-            ListStyle.Separate -> OuterCorner
-        }
+        get() = corner(6.dp)
 
-    val Gap: Dp
-        @Composable
-        @ReadOnlyComposable
-        get() = when (LocalLook.current.listStyle) {
-            ListStyle.Segmented -> 2.dp
-            ListStyle.Card -> 0.dp
-            ListStyle.Separate -> 8.dp
-        }
+    val Gap = 2.dp
 
     val MinItemHeight: Dp
         @Composable
@@ -109,8 +91,6 @@ internal object GroupedListDefaults {
 
     private val CompactContentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
 
-    @Composable
-    @ReadOnlyComposable
     fun shape(index: Int, count: Int): RoundedCornerShape {
         val top = if (index == 0) OuterCorner else InnerCorner
         val bottom = if (index == count - 1) OuterCorner else InnerCorner
@@ -119,14 +99,13 @@ internal object GroupedListDefaults {
 
     /**
      * Large corners on the outside of the group, small ones inside. An item morphs to large corners
-     * on every side while it is pressed, and stays that way while it is selected. In a card, the
-     * items keep their shape.
+     * on every side while it is pressed, and stays that way while it is selected.
      */
     @Composable
     fun shapes(index: Int, count: Int, morphWhenSelected: Boolean = true): ListItemShapes {
         val defaults = ListItemDefaults.shapes()
         val shape = shape(index, count)
-        val activeShape = if (LocalLook.current.listStyle == ListStyle.Card) shape else RoundedCornerShape(OuterCorner)
+        val activeShape = RoundedCornerShape(OuterCorner)
         return remember(defaults, shape, activeShape, morphWhenSelected) {
             defaults.copy(
                 shape = shape,
@@ -139,19 +118,10 @@ internal object GroupedListDefaults {
     }
 }
 
-/** What is between two items of a group: a line if they are in one card, else a gap. */
+/** What is between two items of a group. */
 @Composable
-internal fun GroupedItemSeparator(containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-    if (LocalLook.current.listStyle == ListStyle.Card) {
-        HorizontalDivider(
-            modifier = Modifier
-                .background(containerColor)
-                .padding(horizontal = 16.dp),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-    } else {
-        Spacer(modifier = Modifier.height(GroupedListDefaults.Gap))
-    }
+internal fun GroupedItemSeparator() {
+    Spacer(modifier = Modifier.height(GroupedListDefaults.Gap))
 }
 
 /** Default colors of a list item. */
@@ -223,7 +193,7 @@ fun ShapedIcon(
     Box(
         modifier = modifier
             .size(size)
-            .background(containerColor, iconPolygon(polygon).toShape()),
+            .background(containerColor, polygon.toShape()),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -280,7 +250,7 @@ fun <T> StyledChoiceGroup(
         return
     }
 
-    val haptics = LocalHapticFeedback.current
+    val buzz = LocalBuzz.current
     val compact = isCompact()
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -298,7 +268,7 @@ fun <T> StyledChoiceGroup(
                     checked = isSelected,
                     onCheckedChange = {
                         if (!isSelected) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            buzz(Feel.TAP)
                             onSelected(choice.value)
                         }
                     },

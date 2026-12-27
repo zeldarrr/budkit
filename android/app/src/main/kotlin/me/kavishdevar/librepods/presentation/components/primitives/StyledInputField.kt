@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
 @Composable
@@ -40,7 +41,7 @@ fun StyledInputField(
         trailingIcon = if (singleLine && inputState.text.isNotEmpty()) {
             {
                 IconButton(
-                    onClick = { inputState.clearText() },
+                    onClick = buzzing { inputState.clearText() },
                     shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(

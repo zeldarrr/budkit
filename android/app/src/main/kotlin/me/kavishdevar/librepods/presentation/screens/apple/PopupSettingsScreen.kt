@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,16 +55,17 @@ import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.data.app.IslandSettings
-import me.kavishdevar.librepods.data.app.ProximityCardSettings
+import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.apple.withoutLiveData
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
+import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
-import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
 import me.kavishdevar.librepods.presentation.overlays.IslandContent
 import me.kavishdevar.librepods.presentation.overlays.IslandInfo
@@ -78,7 +80,8 @@ import kotlin.time.Duration.Companion.milliseconds
 fun PopupSettingsRoute(
     viewModel: AppleViewModel,
     appViewModel: AppSettingsViewModel,
-    navigateBack: (() -> Unit)?
+    navigateBack: (() -> Unit)?,
+    navigateToMoreOptions: () -> Unit
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as LibrePodsApplication
@@ -98,14 +101,10 @@ fun PopupSettingsRoute(
         updateSettings = viewModel::updateSettings,
         islandSettings = appUiState.settings.islandSettings,
         updateIslandSettings = { transform -> appViewModel.updateSettings { it.copy(islandSettings = transform(it.islandSettings)) } },
-        cardSettings = appUiState.settings.proximityCardSettings,
-        updateCardSettings = { transform -> appViewModel.updateSettings { it.copy(proximityCardSettings = transform(it.proximityCardSettings)) } },
         isAllowed = canDrawOverlays || appUiState.accessibilityServiceAvailable,
         requestPermission = {
             context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
         },
-        isAccessibilityServiceOn = appUiState.accessibilityServiceAvailable,
-        openAccessibilitySettings = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
         tryIsland = {
             application.islandWindow.show(
                 info = uiState.islandInfo(),
@@ -122,7 +121,8 @@ fun PopupSettingsRoute(
                 onConnect = {}
             )
         },
-        navigateBack = navigateBack
+        navigateBack = navigateBack,
+        navigateToMoreOptions = navigateToMoreOptions
     )
 }
 
@@ -145,15 +145,12 @@ fun PopupSettingsScreen(
     updateSettings: ((AppleSettings) -> AppleSettings) -> Unit,
     islandSettings: IslandSettings,
     updateIslandSettings: ((IslandSettings) -> IslandSettings) -> Unit,
-    cardSettings: ProximityCardSettings,
-    updateCardSettings: ((ProximityCardSettings) -> ProximityCardSettings) -> Unit,
     isAllowed: Boolean,
     requestPermission: () -> Unit,
-    isAccessibilityServiceOn: Boolean,
-    openAccessibilitySettings: () -> Unit,
     tryIsland: () -> Unit,
     tryCard: () -> Unit,
-    navigateBack: (() -> Unit)?
+    navigateBack: (() -> Unit)?,
+    navigateToMoreOptions: () -> Unit
 ) {
     SettingsPage(
         title = stringResource(R.string.popups),
@@ -189,27 +186,7 @@ fun PopupSettingsScreen(
                     onSelected = { large -> updateIslandSettings { it.copy(enableExpanded = large) } }
                 )
 
-                StyledList {
-                    styledToggle(
-                        label = stringResource(R.string.island_listening_modes),
-                        checked = islandSettings.showListeningModeControl,
-                        onCheckedChange = { shown -> updateIslandSettings { it.copy(showListeningModeControl = shown) } }
-                    )
-                    styledToggle(
-                        label = stringResource(R.string.island_keep),
-                        description = stringResource(R.string.island_keep_description),
-                        checked = islandSettings.keepCompactVisible && isAccessibilityServiceOn,
-                        onCheckedChange = { kept ->
-                            updateIslandSettings { it.copy(keepCompactVisible = kept) }
-                            if (kept && !isAccessibilityServiceOn) openAccessibilitySettings()
-                        }
-                    )
-                    styledListItem(
-                        contentText = stringResource(R.string.try_it),
-                        onClick = tryIsland,
-                        enabled = isAllowed
-                    )
-                }
+                TryItem(onClick = tryIsland, isAllowed = isAllowed)
             }
         }
 
@@ -221,18 +198,70 @@ fun PopupSettingsScreen(
         )
 
         AnimatedVisibility(visible = settings.showBottomSheetPopup) {
-            StyledList {
-                styledToggle(
-                    label = stringResource(R.string.require_both_buds_in_case),
-                    checked = cardSettings.requireBothBudsInCase,
-                    onCheckedChange = { required -> updateCardSettings { it.copy(requireBothBudsInCase = required) } }
-                )
-                styledListItem(
-                    contentText = stringResource(R.string.try_it),
-                    onClick = tryCard,
-                    enabled = isAllowed
-                )
-            }
+            TryItem(onClick = tryCard, isAllowed = isAllowed)
+        }
+
+        StyledListItem(
+            contentText = stringResource(R.string.more_options),
+            onClick = navigateToMoreOptions,
+            leadingContent = shapedLeadingIcon(ExpressiveIcons.Tune, MaterialShapes.Cookie6Sided)
+        )
+    }
+}
+
+@Composable
+private fun TryItem(onClick: () -> Unit, isAllowed: Boolean) =
+    StyledListItem(contentText = stringResource(R.string.try_it), onClick = onClick, enabled = isAllowed)
+
+/** What is chosen once and then forgotten. */
+@Composable
+fun PopupsMoreScreen(
+    viewModel: AppSettingsViewModel,
+    navigateBack: (() -> Unit)?
+) {
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsState()
+    val islandSettings = uiState.settings.islandSettings
+    val cardSettings = uiState.settings.proximityCardSettings
+    val isAccessibilityServiceOn = uiState.accessibilityServiceAvailable
+
+    fun updateIsland(transform: (IslandSettings) -> IslandSettings) =
+        viewModel.updateSettings { it.copy(islandSettings = transform(it.islandSettings)) }
+
+    SettingsPage(
+        title = stringResource(R.string.more_options),
+        navigateBack = navigateBack,
+        fitKey = "popups"
+    ) {
+        StyledList(title = stringResource(R.string.island_popup)) {
+            styledToggle(
+                label = stringResource(R.string.island_listening_modes),
+                checked = islandSettings.showListeningModeControl,
+                onCheckedChange = { shown -> updateIsland { it.copy(showListeningModeControl = shown) } }
+            )
+            styledToggle(
+                label = stringResource(R.string.island_keep),
+                description = stringResource(R.string.island_keep_description),
+                checked = islandSettings.keepCompactVisible && isAccessibilityServiceOn,
+                onCheckedChange = { kept ->
+                    updateIsland { it.copy(keepCompactVisible = kept) }
+                    if (kept && !isAccessibilityServiceOn) {
+                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }
+                }
+            )
+        }
+
+        StyledList(title = stringResource(R.string.proximity_card)) {
+            styledToggle(
+                label = stringResource(R.string.require_both_buds_in_case),
+                checked = cardSettings.requireBothBudsInCase,
+                onCheckedChange = { required ->
+                    viewModel.updateSettings {
+                        it.copy(proximityCardSettings = it.proximityCardSettings.copy(requireBothBudsInCase = required))
+                    }
+                }
+            )
         }
     }
 }

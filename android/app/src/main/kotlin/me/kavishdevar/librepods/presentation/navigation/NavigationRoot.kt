@@ -27,7 +27,9 @@ fun NavigationRoot(
     showOnboarding: Boolean = false,
     onboardingComplete: () -> Unit = {},
     devicesState: State<Map<MacAddress, Device<*, *, *>>>,
-    initialScreens: List<Screen> = emptyList()
+    initialScreens: List<Screen> = emptyList(),
+    isPlayerWanted: Boolean = false,
+    onPlayerShown: () -> Unit = {}
 ) {
     val devices by devicesState
 
@@ -52,7 +54,8 @@ fun NavigationRoot(
             }
 
             if (targetScreen !in backStack) {
-                backStack.add(targetScreen)
+                // under the music and the settings, which must not be covered while they're looked at
+                backStack.add(backStack.indexOfFirst { it.isSection }.takeIf { it >= 0 } ?: backStack.size, targetScreen)
             }
         }
     }
@@ -63,5 +66,7 @@ fun NavigationRoot(
         showReleaseNotes = showReleaseNotes,
         updatesShown = updatesShown,
         onboardingComplete = onboardingComplete,
+        isPlayerWanted = isPlayerWanted,
+        onPlayerShown = onPlayerShown
     )
 }

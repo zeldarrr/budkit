@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.buzzing
 
 @Composable
 fun StyledConfirmationDialog(
@@ -67,7 +69,7 @@ fun StyledConfirmationDialog(
         },
         confirmButton = {
             Button(
-                onClick = onConfirm,
+                onClick = buzzing(Feel.CONFIRM, onConfirm),
                 shapes = ButtonDefaults.shapes()
             ) {
                 Text(text = confirmText)
@@ -75,7 +77,7 @@ fun StyledConfirmationDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
+                onClick = buzzing(onClick = onDismiss),
                 shapes = ButtonDefaults.shapes()
             ) {
                 Text(text = dismissText)

@@ -10,21 +10,21 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.data.app.AppFont
-import me.kavishdevar.librepods.data.app.Look
-import kotlin.math.roundToInt
 
-/** The styles of Material with the font the user wants. */
+private const val TITLE_WEIGHT = 700
+private const val STRONG_TITLE_WEIGHT = 800
+
+/** The styles of Material with the rounded font of the app. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-internal fun typography(look: Look): Typography {
-    val title = look.titleWeight.roundToInt()
-    val strongTitle = (title + 100).coerceAtMost(1000)
+internal fun typography(textScale: Float): Typography {
+    val title = TITLE_WEIGHT
+    val strongTitle = STRONG_TITLE_WEIGHT
 
     fun TextStyle.with(weight: Int, extraWidth: Float = 0f, tight: Boolean = false) = copy(
-        fontFamily = look.fontFamily(weight, extraWidth, opticalSize = fontSize.value),
+        fontFamily = fontFamily(weight, extraWidth, opticalSize = fontSize.value),
         fontWeight = FontWeight(weight),
-        fontSize = fontSize * look.textScale,
-        lineHeight = lineHeight * look.textScale,
+        fontSize = fontSize * textScale,
+        lineHeight = lineHeight * textScale,
         letterSpacing = if (tight) (-0.01f * fontSize.value).sp else 0.sp
     )
 
@@ -66,18 +66,16 @@ internal fun typography(look: Look): Typography {
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun Look.fontFamily(weight: Int, extraWidth: Float, opticalSize: Float): FontFamily = when (font) {
-    AppFont.System -> FontFamily.Default
-    AppFont.GoogleSansFlex -> FontFamily(
-        Font(
-            resId = R.font.google_sans_flex,
-            weight = FontWeight(weight),
-            variationSettings = FontVariation.Settings(
-                FontVariation.weight(weight),
-                FontVariation.width((fontWidth + extraWidth).coerceIn(25f, 151f)),
-                FontVariation.Setting("ROND", fontRoundness.coerceIn(0f, 100f)),
-                FontVariation.Setting("opsz", opticalSize)
-            )
+private fun fontFamily(weight: Int, extraWidth: Float, opticalSize: Float) = FontFamily(
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight(weight),
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(weight),
+            FontVariation.width(100f + extraWidth),
+            // the ends of the letters are round
+            FontVariation.Setting("ROND", 100f),
+            FontVariation.Setting("opsz", opticalSize)
         )
     )
-}
+)

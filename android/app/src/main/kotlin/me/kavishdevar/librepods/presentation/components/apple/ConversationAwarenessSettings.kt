@@ -40,11 +40,10 @@ import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
+/** What happens when conversation awareness hears the user talk. */
 @OptIn(FlowPreview::class)
 @Composable
 fun ConversationAwarenessSettings(
-    isEnabled: Boolean,
-    onEnabledChanged: (Boolean) -> Unit,
     volume: Float,
     onVolumeChanged: (Float) -> Unit,
     relativeVolume: Boolean,
@@ -64,15 +63,7 @@ fun ConversationAwarenessSettings(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StyledList(title = stringResource(R.string.conversations)) {
-            styledToggle(
-                label = stringResource(R.string.conversation_awareness),
-                description = stringResource(R.string.conversation_awareness_description),
-                checked = isEnabled,
-                onCheckedChange = onEnabledChanged
-            )
-            if (!isEnabled) return@StyledList
-
+        StyledList(title = stringResource(R.string.conversation_awareness)) {
             styledToggle(
                 label = stringResource(R.string.conversation_awareness_pause_music),
                 description = stringResource(R.string.conversation_awareness_pause_music_description),
@@ -88,7 +79,7 @@ fun ConversationAwarenessSettings(
             )
         }
 
-        if (isEnabled) StyledSlider(
+        StyledSlider(
             label = stringResource(R.string.conversation_awareness_volume),
             value = sliderValue,
             onValueChange = { sliderValue = it.roundToInt().toFloat() },

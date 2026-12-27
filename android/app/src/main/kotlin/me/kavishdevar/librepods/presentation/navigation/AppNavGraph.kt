@@ -25,6 +25,9 @@ import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.Device
+import me.kavishdevar.librepods.presentation.components.primitives.LocalBarSpace
+import me.kavishdevar.librepods.presentation.screens.music.LocalMusicBar
+import me.kavishdevar.librepods.presentation.screens.music.MusicHost
 
 @Composable
 fun AppNavGraph(
@@ -33,6 +36,8 @@ fun AppNavGraph(
     showReleaseNotes: Boolean = false,
     updatesShown: () -> Unit = {},
     onboardingComplete: () -> Unit = {},
+    isPlayerWanted: Boolean = false,
+    onPlayerShown: () -> Unit = {}
 ) {
     val backRequests = remember { Channel<CompletableDeferred<Unit>>(Channel.BUFFERED) }
 
@@ -105,7 +110,8 @@ fun AppNavGraph(
                 backStackSize = { backStack.size },
                 swipeEnabled = { swipeAnywhereForBack },
                 backRequests = backRequests,
-                onDismiss = goBack
+                onDismiss = goBack,
+                sections = setOf(Screen.Music.toString(), Screen.AppSettings.toString())
             )
         )
     }
@@ -114,24 +120,26 @@ fun AppNavGraph(
     // that changes over time is read inside of the entry.
     val entryProvider = remember(backStack, devicesState, application) {
         { screen: Screen ->
-            NavEntry(screen) {
-                RenderScreenContent(
-                    screen = screen,
-                    backStack = backStack,
-                    backRequests = backRequests,
-                    devices = devicesState.value,
-                    appDataRepository = appDataRepository,
-                    recordingRepository = recordingRepository,
-                    heartRateRepository = heartRateRepository,
-                    showReleaseNotes = currentShowReleaseNotes,
-                    updatesShown = { currentUpdatesShown() },
-                    onboardingComplete = { currentOnboardingComplete() }
-                )
+            NavEntry(screen, contentKey = screen.toString()) {
+                CompositionLocalProvider(LocalBarSpace provides LocalMusicBar.current(screen)) {
+                    RenderScreenContent(
+                        screen = screen,
+                        backStack = backStack,
+                        backRequests = backRequests,
+                        devices = devicesState.value,
+                        appDataRepository = appDataRepository,
+                        recordingRepository = recordingRepository,
+                        heartRateRepository = heartRateRepository,
+                        showReleaseNotes = currentShowReleaseNotes,
+                        updatesShown = { currentUpdatesShown() },
+                        onboardingComplete = { currentOnboardingComplete() }
+                    )
+                }
             }
         }
     }
 
-    SharedTransitionLayout {
+    MusicHost(backStack, devices, isPlayerWanted, onPlayerShown) { SharedTransitionLayout {
         CompositionLocalProvider(
             LocalSharedTransitionScope provides this,
         ) {
@@ -147,5 +155,5 @@ fun AppNavGraph(
                 predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None }
             )
         }
-    }
+    } }
 }

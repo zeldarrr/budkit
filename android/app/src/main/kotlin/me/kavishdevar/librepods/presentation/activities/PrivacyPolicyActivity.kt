@@ -55,9 +55,7 @@ class PrivacyPolicyActivity : ComponentActivity() {
 
                 StyledScaffold(
                     title = stringResource(R.string.privacy_policy),
-                    navigateBack = { finish() },
-                    // only the text scrolls, the button stays below it
-                    collapsingTopBar = false
+                    navigateBack = { finish() }
                 ) { topPadding, bottomPadding ->
                     Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = topPadding, bottom = bottomPadding)) {
                         PrivacyPolicyPage { finish() }

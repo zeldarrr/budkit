@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.isCompact
 
 /** The top of a page: what it's about on a big shape, and [description]. */
@@ -90,7 +91,7 @@ internal fun NoticeCard(
             Text(text = text, style = MaterialTheme.typography.bodyMedium)
             if (actionLabel != null) {
                 Button(
-                    onClick = onAction,
+                    onClick = buzzing(onClick = onAction),
                     shapes = ButtonDefaults.shapes(),
                     colors = if (important) {
                         ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)

@@ -49,14 +49,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
+import me.kavishdevar.librepods.presentation.design.rememberSliderNotches
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import kotlin.math.abs
 
@@ -156,13 +156,13 @@ fun StyledSlider(
             }
         }
 
-        if (index + 1 != count) GroupedItemSeparator(colors.containerColor)
+        if (index + 1 != count) GroupedItemSeparator()
     }
 }
 
 /**
- * Slider with a thick track. The snap points are drawn as stops on the track, and each of them
- * gives a short vibration when the thumb gets there.
+ * Slider with a thick track. The snap points are drawn as stops on the track. They are felt when the
+ * thumb gets there, like the ends, and more than the small notches in between.
  */
 @Composable
 private fun MaterialSlider(
@@ -174,7 +174,8 @@ private fun MaterialSlider(
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = LocalBuzz.current
+    val notches = rememberSliderNotches(valueRange, snapPoints)
     val interactionSource = remember { MutableInteractionSource() }
     val state = remember(valueRange) { SliderState(value, trackRange = valueRange) }
     state.value = value.coerceIn(valueRange)
@@ -189,15 +190,10 @@ private fun MaterialSlider(
         interactionSource = interactionSource,
         onValueChange = { newValue ->
             val snapped = if (snapPoints.isNotEmpty()) snapIfClose(newValue, snapPoints, snapThreshold) else newValue
-            if (snapped != value) {
-                if (snapped in snapPoints) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                } else if (snapped == valueRange.start || snapped == valueRange.endInclusive) {
-                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                }
-            }
+            notches.feel(from = value, to = snapped)?.let(buzz)
             onValueChange(snapped)
         },
+        onValueChangeFinished = notches::reset,
         thumb = {
             SliderDefaults.Thumb(
                 interactionSource = interactionSource,

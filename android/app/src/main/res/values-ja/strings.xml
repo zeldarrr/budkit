@@ -168,11 +168,8 @@
     <string name="model_number">モデル番号</string>
     <string name="serial_number">シリアル番号</string>
     <string name="version">バージョン</string>
-    <string name="hearing_protection">聴覚保護</string>
-    <string name="workspace_use">作業環境での使用</string>
     <string name="ppe">EN 352 保護</string>
     <string name="workspace_use_description">「EN 352 保護」は、メディアの最大音量を82 dBAに制限し、個人の聴覚保護に関する該当のEN 352規格要件を満たします。</string>
-    <string name="environmental_noise">環境音</string>
     <string name="reconnect_to_last_device">最後に接続したデバイスに再接続</string>
     <string name="disconnect">接続解除</string>
     <string name="listening_mode_off_description">ノイズ管理をオフにします</string>

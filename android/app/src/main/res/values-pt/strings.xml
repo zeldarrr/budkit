@@ -162,11 +162,8 @@
     <string name="model_number">Número do Modelo</string>
     <string name="serial_number">Número de Série</string>
     <string name="version">Versão</string>
-    <string name="hearing_protection">Proteção Auditiva</string>
-    <string name="workspace_use">Uso no Local de Trabalho</string>
     <string name="ppe">Proteção EN 352</string>
     <string name="workspace_use_description">A Proteção EN 352 limita o nível máximo de mídia a 82 dBA e atende aos requisitos aplicáveis do padrão EN 352 para proteção auditiva pessoal.</string>
-    <string name="environmental_noise">Ruído Ambiental</string>
     <string name="reconnect_to_last_device">Reconectar ao último dispositivo conectado</string>
     <string name="disconnect">Desconectar</string>
     <string name="listening_mode_off_description">Desativa o gerenciamento de ruído</string>

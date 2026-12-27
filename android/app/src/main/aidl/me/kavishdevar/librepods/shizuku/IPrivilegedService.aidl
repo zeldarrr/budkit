@@ -47,4 +47,11 @@ interface IPrivilegedService {
     void setEqualizer(in float[] bands) = 12;
     // Before starting the media spatializer: false to only apply the equalizer
     void setSpatialized(boolean isSpatialized) = 13;
+    // How loud the center, the left and the right of the media spatializer are, from 0 to 1. For what is heard now
+    float[] getSoundLevels() = 14;
+    // How many channels the apps that are playing media have, 0 when nothing is playing
+    int getPlayedChannels() = 15;
+
+    // Also from the background, which apps can't do. The name of an activity, as given by ComponentName
+    boolean openActivity(String component) = 16;
 }

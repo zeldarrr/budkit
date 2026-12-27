@@ -53,8 +53,10 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.types.CustomEq
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 import me.kavishdevar.librepods.presentation.design.corner
 import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.design.rememberSliderNotches
 import me.kavishdevar.librepods.presentation.design.roundedShape
 
 private const val NEUTRAL = 50f
@@ -201,12 +203,20 @@ private fun Band(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val value by rememberBandText(state)
+    val buzz = LocalBuzz.current
+    val notches = rememberSliderNotches(0f..100f)
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         VerticalSlider(
             state = state,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
+            onValueChange = {
+                notches.feel(from = state.value, to = it)?.let(buzz)
+                onValueChange(it)
+            },
+            onValueChangeFinished = {
+                notches.reset()
+                onValueChangeFinished()
+            },
             topToBottom = false,
             interactionSource = interactionSource,
             modifier = Modifier

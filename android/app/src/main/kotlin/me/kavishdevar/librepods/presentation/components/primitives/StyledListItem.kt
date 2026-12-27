@@ -30,9 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
 @Composable
@@ -296,7 +295,7 @@ private fun StyledListItemContent(
     trailingContent: (@Composable () -> Unit)? = null,
     colors: ListItemColors = styledListItemColors()
 ) {
-    val haptics = LocalHapticFeedback.current
+    val click = onClick?.let { buzzing(onClick = it) }
 
     val trailing: (@Composable () -> Unit)? = when {
         trailingContent != null -> trailingContent
@@ -317,7 +316,7 @@ private fun StyledListItemContent(
 
     Column {
         when {
-            onClick == null -> SegmentedListItem(
+            click == null -> SegmentedListItem(
                 modifier = itemModifier,
                 shapes = shapes,
                 leadingContent = leadingContent,
@@ -332,7 +331,7 @@ private fun StyledListItemContent(
             selected == null -> SegmentedListItem(
                 modifier = itemModifier,
                 shapes = shapes,
-                onClick = onClick,
+                onClick = click,
                 leadingContent = leadingContent,
                 trailingContent = trailing,
                 supportingContent = supportingContent,
@@ -347,10 +346,7 @@ private fun StyledListItemContent(
                 modifier = itemModifier,
                 shapes = shapes,
                 selected = selected,
-                onClick = {
-                    if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onClick()
-                },
+                onClick = click,
                 leadingContent = leadingContent,
                 trailingContent = trailing,
                 supportingContent = supportingContent,
@@ -361,6 +357,6 @@ private fun StyledListItemContent(
                 enabled = enabled
             )
         }
-        if (index + 1 != count) GroupedItemSeparator(colors.containerColor)
+        if (index + 1 != count) GroupedItemSeparator()
     }
 }

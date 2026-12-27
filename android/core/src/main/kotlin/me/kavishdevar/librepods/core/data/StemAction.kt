@@ -44,7 +44,15 @@ enum class StemAction {
     PREVIOUS_TRACK,
     NEXT_TRACK,
     DIGITAL_ASSISTANT,
-    CYCLE_listening_mode_MODES;
+    CYCLE_listening_mode_MODES,
+
+    /** Turns the spatial audio of BudKit on or off. */
+    SPATIAL_AUDIO,
+    EQUALIZER,
+    FLASHLIGHT,
+
+    /** The one of [me.kavishdevar.librepods.core.devices.AppleSettings.stemApp]. */
+    OPEN_APP;
     companion object {
         fun fromString(action: String): StemAction? {
             return entries.find { it.name == action }

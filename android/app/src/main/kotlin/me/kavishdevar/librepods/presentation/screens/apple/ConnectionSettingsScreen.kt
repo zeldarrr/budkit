@@ -79,19 +79,13 @@ fun ConnectionSettingsScreen(
         title = stringResource(R.string.connection_and_battery),
         navigateBack = navigateBack
     ) {
-        StyledList(title = stringResource(R.string.connection)) {
-            val id = ControlCommandIdentifier.SMART_ROUTING_MODE
-            styledToggle(
-                label = stringResource(R.string.automatically_connect),
-                description = stringResource(R.string.automatically_connect_description),
-                checked = isOn(id),
-                onCheckedChange = { viewModel.setControlCommand(id, it) }
-            )
-            styledListItem(
-                contentText = stringResource(R.string.prox_connect_settings),
-                onClick = navigateToProxConnectSettings
-            )
-        }
+        StyledToggle(
+            title = stringResource(R.string.connection),
+            label = stringResource(R.string.automatically_connect),
+            description = stringResource(R.string.automatically_connect_description),
+            checked = isOn(ControlCommandIdentifier.SMART_ROUTING_MODE),
+            onCheckedChange = { viewModel.setControlCommand(ControlCommandIdentifier.SMART_ROUTING_MODE, it) }
+        )
 
         StyledList(title = stringResource(R.string.when_worn)) {
             styledToggle(
@@ -124,6 +118,13 @@ fun ConnectionSettingsScreen(
             checked = isOn(ControlCommandIdentifier.DYNAMIC_END_OF_CHARGE),
             onCheckedChange = { viewModel.setControlCommand(ControlCommandIdentifier.DYNAMIC_END_OF_CHARGE, it) }
         )
+
+        StyledList {
+            styledListItem(
+                contentText = stringResource(R.string.prox_connect_settings),
+                onClick = navigateToProxConnectSettings
+            )
+        }
     }
 }
 

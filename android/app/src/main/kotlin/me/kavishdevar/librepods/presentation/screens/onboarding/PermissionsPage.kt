@@ -51,7 +51,7 @@ import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.design.MorphingShape
-import me.kavishdevar.librepods.presentation.design.iconPolygon
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.design.roundedShape
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
@@ -253,7 +253,7 @@ fun PermissionsPage(
             verticalAlignment = Alignment.CenterVertically
         ) {
             FilledTonalIconButton(
-                onClick = onBackward,
+                onClick = buzzing(onClick = onBackward),
                 shapes = iconButtonShapes,
                 modifier = iconButtonModifier
             ) {
@@ -264,7 +264,7 @@ fun PermissionsPage(
                 )
             }
             FilledTonalButton(
-                onClick = {
+                onClick = buzzing {
                     grantingAll = true
                     if (!bluetoothPermissionsState.allPermissionsGranted) bluetoothPermissionsState.launchMultiplePermissionRequest()
                     else if (!notificationPermissionState.status.isGranted) notificationPermissionState.launchPermissionRequest()
@@ -286,7 +286,7 @@ fun PermissionsPage(
                 )
             }
             FilledIconButton(
-                onClick = onForward,
+                onClick = buzzing(onClick = onForward),
                 shapes = iconButtonShapes,
                 modifier = iconButtonModifier,
                 enabled = bluetoothPermissionsState.allPermissionsGranted
@@ -320,7 +320,7 @@ private fun PermissionIcon(
     )
 
     MorphingShape(
-        polygon = iconPolygon(if (granted) MaterialShapes.Cookie9Sided else MaterialShapes.SoftBurst),
+        polygon = if (granted) MaterialShapes.Cookie9Sided else MaterialShapes.SoftBurst,
         color = containerColor,
         modifier = Modifier.size(if (isCompact()) 44.dp else 52.dp)
     ) {

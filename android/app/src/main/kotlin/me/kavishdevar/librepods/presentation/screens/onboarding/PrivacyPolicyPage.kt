@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.roundedShape
 
 @Composable
@@ -80,7 +81,7 @@ fun PrivacyPolicyPage(
 
         val buttonHeight = ButtonDefaults.MediumContainerHeight
         Button(
-            onClick = onForward,
+            onClick = buzzing(onClick = onForward),
             shapes = ButtonDefaults.shapesFor(buttonHeight),
             contentPadding = ButtonDefaults.contentPaddingFor(buttonHeight),
             modifier = Modifier

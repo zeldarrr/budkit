@@ -162,11 +162,8 @@
     <string name="model_number">Số kiểu</string>
     <string name="serial_number">Số sê-ri</string>
     <string name="version">Phiên bản</string>
-    <string name="hearing_protection">Bảo vệ thính giác</string>
-    <string name="workspace_use">Sử dụng nơi làm việc</string>
     <string name="ppe">Bảo vệ EN 352</string>
     <string name="workspace_use_description">Bảo vệ EN 352 giới hạn mức tối đa của Media ở 82 dBA và đáp ứng các yêu cầu Tiêu chuẩn EN 352 hiện hành về bảo vệ thính giác cá nhân.</string>
-    <string name="environmental_noise">Tiếng ồn môi trường</string>
     <string name="reconnect_to_last_device">Kết nối lại với thiết bị được kết nối lần cuối</string>
     <string name="disconnect">Ngắt kết nối</string>
     <string name="listening_mode_off_description">Tắt quản lý tiếng ồn</string>

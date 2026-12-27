@@ -2,6 +2,8 @@ package me.kavishdevar.librepods.presentation.navigation
 
 import android.view.RoundedCorner
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatePriority
@@ -46,14 +48,22 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 
 /** How far the previous screen is shifted while it is covered, as a part of its width. */
 private const val PreviousScreenShift = 1f / 3f
 
+/** How far a screen has to be dragged to leave when it is let go. */
+private const val DismissFraction = 0.35f
+
 private enum class Direction {
     Forward,
     Back,
-    None
+    None,
+
+    /** To another section of the app. */
+    Switch
 }
 
 /**
@@ -66,11 +76,20 @@ class SwipeBackSceneStrategy<T : Any>(
     private val backStackSize: () -> Int,
     private val swipeEnabled: () -> Boolean,
     private val backRequests: Channel<CompletableDeferred<Unit>>,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    /** The content keys of the screens that the bar at the bottom leads to. One replaces the other, it doesn't slide over it. */
+    private val sections: Set<Any> = emptySet()
 ) : SceneStrategy<T> {
 
     private var shownKeys: List<Any> = emptyList()
     private var direction = Direction.None
+
+    /** Whether the user saw the previous screen come back already. */
+    private var wasDismissed = false
+    private val dismiss = {
+        wasDismissed = true
+        onDismiss()
+    }
 
     override fun SceneStrategyScope<T>.calculateScene(
         entries: List<NavEntry<T>>
@@ -86,10 +105,13 @@ class SwipeBackSceneStrategy<T : Any>(
         if (isCurrentScene && keys != shownKeys) {
             direction = when {
                 shownKeys.isEmpty() -> Direction.None
+                keys.last() in sections && keys.last() !in shownKeys -> Direction.Switch
+                shownKeys.last() in sections && !wasDismissed -> if (keys.last() in shownKeys) Direction.Switch else Direction.Forward
                 keys.last() in shownKeys -> Direction.Back
                 else -> Direction.Forward
             }
             shownKeys = keys
+            wasDismissed = false
         }
 
         return SwipeBackScene(
@@ -98,7 +120,7 @@ class SwipeBackSceneStrategy<T : Any>(
             direction = if (isCurrentScene) direction else Direction.None,
             swipeEnabled = swipeEnabled,
             backRequests = backRequests,
-            onDismiss = onDismiss
+            onDismiss = dismiss
         )
     }
 }
@@ -204,6 +226,7 @@ private fun <T : Any> SwipeBackSceneContent(
 ) {
     val width by rememberUpdatedState(LocalWindowInfo.current.containerSize.width.toFloat())
     val scope = rememberCoroutineScope()
+    val buzz = LocalBuzz.current
     val state = remember {
         SwipeBackState(width = { width }, entering = direction == Direction.Forward)
     }
@@ -211,6 +234,9 @@ private fun <T : Any> SwipeBackSceneContent(
     LaunchedEffect(state) {
         if (state.entering) state.enter()
     }
+
+    val appearance = remember { Animatable(if (direction == Direction.Switch) 0.3f else 1f) }
+    LaunchedEffect(appearance) { appearance.animateTo(1f, tween(220)) }
 
     val currentPreviousEntry by rememberUpdatedState(previousEntry)
     LaunchedEffect(backRequests) {
@@ -259,7 +285,11 @@ private fun <T : Any> SwipeBackSceneContent(
                 .draggable(
                     enabled = swipeEnabled() && previousEntry != null,
                     state = rememberDraggableState { delta ->
-                        if (!state.dismissing) state.moveTo(state.offset + delta)
+                        if (!state.dismissing) {
+                            val wasFar = state.fraction > DismissFraction
+                            state.moveTo(state.offset + delta)
+                            if (!wasFar && state.fraction > DismissFraction) buzz(Feel.LIMIT)
+                        }
                     },
                     orientation = Orientation.Horizontal,
                     onDragStarted = { if (!state.dismissing) state.grab() },
@@ -267,7 +297,7 @@ private fun <T : Any> SwipeBackSceneContent(
                         if (state.dismissing) return@draggable
 
                         val shouldDismiss = velocity > flingVelocity ||
-                                (state.fraction > 0.35f && velocity > -flingVelocity)
+                                (state.fraction > DismissFraction && velocity > -flingVelocity)
 
                         if (shouldDismiss) {
                             state.dismiss(velocity)
@@ -324,11 +354,18 @@ private fun <T : Any> SwipeBackSceneContent(
                         .graphicsLayer {
                             if (previousEntry == null) {
                                 // there is nothing to slide over
-                                alpha = 1f - state.fraction
+                                alpha = (1f - state.fraction) * appearance.value
                                 return@graphicsLayer
                             }
 
                             translationX = state.offset
+
+                            // what is under it is another section, which has nothing to do with this
+                            if (appearance.value < 1f) {
+                                alpha = appearance.value
+                                scaleX = 0.97f + 0.03f * appearance.value
+                                scaleY = scaleX
+                            }
 
                             // the shadow and the rounded corners are only visible while it moves
                             if (state.offset != 0f) {

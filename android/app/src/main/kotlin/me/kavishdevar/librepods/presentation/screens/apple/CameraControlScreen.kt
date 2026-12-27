@@ -59,6 +59,7 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceG
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
 import me.kavishdevar.librepods.shizuku.SHIZUKU_PACKAGE
@@ -163,7 +164,7 @@ fun CameraControlScreen(
             }
 
             Button(
-                onClick = openCamera,
+                onClick = buzzing(onClick = openCamera),
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             ) {

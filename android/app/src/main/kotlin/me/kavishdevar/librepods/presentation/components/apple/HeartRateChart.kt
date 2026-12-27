@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.database.heartrate.HeartRateBucket
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSectionTitle
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 import me.kavishdevar.librepods.presentation.design.corner
 import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.design.roundedShape
@@ -80,6 +82,7 @@ fun HeartRateHistorySection(
     history: HeartRateHistory?
 ) {
     val compact = isCompact()
+    val buzz = LocalBuzz.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
         StyledSectionTitle(text = stringResource(R.string.heart_rate_history))
@@ -91,7 +94,12 @@ fun HeartRateHistorySection(
             HeartRateRange.entries.forEachIndexed { index, option ->
                 ToggleButton(
                     checked = range == option,
-                    onCheckedChange = { if (it) onRangeChange(option) },
+                    onCheckedChange = {
+                        if (it) {
+                            buzz(Feel.TAP)
+                            onRangeChange(option)
+                        }
+                    },
                     shapes = when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         HeartRateRange.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

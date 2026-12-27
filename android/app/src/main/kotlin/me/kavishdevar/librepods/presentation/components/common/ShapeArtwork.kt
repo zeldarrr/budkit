@@ -43,9 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
-import me.kavishdevar.librepods.presentation.design.LocalLook
 import me.kavishdevar.librepods.presentation.design.MorphingShape
-import me.kavishdevar.librepods.presentation.design.iconPolygon
 import me.kavishdevar.librepods.presentation.design.rememberReducedMotion
 import me.kavishdevar.librepods.presentation.design.rememberSlowRotation
 
@@ -75,7 +73,7 @@ fun ShapeArtwork(
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     animated: Boolean = true
 ) {
-    val moving = animated && LocalLook.current.animatedShapes && !rememberReducedMotion()
+    val moving = animated && !rememberReducedMotion()
     val rotation = rememberSlowRotation(running = moving)
     val appearance = remember { Animatable(if (moving) 0.7f else 1f) }
     val appearanceSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
@@ -116,7 +114,7 @@ fun ShapeArtwork(
                 .size(size * 0.2f)
         )
         MorphingShape(
-            polygon = iconPolygon(shapes[shapeIndex % shapes.size]),
+            polygon = shapes[shapeIndex % shapes.size],
             color = containerColor,
             rotation = { rotation.value },
             modifier = Modifier.size(size * 0.84f)

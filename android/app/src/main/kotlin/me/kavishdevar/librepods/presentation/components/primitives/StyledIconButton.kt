@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
 private val IconButtonSize = 48.dp
@@ -53,6 +54,7 @@ fun StyledIconButton(
     materialButtonStyle: MaterialButtonStyle = MaterialButtonStyle.Normal,
     content: @Composable () -> Unit,
 ) {
+    val click = buzzing(onClick = onClick)
     val buttonModifier = modifier.size(IconButtonSize)
     val shapes = IconButtonDefaults.shapes(
         shape = IconButtonDefaults.mediumRoundShape,
@@ -62,7 +64,7 @@ fun StyledIconButton(
     when (materialButtonStyle) {
         MaterialButtonStyle.Tonal -> {
             FilledTonalIconButton(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 enabled = enabled,
                 modifier = buttonModifier,
@@ -72,7 +74,7 @@ fun StyledIconButton(
 
         MaterialButtonStyle.Filled -> {
             FilledIconButton(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 enabled = enabled,
                 modifier = buttonModifier,
@@ -82,7 +84,7 @@ fun StyledIconButton(
 
         MaterialButtonStyle.Outlined -> {
             OutlinedIconButton(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 enabled = enabled,
                 modifier = buttonModifier,
@@ -93,7 +95,7 @@ fun StyledIconButton(
         MaterialButtonStyle.Normal -> {
             // callers give the icon the "onBackground" color, so the container stays neutral
             FilledTonalIconButton(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 enabled = enabled,
                 modifier = buttonModifier,

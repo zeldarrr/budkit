@@ -167,11 +167,8 @@
     <string name="model_number">모델 번호</string>
     <string name="serial_number">일련번호</string>
     <string name="version">버전</string>
-    <string name="hearing_protection">청력 보호</string>
-    <string name="workspace_use">작업장 사용</string>
     <string name="ppe">EN 352 청력 보호</string>
     <string name="workspace_use_description">EN 352 청력 보호는 미디어 재생 소리를 최대 82 dBA로 제한하며, 개인 청력 보호에 적용되는 EN 352 표준 요구사항을 충족합니다.</string>
-    <string name="environmental_noise">환경 소음</string>
     <string name="reconnect_to_last_device">마지막으로 연결한 AirPods에 다시 연결</string>
     <string name="disconnect">연결 해제</string>
     <string name="listening_mode_off_description">소음 제어를 끕니다</string>

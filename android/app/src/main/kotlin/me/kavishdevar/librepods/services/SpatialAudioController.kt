@@ -18,22 +18,30 @@
 
 package me.kavishdevar.librepods.services
 
+import android.content.Context
 import android.os.RemoteException
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.utils.HeadTracking
+import me.kavishdevar.librepods.music.PlayerSound
 import me.kavishdevar.librepods.shizuku.IPrivilegedService
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.tools.keepReportingHead
@@ -49,25 +57,42 @@ private const val TAG = "SpatialAudio"
 
 /**
  * Gives the head movements reported by AirPods either to Android's own spatial audio, as a head tracking sensor, or to
- * the one of BudKit, which replaces it since it handles all media.
+ * the one of BudKit, which replaces it since it handles all media. That one lets Android do what is in 5.1.
  */
-class SpatialAudioController(private val scope: CoroutineScope) {
+class SpatialAudioController(private val context: Context, private val scope: CoroutineScope) {
+    /** In the player of BudKit. A short pause doesn't change anything, switching takes a moment. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val isPlayerOn = PlayerSound.isSurround.flatMapLatest { isSurround ->
+        if (!isSurround) flowOf(false) else PlayerSound.isPlaying.transformLatest { isPlaying ->
+            if (!isPlaying) delay(10.seconds)
+            emit(isPlaying)
+        }.onStart { emit(PlayerSound.isPlaying.value) }
+    }
+
     fun observe(device: AppleDevice) {
         scope.launch {
-            combine(device.aacpReady, device.settings) { ready, settings ->
+            device.settings.map { it.mediaSpatializerEnabled }.distinctUntilChanged().collect { PlayerSound.isSurround.value = it }
+        }
+        scope.launch {
+            combine(device.aacpReady, device.settings, isPlayerOn) { ready, settings, isPlayerOn ->
                 when {
                     !ready -> null
+                    isPlayerOn -> Output.PLAYER
                     settings.mediaSpatializerEnabled -> Output.LIBREPODS
-                    settings.spatialAudioEnabled -> Output.ANDROID
-                    settings.parametricEq.run { isEnabled && isExact && bands.isNotEmpty() } -> Output.EQUALIZER
+                    settings.parametricEq.run { isExact && activeBands.isNotEmpty() } -> Output.EQUALIZER
                     else -> null
                 }
             }
                 .distinctUntilChanged()
                 .collectLatest { output ->
                     if (output == null) return@collectLatest
+                    if (output == Output.PLAYER) return@collectLatest trackForPlayer(device)
                     ShizukuManager.service.collectLatest { service ->
-                        if (service != null) keepTracking(device, service, output)
+                        if (service == null) return@collectLatest
+                        if (output != Output.LIBREPODS) keepTracking(device, service, output)
+                        else surroundPlayback(context, service).collectLatest { isSurround ->
+                            keepTracking(device, service, if (isSurround) Output.ANDROID else Output.LIBREPODS)
+                        }
                     }
                 }
         }
@@ -75,6 +100,9 @@ class SpatialAudioController(private val scope: CoroutineScope) {
 
     private enum class Output {
         ANDROID, LIBREPODS,
+
+        /** The one of BudKit too, but in its player. */
+        PLAYER,
 
         /** The same as [LIBREPODS] without its spatial audio, only for the parametric equalizer. */
         EQUALIZER
@@ -93,6 +121,37 @@ class SpatialAudioController(private val scope: CoroutineScope) {
         }
     }
 
+    private suspend fun trackForPlayer(device: AppleDevice) {
+        Log.i(TAG, "following the head for the player")
+        // the player applies it by itself
+        MediaController.isSpatializerOn.value = true
+        device.maxHeadTrackingInterval = MAX_REPORT_INTERVAL
+        try {
+            coroutineScope {
+                launch { device.settings.map { it.spatialProfile }.distinctUntilChanged().collect { PlayerSound.profile = it } }
+                launch {
+                    device.settings.map { it.parametricEq.activeBands }.distinctUntilChanged().collect { PlayerSound.equalizer = it }
+                }
+                launch { device.keepReportingHead() }
+                launch(Dispatchers.Unconfined) {
+                    var last = 0
+                    collectPoses { pose, discontinuityCount ->
+                        PlayerSound.head.onPose(
+                            pose.copyOfRange(0, 3), pose.copyOfRange(3, 6), isDiscontinuity = discontinuityCount != last
+                        )
+                        last = discontinuityCount
+                    }
+                }
+            }
+        } finally {
+            Log.i(TAG, "no longer following the head for the player")
+            MediaController.isSpatializerOn.value = false
+            PlayerSound.equalizer = emptyList()
+            device.maxHeadTrackingInterval = null
+            if (device.aacpReady.value) device.stopHeadTracking()
+        }
+    }
+
     private suspend fun track(device: AppleDevice, service: IPrivilegedService, output: Output) {
         try {
             val started = when (output) {
@@ -101,6 +160,7 @@ class SpatialAudioController(private val scope: CoroutineScope) {
                     service.setSpatialized(output == Output.LIBREPODS)
                     service.startMediaSpatializer(device.macAddress.value)
                 }
+                Output.PLAYER -> error("it doesn't need the service")
             }
             if (!started) {
                 Log.e(TAG, "couldn't start for $output")
@@ -109,6 +169,7 @@ class SpatialAudioController(private val scope: CoroutineScope) {
             Log.i(TAG, "$output started for ${device.macAddress.toRedactedString()}")
 
             MediaController.isSpatializerOn.value = output != Output.ANDROID
+            isAndroidInCharge.value = output == Output.ANDROID
             coroutineScope {
                 if (output != Output.ANDROID) launch { sendEqualizer(device, service) }
                 if (output == Output.EQUALIZER) return@coroutineScope
@@ -121,7 +182,9 @@ class SpatialAudioController(private val scope: CoroutineScope) {
                     }
                 }
                 // On the thread that receives them: there are 50 per second, and waking up another one costs more than sending
-                launch(Dispatchers.Unconfined) { sendPoses(service) }
+                launch(Dispatchers.Unconfined) {
+                    collectPoses { pose, discontinuityCount -> service.sendHeadPose(HeadPose.toHidUnits(pose), discontinuityCount) }
+                }
             }
         } catch (e: RemoteException) {
             Log.w(TAG, "the privileged service died", e)
@@ -133,6 +196,7 @@ class SpatialAudioController(private val scope: CoroutineScope) {
         } finally {
             Log.i(TAG, "stopped for ${device.macAddress.toRedactedString()}")
             MediaController.isSpatializerOn.value = false
+            isAndroidInCharge.value = false
             if (output != Output.EQUALIZER) {
                 device.maxHeadTrackingInterval = null
                 if (device.aacpReady.value) device.stopHeadTracking()
@@ -141,6 +205,7 @@ class SpatialAudioController(private val scope: CoroutineScope) {
                 when (output) {
                     Output.ANDROID -> service.stopHeadTracker()
                     Output.LIBREPODS, Output.EQUALIZER -> service.stopMediaSpatializer()
+                    Output.PLAYER -> Unit
                 }
             } catch (e: RemoteException) {
                 Log.d(TAG, "nothing to stop, the privileged service is dead", e)
@@ -151,13 +216,13 @@ class SpatialAudioController(private val scope: CoroutineScope) {
     }
 
     private suspend fun sendEqualizer(device: AppleDevice, service: IPrivilegedService) {
-        device.settings.map { it.parametricEq }.distinctUntilChanged().conflate().collect { eq ->
-            val bands = if (eq.isEnabled) eq.bands else emptyList()
+        device.settings.map { it.parametricEq.activeBands }.distinctUntilChanged().conflate().collect { bands ->
             service.setEqualizer(bands.flatMap { listOf(it.type.ordinal.toFloat(), it.frequency, it.gain, it.q) }.toFloatArray())
         }
     }
 
-    private suspend fun sendPoses(service: IPrivilegedService) {
+    /** @param onPose gets what [HeadPoseTracker.update] returns, and its count of discontinuities */
+    private suspend fun collectPoses(onPose: (FloatArray, Int) -> Unit) {
         val head = HeadPoseTracker()
         var lastReportAt = TimeSource.Monotonic.markNow()
 
@@ -169,15 +234,18 @@ class SpatialAudioController(private val scope: CoroutineScope) {
             if (isTooSlow) return@collect
 
             val pose = head.update(report) ?: return@collect
-            service.sendHeadPose(HeadPose.toHidUnits(pose), head.discontinuityCount)
+            onPose(pose, head.discontinuityCount)
         }
     }
 
-    private companion object {
+    companion object {
+        /** Whether head movements go to the spatial audio of Android, even if the one of BudKit is on. */
+        val isAndroidInCharge = MutableStateFlow(false)
+
         // Android requires at least 50 Hz
-        val MAX_REPORT_INTERVAL = 20.milliseconds
+        private val MAX_REPORT_INTERVAL = 20.milliseconds
 
         // Android stops using poses older than 120 ms
-        val MAX_REPORT_GAP = 120.milliseconds
+        private val MAX_REPORT_GAP = 120.milliseconds
     }
 }

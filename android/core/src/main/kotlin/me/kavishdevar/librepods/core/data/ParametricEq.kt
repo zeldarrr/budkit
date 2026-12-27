@@ -23,11 +23,22 @@ import kotlinx.serialization.Serializable
 /**
  * Applied by the phone, unlike [me.kavishdevar.librepods.core.bluetooth.aacp.types.CustomEq], which AirPods apply.
  *
+ * @param bands made by the user
+ * @param tuning used instead of [bands]
  * @param isExact whether BudKit does it itself instead of Android, which isn't precise with the bass. Apps then don't know
  *   about the delay of Bluetooth
  */
 @Serializable
-data class ParametricEq(val isEnabled: Boolean = false, val bands: List<EqBand> = emptyList(), val isExact: Boolean = false) {
+data class ParametricEq(
+    val isEnabled: Boolean = false,
+    val bands: List<EqBand> = emptyList(),
+    val isExact: Boolean = false,
+    val tuning: EqTuning? = null
+) {
+    /** What has to be heard. */
+    val activeBands: List<EqBand>
+        get() = if (isEnabled) tuning?.bands ?: bands else emptyList()
+
     companion object {
         const val MAX_BANDS = 20
     }

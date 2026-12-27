@@ -41,6 +41,8 @@ import me.kavishdevar.librepods.R
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.buzzing
 
 private const val MAX_LEVELS = 240
 
@@ -168,7 +170,7 @@ internal fun RecordButton(
                     interactionSource = interactionSource,
                     indication = ripple(),
                     role = Role.Button,
-                    onClick = onClick
+                    onClick = buzzing(Feel.CONFIRM, onClick)
                 ),
             contentAlignment = Alignment.Center
         ) {

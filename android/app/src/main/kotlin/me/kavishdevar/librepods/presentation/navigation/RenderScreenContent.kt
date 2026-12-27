@@ -23,22 +23,27 @@ import me.kavishdevar.librepods.presentation.screens.OpenSourceLicensesScreen
 import me.kavishdevar.librepods.presentation.screens.ReleaseNotesScreen
 import me.kavishdevar.librepods.presentation.screens.apple.AboutScreen
 import me.kavishdevar.librepods.presentation.screens.apple.ConnectionSettingsScreen
+import me.kavishdevar.librepods.presentation.screens.apple.ControlsMoreScreen
 import me.kavishdevar.librepods.presentation.screens.apple.ControlsSettingsScreen
+import me.kavishdevar.librepods.presentation.screens.apple.DeviceMoreScreen
 import me.kavishdevar.librepods.presentation.screens.apple.FindScreen
 import me.kavishdevar.librepods.presentation.screens.apple.GestureSpeedScreen
 import me.kavishdevar.librepods.presentation.screens.apple.HeadMouseRoute
 import me.kavishdevar.librepods.presentation.screens.apple.IntercomRoute
 import me.kavishdevar.librepods.presentation.screens.apple.ParametricEqRoute
 import me.kavishdevar.librepods.presentation.screens.apple.PopupSettingsRoute
+import me.kavishdevar.librepods.presentation.screens.apple.PopupsMoreScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SoundGuideRoute
+import me.kavishdevar.librepods.presentation.screens.apple.SoundMoreScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SoundSettingsScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SpatialSetupRoute
+import me.kavishdevar.librepods.presentation.screens.apple.SpatialViewRoute
 import me.kavishdevar.librepods.presentation.screens.apple.ToolsScreen
 import me.kavishdevar.librepods.presentation.screens.settings.AdvancedSettingsScreen
 import me.kavishdevar.librepods.presentation.screens.settings.ExternalControlRoute
 import me.kavishdevar.librepods.presentation.screens.settings.HelpScreen
-import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppAppearanceMoreScreen
 import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppAppearanceScreen
+import me.kavishdevar.librepods.presentation.screens.settings.appearance.BarAndPlayerScreen
 import me.kavishdevar.librepods.presentation.screens.apple.AppleSettingsRoute
 import me.kavishdevar.librepods.presentation.screens.apple.DebugRoute
 import me.kavishdevar.librepods.presentation.screens.apple.EqualizerRoute
@@ -55,12 +60,13 @@ import me.kavishdevar.librepods.presentation.screens.apple.RecordingScreenRoute
 import me.kavishdevar.librepods.presentation.screens.apple.RenameScreen
 import me.kavishdevar.librepods.presentation.screens.apple.TransparencySettingsScreen
 import me.kavishdevar.librepods.presentation.screens.apple.UpdateHearingTestRoute
+import me.kavishdevar.librepods.presentation.screens.music.MusicCollectionScreen
+import me.kavishdevar.librepods.presentation.screens.music.MusicHomeScreen
+import me.kavishdevar.librepods.presentation.screens.music.MusicSearchScreen
 import me.kavishdevar.librepods.presentation.screens.onboarding.OnboardingScreen
 import me.kavishdevar.librepods.presentation.screens.settings.AppSettingsScreen
 import me.kavishdevar.librepods.presentation.screens.settings.BLESettingsScreenRoute
 import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppColorSettingsRoute
-import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppShapesScreen
-import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppTextScreen
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.repository.AppDataRepository
@@ -137,7 +143,6 @@ fun RenderScreenContent(
         Screen.DeviceList -> {
             DeviceListScreen(
                 devices = devices,
-                navigateToAppSettings = { navigate(Screen.AppSettings) },
                 navigateToDevice = { macAddress ->
                     when (devices[macAddress]) {
                         is AppleDevice -> navigate(Screen.AppleScreen(macAddress))
@@ -162,13 +167,9 @@ fun RenderScreenContent(
                 navigateToRename = { navigate(Screen.Rename(screen.macAddress)) },
                 navigateToSound = { navigate(Screen.Sound(screen.macAddress)) },
                 navigateToControls = { navigate(Screen.Controls(screen.macAddress)) },
-                navigateToConnection = { navigate(Screen.Connection(screen.macAddress)) },
-                navigateToPopups = { navigate(Screen.Popups(screen.macAddress)) },
-                navigateToFind = { navigate(Screen.Find(screen.macAddress)) },
+                navigateToHearing = { navigate(Screen.HearingProtection(screen.macAddress)) },
                 navigateToTools = { navigate(Screen.Tools(screen.macAddress)) },
-                navigateToAbout = { navigate(Screen.About(screen.macAddress)) },
-                navigateToHearingProtection = { navigate(Screen.HearingProtection(screen.macAddress)) },
-                navigateToHearingAid = { navigate(Screen.HearingAid(screen.macAddress)) },
+                navigateToDeviceMore = { navigate(Screen.DeviceMore(screen.macAddress)) },
                 navigateToRecordingScreen = { navigate(Screen.Recording(screen.macAddress)) },
                 navigateToHeartRateScreen = { navigate(Screen.HeartRate(screen.macAddress)) },
                 navigateToDebugScreen = { navigate(Screen.Debug(screen.macAddress)) }
@@ -186,7 +187,7 @@ fun RenderScreenContent(
         Screen.AppSettings -> {
             AppSettingsScreen(
                 viewModel = appSettingsViewModel(),
-                navigateBack = navigateBack,
+                navigateBack = null,
                 navigateToAppearance = { navigate(Screen.AppAppearance) },
                 navigateToHelp = { navigate(Screen.Help) },
                 navigateToExternalControl = { navigate(Screen.ExternalControl) },
@@ -196,6 +197,12 @@ fun RenderScreenContent(
         }
 
         Screen.Help -> HelpScreen(navigateBack = navigateBack)
+
+        Screen.Music -> MusicHomeScreen()
+
+        Screen.MusicSearch -> MusicSearchScreen(navigateBack = navigateBack)
+
+        is Screen.MusicCollection -> MusicCollectionScreen(screen = screen, navigateBack = navigateBack)
 
         Screen.ExternalControl -> ExternalControlRoute(navigateBack = navigateBack)
 
@@ -219,9 +226,16 @@ fun RenderScreenContent(
             SoundSettingsScreen(
                 viewModel = appleViewModel(screen) ?: return,
                 navigateBack = navigateBack,
-                navigateToEqualizer = { navigate(Screen.Equalizer(screen.macAddress)) },
-                navigateToParametricEq = { navigate(Screen.ParametricEqualizer(screen.macAddress)) },
-                navigateToSpatialSetup = { navigate(Screen.SpatialSetup(screen.macAddress)) },
+                navigateToSurround = { navigate(Screen.SpatialView(screen.macAddress)) },
+                navigateToEqualizer = { navigate(Screen.ParametricEqualizer(screen.macAddress)) },
+                navigateToMoreOptions = { navigate(Screen.SoundMore(screen.macAddress)) }
+            )
+        }
+
+        is Screen.SoundMore -> {
+            SoundMoreScreen(
+                viewModel = appleViewModel(screen) ?: return,
+                navigateBack = navigateBack,
                 navigateToTransparency = { navigate(Screen.TransparencyCustomization(screen.macAddress)) }
             )
         }
@@ -237,6 +251,14 @@ fun RenderScreenContent(
                 navigateToRightLongPress = { navigate(Screen.LongPress(screen.macAddress, right)) },
                 navigateToHeadTracking = { navigate(Screen.HeadTracking(screen.macAddress)) },
                 navigateToCameraControl = { navigate(Screen.CameraControl(screen.macAddress)) },
+                navigateToMoreOptions = { navigate(Screen.ControlsMore(screen.macAddress)) }
+            )
+        }
+
+        is Screen.ControlsMore -> {
+            ControlsMoreScreen(
+                viewModel = appleViewModel(screen) ?: return,
+                navigateBack = navigateBack,
                 navigateToMicrophoneSettings = { navigate(Screen.MicrophoneSettings(screen.macAddress)) },
                 navigateToGestureSpeed = { navigate(Screen.GestureSpeed(screen.macAddress)) }
             )
@@ -246,6 +268,16 @@ fun RenderScreenContent(
             GestureSpeedScreen(
                 viewModel = appleViewModel(screen) ?: return,
                 navigateBack = navigateBack
+            )
+        }
+
+        is Screen.DeviceMore -> {
+            DeviceMoreScreen(
+                viewModel = appleViewModel(screen) ?: return,
+                navigateBack = navigateBack,
+                navigateToConnection = { navigate(Screen.Connection(screen.macAddress)) },
+                navigateToPopups = { navigate(Screen.Popups(screen.macAddress)) },
+                navigateToAbout = { navigate(Screen.About(screen.macAddress)) }
             )
         }
 
@@ -261,6 +293,14 @@ fun RenderScreenContent(
             PopupSettingsRoute(
                 viewModel = appleViewModel(screen) ?: return,
                 appViewModel = appSettingsViewModel(),
+                navigateBack = navigateBack,
+                navigateToMoreOptions = { navigate(Screen.PopupsMore(screen.macAddress)) }
+            )
+        }
+
+        is Screen.PopupsMore -> {
+            PopupsMoreScreen(
+                viewModel = appSettingsViewModel(),
                 navigateBack = navigateBack
             )
         }
@@ -278,6 +318,7 @@ fun RenderScreenContent(
                 running = ToolService.current.collectAsState().value,
                 hasHeadTracking = BaseCapability.HEAD_GESTURES in
                     AirPodsSpecs.getSpec(device.metadata.collectAsState().value.model).baseCapabilities,
+                navigateToFind = { navigate(Screen.Find(screen.macAddress)) },
                 navigateToIntercom = { navigate(Screen.Intercom(screen.macAddress)) },
                 navigateToHeadMouse = { navigate(Screen.HeadMouse(screen.macAddress)) },
                 navigateToSoundGuide = { navigate(Screen.SoundGuide()) },
@@ -356,7 +397,8 @@ fun RenderScreenContent(
             val appleViewModel = appleViewModel(screen) ?: return
             HearingProtectionScreen(
                 viewModel = appleViewModel,
-                navigateBack = navigateBack
+                navigateBack = navigateBack,
+                navigateToHearingAid = { navigate(Screen.HearingAid(screen.macAddress)) }
             )
         }
 
@@ -372,7 +414,8 @@ fun RenderScreenContent(
             val appleViewModel = appleViewModel(screen) ?: return
             ParametricEqRoute(
                 viewModel = appleViewModel,
-                navigateBack = navigateBack
+                navigateBack = navigateBack,
+                navigateToAirPodsEq = { navigate(Screen.Equalizer(screen.macAddress)) }
             )
         }
 
@@ -381,6 +424,14 @@ fun RenderScreenContent(
             SpatialSetupRoute(
                 viewModel = appleViewModel,
                 navigateBack = navigateBack
+            )
+        }
+
+        is Screen.SpatialView -> {
+            SpatialViewRoute(
+                viewModel = appleViewModel(screen) ?: return,
+                navigateBack = navigateBack,
+                navigateToSetup = { navigate(Screen.SpatialSetup(screen.macAddress)) }
             )
         }
 
@@ -460,14 +511,12 @@ fun RenderScreenContent(
                 viewModel = appSettingsViewModel(),
                 navigateBack = navigateBack,
                 navigateToColors = { navigate(Screen.AppColorSettings) },
-                navigateToText = { navigate(Screen.AppText) },
-                navigateToShapes = { navigate(Screen.AppShapes) },
-                navigateToMoreOptions = { navigate(Screen.AppAppearanceMore) }
+                navigateToBarAndPlayer = { navigate(Screen.AppBarAndPlayer) }
             )
         }
 
-        Screen.AppAppearanceMore -> {
-            AppAppearanceMoreScreen(
+        Screen.AppBarAndPlayer -> {
+            BarAndPlayerScreen(
                 viewModel = appSettingsViewModel(),
                 navigateBack = navigateBack
             )
@@ -475,20 +524,6 @@ fun RenderScreenContent(
 
         Screen.AppColorSettings -> {
             AppColorSettingsRoute(
-                viewModel = appSettingsViewModel(),
-                navigateBack = navigateBack
-            )
-        }
-
-        Screen.AppText -> {
-            AppTextScreen(
-                viewModel = appSettingsViewModel(),
-                navigateBack = navigateBack
-            )
-        }
-
-        Screen.AppShapes -> {
-            AppShapesScreen(
                 viewModel = appSettingsViewModel(),
                 navigateBack = navigateBack
             )

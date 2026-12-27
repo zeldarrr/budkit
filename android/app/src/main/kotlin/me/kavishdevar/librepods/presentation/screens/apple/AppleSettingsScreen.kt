@@ -110,8 +110,10 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffol
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.design.Feel
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalLook
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
@@ -127,13 +129,9 @@ fun AppleSettingsRoute(
     navigateToRename: () -> Unit,
     navigateToSound: () -> Unit,
     navigateToControls: () -> Unit,
-    navigateToConnection: () -> Unit,
-    navigateToPopups: () -> Unit,
-    navigateToFind: () -> Unit,
+    navigateToDeviceMore: () -> Unit,
     navigateToTools: () -> Unit,
-    navigateToAbout: () -> Unit,
-    navigateToHearingProtection: () -> Unit,
-    navigateToHearingAid: () -> Unit,
+    navigateToHearing: () -> Unit,
     navigateToRecordingScreen: () -> Unit,
     navigateToDebugScreen: () -> Unit,
     navigateToHeartRateScreen: () -> Unit
@@ -161,13 +159,9 @@ fun AppleSettingsRoute(
         navigateToRename = navigateToRename,
         navigateToSound = navigateToSound,
         navigateToControls = navigateToControls,
-        navigateToConnection = navigateToConnection,
-        navigateToPopups = navigateToPopups,
-        navigateToFind = navigateToFind,
+        navigateToDeviceMore = navigateToDeviceMore,
         navigateToTools = navigateToTools,
-        navigateToAbout = navigateToAbout,
-        navigateToHearingProtection = navigateToHearingProtection,
-        navigateToHearingAid = navigateToHearingAid,
+        navigateToHearing = navigateToHearing,
         navigateToRecordingScreen = navigateToRecordingScreen,
         navigateToHeartRateScreen = navigateToHeartRateScreen,
         navigateToDebugScreen = navigateToDebugScreen
@@ -191,13 +185,9 @@ fun AppleSettingsScreen(
     navigateToRename: () -> Unit,
     navigateToSound: () -> Unit,
     navigateToControls: () -> Unit,
-    navigateToConnection: () -> Unit,
-    navigateToPopups: () -> Unit,
-    navigateToFind: () -> Unit,
+    navigateToDeviceMore: () -> Unit,
     navigateToTools: () -> Unit,
-    navigateToAbout: () -> Unit,
-    navigateToHearingProtection: () -> Unit,
-    navigateToHearingAid: () -> Unit,
+    navigateToHearing: () -> Unit,
     navigateToRecordingScreen: () -> Unit,
     navigateToHeartRateScreen: () -> Unit,
     navigateToDebugScreen: () -> Unit
@@ -218,8 +208,7 @@ fun AppleSettingsScreen(
     StyledScaffold(
         // the name is already in big at the top of the page
         title = if (isNameVisible) "" else metadata.name,
-        navigateBack = navigateBack,
-        collapsingTopBar = false
+        navigateBack = navigateBack
     ) { topPadding, bottomPadding ->
         if (debugMode) {
             var offset by remember { mutableStateOf(Offset.Zero) }
@@ -330,17 +319,11 @@ fun AppleSettingsScreen(
 
                     category(R.string.sound, stringResource(R.string.sound_summary), ExpressiveIcons.GraphicEq, MaterialShapes.Cookie6Sided, navigateToSound)
                     category(R.string.controls, stringResource(R.string.controls_summary), ExpressiveIcons.TouchApp, MaterialShapes.Cookie9Sided, navigateToControls)
-                    if (BaseCapability.PPE in baseCapabilities) {
-                        category(R.string.hearing_protection, stringResource(R.string.hearing_protection_summary), ExpressiveIcons.HealthAndSafety, MaterialShapes.Clover4Leaf, navigateToHearingProtection)
+                    if (hasHearingPage(baseCapabilities, uiState.vendorIdHook)) {
+                        category(R.string.hearing, stringResource(R.string.hearing_summary), ExpressiveIcons.Hearing, MaterialShapes.Sunny, navigateToHearing)
                     }
-                    if (BaseCapability.HEARING_AID in baseCapabilities && uiState.vendorIdHook) {
-                        category(R.string.hearing_aid, null, ExpressiveIcons.Hearing, MaterialShapes.Sunny, navigateToHearingAid)
-                    }
-                    category(R.string.connection_and_battery, stringResource(R.string.connection_and_battery_summary), MaterialIcons.Bluetooth, MaterialShapes.Cookie7Sided, navigateToConnection)
-                    category(R.string.popups, stringResource(R.string.popups_summary), ExpressiveIcons.Layers, MaterialShapes.Cookie4Sided, navigateToPopups)
                     category(R.string.tools, stringResource(R.string.tools_summary), ExpressiveIcons.Apps, MaterialShapes.Clover4Leaf, navigateToTools)
-                    category(R.string.find, stringResource(R.string.find_summary), ExpressiveIcons.MyLocation, MaterialShapes.SoftBurst, navigateToFind)
-                    category(R.string.about, metadata.modelName.ifBlank { null }, MaterialIcons.Headphones, MaterialShapes.Cookie12Sided, navigateToAbout)
+                    category(R.string.airpods, stringResource(R.string.airpods_summary), MaterialIcons.Headphones, MaterialShapes.Cookie7Sided, navigateToDeviceMore)
                 }
             }
 
@@ -383,6 +366,7 @@ fun AppleSettingsScreen(
                     text = stringResource(R.string.disconnect),
                     icon = ExpressiveIcons.LinkOff,
                     onClick = disconnect,
+                    feel = Feel.CONFIRM,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -421,7 +405,7 @@ private fun DeviceHeader(
         ) {
             WearChip(componentState = componentState)
             FilledTonalButton(
-                onClick = navigateToRename,
+                onClick = buzzing(onClick = navigateToRename),
                 shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight, hasStartIcon = true)
             ) {
@@ -566,13 +550,9 @@ fun AppleSettingsScreenPreview() {
             navigateToRename = {},
             navigateToSound = {},
             navigateToControls = {},
-            navigateToConnection = {},
-            navigateToPopups = {},
-            navigateToFind = {},
+            navigateToDeviceMore = {},
             navigateToTools = {},
-            navigateToAbout = {},
-            navigateToHearingProtection = {},
-            navigateToHearingAid = {},
+            navigateToHearing = {},
             navigateToRecordingScreen = {},
             navigateToHeartRateScreen = {},
             navigateToDebugScreen = {}

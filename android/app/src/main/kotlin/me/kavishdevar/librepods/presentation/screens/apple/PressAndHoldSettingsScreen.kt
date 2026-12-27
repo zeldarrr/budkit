@@ -18,10 +18,14 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
@@ -30,13 +34,21 @@ import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.data.StemAction
+import me.kavishdevar.librepods.core.data.StemPressBud
+import me.kavishdevar.librepods.core.data.StemPressType
+import me.kavishdevar.librepods.core.devices.AppleSettings
+import me.kavishdevar.librepods.presentation.components.apple.AppPicker
 import me.kavishdevar.librepods.presentation.components.apple.ChoiceGroup
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.PageHero
 import me.kavishdevar.librepods.presentation.components.apple.ShapedIcon
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.apple.rememberAppName
+import me.kavishdevar.librepods.presentation.components.apple.rememberAssistantName
+import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
+import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import kotlin.experimental.and
@@ -59,10 +71,8 @@ fun LongPress(
 
     val isOffEnabled = isOffAllowed && (modes and 0x01) != 0
 
-    val longPressAction = if (name == stringResource(R.string.left)) settings.leftLongPressAction else settings.rightLongPressAction
-
-    // ik enum would take like 1 minute to implement, idc
-    val side = if (name == stringResource(R.string.left)) "left" else "right"
+    val bud = if (name == stringResource(R.string.left)) StemPressBud.LEFT else StemPressBud.RIGHT
+    val longPressAction = settings.stemAction(bud, StemPressType.LONG_PRESS)
 
     SettingsPage(
         title = name,
@@ -70,17 +80,12 @@ fun LongPress(
     ) {
         PageHero(icon = ExpressiveIcons.TouchApp)
 
-        ChoiceGroup(
+        PressActionList(
             title = stringResource(R.string.press_and_hold),
-            options = mapOf(
-                StemAction.CYCLE_listening_mode_MODES to stringResource(R.string.listening_mode),
-                StemAction.DIGITAL_ASSISTANT to stringResource(R.string.digital_assistant),
-                StemAction.PLAY_PAUSE to stringResource(R.string.play_pause),
-                StemAction.NEXT_TRACK to stringResource(R.string.next_track),
-                StemAction.PREVIOUS_TRACK to stringResource(R.string.previous_track)
-            ),
-            selected = longPressAction,
-            onSelected = { viewModel.setLongPressAction(side, it) }
+            settings = settings,
+            bud = bud,
+            type = StemPressType.LONG_PRESS,
+            updateSettings = viewModel::updateSettings
         )
 
         if (longPressAction == StemAction.CYCLE_listening_mode_MODES) {
@@ -152,23 +157,19 @@ fun LongPress(
 
         PressActionList(
             title = stringResource(R.string.press_twice),
-            action = if (side == "left") settings.leftDoublePressAction else settings.rightDoublePressAction,
-            onActionChanged = { action ->
-                viewModel.updateSettings {
-                    if (side == "left") it.copy(leftDoublePressAction = action) else it.copy(rightDoublePressAction = action)
-                }
-            }
+            settings = settings,
+            bud = bud,
+            type = StemPressType.DOUBLE_PRESS,
+            updateSettings = viewModel::updateSettings
         )
 
         PressActionList(
             title = stringResource(R.string.press_three_times),
             description = stringResource(R.string.press_actions_description),
-            action = if (side == "left") settings.leftTriplePressAction else settings.rightTriplePressAction,
-            onActionChanged = { action ->
-                viewModel.updateSettings {
-                    if (side == "left") it.copy(leftTriplePressAction = action) else it.copy(rightTriplePressAction = action)
-                }
-            }
+            settings = settings,
+            bud = bud,
+            type = StemPressType.TRIPLE_PRESS,
+            updateSettings = viewModel::updateSettings
         )
     }
 }
@@ -177,25 +178,67 @@ fun LongPress(
 private fun PressActionList(
     title: String,
     description: String? = null,
-    action: StemAction,
-    onActionChanged: (StemAction) -> Unit
+    settings: AppleSettings,
+    bud: StemPressBud,
+    type: StemPressType,
+    updateSettings: ((AppleSettings) -> AppleSettings) -> Unit
 ) {
-    val labels = mapOf(
-        StemAction.NEXT_TRACK to stringResource(R.string.next_track),
-        StemAction.PREVIOUS_TRACK to stringResource(R.string.previous_track),
-        StemAction.PLAY_PAUSE to stringResource(R.string.play_pause),
-        StemAction.CYCLE_listening_mode_MODES to stringResource(R.string.listening_mode),
-        StemAction.DIGITAL_ASSISTANT to stringResource(R.string.digital_assistant)
-    )
+    val action = settings.stemAction(bud, type)
+    val app = settings.stemApp(bud, type)
+    var isChoosingApp by rememberSaveable { mutableStateOf(false) }
 
     ChoiceGroup(
         title = title,
         description = description,
-        options = labels,
+        options = StemAction.entries
+            .sortedBy { it != StemAction.defaultActions[type] }
+            .associateWith { stemActionLabel(it) },
         selected = action,
-        onSelected = onActionChanged
+        onSelected = { chosen ->
+            if (chosen == StemAction.OPEN_APP && app == null) isChoosingApp = true
+            else updateSettings { it.withStemAction(bud, type, chosen) }
+        }
     )
+
+    if (action == StemAction.OPEN_APP) {
+        StyledListItem(
+            contentText = app?.let { rememberAppName(it) } ?: stringResource(R.string.choose_app),
+            supportingText = stringResource(R.string.choose_app_description),
+            onClick = { isChoosingApp = true },
+            leadingContent = shapedLeadingIcon(ExpressiveIcons.Apps)
+        )
+    }
+
+    if (isChoosingApp) {
+        AppPicker(
+            onChosen = { packageName -> updateSettings { it.withStemApp(bud, type, packageName) } },
+            onDismiss = { isChoosingApp = false }
+        )
+    }
 }
+
+@Composable
+internal fun stemActionLabel(action: StemAction): String {
+    if (action == StemAction.DIGITAL_ASSISTANT) {
+        // which one it is, they are all very different
+        rememberAssistantName()?.let { return stringResource(R.string.shortcut_assistant, it) }
+    }
+    return stringResource(stemActionText(action))
+}
+
+@StringRes
+private fun stemActionText(action: StemAction): Int =
+    when (action) {
+        StemAction.PLAY_PAUSE -> R.string.play_pause
+        StemAction.PREVIOUS_TRACK -> R.string.previous_track
+        StemAction.NEXT_TRACK -> R.string.next_track
+        StemAction.DIGITAL_ASSISTANT -> R.string.digital_assistant
+        StemAction.CYCLE_listening_mode_MODES -> R.string.listening_mode
+        StemAction.SPATIAL_AUDIO -> R.string.shortcut_spatial_audio
+        StemAction.EQUALIZER -> R.string.equalizer
+        StemAction.FLASHLIGHT -> R.string.shortcut_flashlight
+        StemAction.OPEN_APP -> R.string.shortcut_open_app
+    }
 
 @Composable
 private fun ModeIcon(painter: Painter, selected: Boolean) {

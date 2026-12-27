@@ -18,6 +18,16 @@ sealed interface Screen: NavKey {
     data object DeviceList: Screen
 
     @Serializable
+    data object Music: Screen
+
+    @Serializable
+    data object MusicSearch: Screen
+
+    /** @param id of the album or the playlist, or the name of the artist */
+    @Serializable
+    data class MusicCollection(val kind: CollectionKind, val id: String = ""): Screen
+
+    @Serializable
     data class AppleScreen(
         override val macAddress: MacAddress
     ): DeviceScreen
@@ -61,12 +71,27 @@ sealed interface Screen: NavKey {
     ): DeviceScreen
 
     @Serializable
+    data class SoundMore(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
     data class Controls(
         override val macAddress: MacAddress
     ): DeviceScreen
 
     @Serializable
+    data class ControlsMore(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
     data class GestureSpeed(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class DeviceMore(
         override val macAddress: MacAddress
     ): DeviceScreen
 
@@ -77,6 +102,11 @@ sealed interface Screen: NavKey {
 
     @Serializable
     data class Popups(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class PopupsMore(
         override val macAddress: MacAddress
     ): DeviceScreen
 
@@ -98,9 +128,6 @@ sealed interface Screen: NavKey {
 
     @Serializable
     data object ExternalControl: Screen
-
-    @Serializable
-    data object AppAppearanceMore: Screen
 
     @Serializable
     data object OpenSourceLicenses: Screen
@@ -127,6 +154,11 @@ sealed interface Screen: NavKey {
 
     @Serializable
     data class SpatialSetup(
+        override val macAddress: MacAddress
+    ): DeviceScreen
+
+    @Serializable
+    data class SpatialView(
         override val macAddress: MacAddress
     ): DeviceScreen
 
@@ -187,13 +219,10 @@ sealed interface Screen: NavKey {
     data object AppAppearance: Screen
 
     @Serializable
+    data object AppBarAndPlayer: Screen
+
+    @Serializable
     data object AppColorSettings: Screen
-
-    @Serializable
-    data object AppText: Screen
-
-    @Serializable
-    data object AppShapes: Screen
 
     @Serializable
     data class ProxConnectSettings(
@@ -205,3 +234,14 @@ sealed interface Screen: NavKey {
 sealed interface DeviceScreen : Screen {
     val macAddress: MacAddress
 }
+
+enum class CollectionKind { ALBUM, ARTIST, PLAYLIST, FAVORITES, MOST_PLAYED }
+
+/** Whether it belongs to the music, that is put on top of the pages about the AirPods. */
+val Screen.isMusic get() = this is Screen.Music || this is Screen.MusicSearch || this is Screen.MusicCollection
+
+/** Whether it starts another part of the app, that covers the AirPods. */
+val Screen.isSection get() = isMusic || this is Screen.AppSettings
+
+/** Whether the bar at the bottom is there. */
+val Screen.hasBar get() = this is Screen.DeviceList || this is Screen.AppleScreen || this is Screen.Music || this is Screen.AppSettings

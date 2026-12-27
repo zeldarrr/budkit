@@ -31,6 +31,7 @@ import android.util.Log
 import me.kavishdevar.librepods.audio.BinauralRenderer
 import me.kavishdevar.librepods.audio.EqProcessor
 import me.kavishdevar.librepods.audio.HeadInRoom
+import me.kavishdevar.librepods.audio.SoundLevels
 import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.abs
@@ -69,6 +70,11 @@ class MediaSpatializer(
     @Volatile
     var equalizer: List<EqBand> = emptyList()
 
+    private val levels = SoundLevels()
+
+    @Volatile
+    private var latency: Float? = null
+
     private val startedAt = System.nanoTime()
     private val timestamp = AudioTimestamp()
     private var writtenFrames = 0L
@@ -92,6 +98,9 @@ class MediaSpatializer(
             exclude("RULE_MATCH_UID", Process.myUid())
             // the sound to find a lost bud has to stay in that bud
             exclude("RULE_MATCH_UID", appUid)
+            // Android asks where media goes as this one, to know if its own spatial audio is available there. With the answer
+            // being this record, apps would never play in 5.1
+            exclude("RULE_MATCH_UID", Process.ROOT_UID)
         }
 
         try {
@@ -142,6 +151,9 @@ class MediaSpatializer(
         lastDiscontinuityCount = discontinuityCount
     }
 
+    /** See [SoundLevels.read]. */
+    fun readLevels(): FloatArray = levels.read(System.nanoTime(), latency ?: HeadInRoom.DEFAULT_LATENCY)
+
     override fun close() {
         speakerGuard.onClose()
         closed = true
@@ -161,7 +173,6 @@ class MediaSpatializer(
         val silence = ShortArray(READ_FRAMES * 2)
         var silentFrames = 0
         var underruns = 0
-        var latency: Float? = null
         var framesUntilMeasure = 0
 
         track.setBufferSizeInFrames(MIN_BUFFER_FRAMES)
@@ -217,6 +228,9 @@ class MediaSpatializer(
                 val orientation = head.advance(count.toFloat() / SAMPLE_RATE, soundLatency)
                 if (isRoutedToDevice && isSpatialized) binaural.process(samples, samples, count, orientation, start)
             }
+            val time = System.nanoTime()
+            if (binaural.measuresLevels && isRoutedToDevice && isSpatialized) levels.add(time, binaural.levels)
+            binaural.measuresLevels = levels.isWanted(time)
             if (isRoutedToDevice) equalizerProcessor.process(samples, 0, frames)
             if (speakerGuard.isMuted(isSilent, now())) samples.fill(0)
             if (!write(samples, frames)) return
@@ -234,7 +248,8 @@ class MediaSpatializer(
             if (framesUntilMeasure <= 0) {
                 framesUntilMeasure = SAMPLE_RATE
                 val measured = measureLatency()
-                if (measured != null && (latency == null || abs(measured - latency) > 0.05f)) {
+                val previous = latency
+                if (measured != null && (previous == null || abs(measured - previous) > 0.05f)) {
                     Log.i(TAG, "heard after ${(measured * 1000).toInt()} ms")
                 }
                 latency = measured ?: latency

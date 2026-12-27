@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.audio.EqCurve
 import me.kavishdevar.librepods.core.data.EqBand
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
+import me.kavishdevar.librepods.presentation.design.rememberSliderNotches
 import me.kavishdevar.librepods.presentation.design.roundedShape
 import kotlin.math.ln
 import kotlin.math.pow
@@ -75,6 +78,7 @@ internal fun EqualizerGraph(
     onSelected: (Int) -> Unit,
     onBandChange: (index: Int, frequency: Float, gain: Float) -> Unit,
     enabled: Boolean,
+    editable: Boolean,
     height: Dp,
     description: String,
     modifier: Modifier = Modifier
@@ -91,6 +95,8 @@ internal fun EqualizerGraph(
         lineHeight = with(density) { 14.dp.toSp() }
     )
 
+    val buzz = LocalBuzz.current
+    val notches = rememberSliderNotches(-EqBand.MAX_GAIN..EqBand.MAX_GAIN, listOf(0f))
     val currentBands by rememberUpdatedState(bands)
     val currentOnSelected by rememberUpdatedState(onSelected)
     val currentOnBandChange by rememberUpdatedState(onBandChange)
@@ -102,7 +108,8 @@ internal fun EqualizerGraph(
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .height(height)
             .semantics { contentDescription = description }
-            .pointerInput(Unit) {
+            .pointerInput(editable, buzz) {
+                if (!editable) return@pointerInput
                 val plotHeight = { size.height - LabelHeight.toPx() }
                 fun pointOf(band: EqBand) =
                     Offset(frequencyToPosition(band.frequency) * size.width, plotHeight() * (0.5f - band.gain / SHOWN_GAIN / 2))
@@ -116,17 +123,20 @@ internal fun EqualizerGraph(
                     if (distance > TouchRadius.toPx()) return@awaitEachGesture
                     down.consume()
                     currentOnSelected(index)
+                    buzz(Feel.TAP)
+                    notches.reset()
 
                     // the point doesn't jump under the finger
                     val offset = pointOf(currentBands[index]) - down.position
                     drag(down.id) { change ->
                         change.consume()
                         val point = change.position + offset
-                        val gain = (0.5f - point.y / plotHeight()) * 2 * SHOWN_GAIN
+                        val gain = (((0.5f - point.y / plotHeight()) * 2 * SHOWN_GAIN) * 10).roundToInt() / 10f
+                        notches.feel(from = currentBands[index].gain, to = gain)?.let(buzz)
                         currentOnBandChange(
                             index,
                             positionToFrequency((point.x / size.width).coerceIn(0f, 1f)),
-                            (gain * 10).roundToInt() / 10f
+                            gain
                         )
                     }
                 }
@@ -169,6 +179,7 @@ internal fun EqualizerGraph(
                     drawPath(area, fill)
                     drawPath(line, color, style = stroke)
 
+                    if (!editable) return@onDrawBehind
                     // the selected one above the others
                     for (index in bands.indices.sortedBy { it == selected }) {
                         val band = bands[index]

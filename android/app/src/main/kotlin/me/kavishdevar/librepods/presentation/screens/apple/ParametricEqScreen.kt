@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,12 +55,15 @@ import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.audio.EqText
 import me.kavishdevar.librepods.core.data.EqBand
 import me.kavishdevar.librepods.core.data.EqBandType
+import me.kavishdevar.librepods.core.data.EqTuning
 import me.kavishdevar.librepods.core.data.ParametricEq
+import me.kavishdevar.librepods.core.devices.AirPodsModel
 import me.kavishdevar.librepods.presentation.components.ShizukuToggle
 import me.kavishdevar.librepods.presentation.components.apple.ChoiceGroup
 import me.kavishdevar.librepods.presentation.components.apple.EqualizerGraph
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveButton
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
+import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.frequencyToPosition
 import me.kavishdevar.librepods.presentation.components.apple.positionToFrequency
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
@@ -76,25 +81,32 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun ParametricEqRoute(viewModel: AppleViewModel, navigateBack: (() -> Unit)?) {
+fun ParametricEqRoute(viewModel: AppleViewModel, navigateBack: (() -> Unit)?, navigateToAirPodsEq: () -> Unit) {
     // what is changed here is kept by the screen
     val settings = remember(viewModel) { viewModel.uiState.value.settings }
+    val model by viewModel.uiState.collectMappedAsState { it.metadata.model }
+    val hasAirPodsEq by viewModel.uiState.collectMappedAsState { (it.metadata.version3.firstOrNull()?.digitToIntOrNull() ?: 0) >= 9 }
 
     ParametricEqScreen(
         saved = settings.parametricEq,
+        // they are only for this model
+        hasTunings = model == AirPodsModel.AIRPODS_PRO_3,
         save = { eq -> viewModel.updateSettings { it.copy(parametricEq = eq) } },
         // it is always exact with the first one, and never with the second one
-        canChooseExact = settings.run { !mediaSpatializerEnabled && !spatialAudioEnabled },
-        navigateBack = navigateBack
+        canChooseExact = !settings.mediaSpatializerEnabled,
+        navigateBack = navigateBack,
+        navigateToAirPodsEq = if (hasAirPodsEq) navigateToAirPodsEq else null
     )
 }
 
 @Composable
 fun ParametricEqScreen(
     saved: ParametricEq,
+    hasTunings: Boolean,
     save: (ParametricEq) -> Unit,
     canChooseExact: Boolean,
-    navigateBack: (() -> Unit)?
+    navigateBack: (() -> Unit)?,
+    navigateToAirPodsEq: (() -> Unit)?
 ) {
     var eq by remember { mutableStateOf(saved) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
@@ -119,17 +131,17 @@ fun ParametricEqScreen(
 
     fun setBands(bands: List<EqBand>) {
         // nobody changes it to not hear it
-        eq = eq.copy(isEnabled = eq.isEnabled || bands.isNotEmpty(), bands = bands)
+        eq = eq.copy(isEnabled = eq.isEnabled || bands.isNotEmpty(), bands = bands, tuning = null)
     }
 
     fun change(at: Int, transform: (EqBand) -> EqBand) =
         setBands(eq.bands.mapIndexed { i, band -> if (i == at) transform(band).coerced() else band })
 
     SettingsPage(
-        title = stringResource(R.string.parametric_eq),
+        title = stringResource(R.string.equalizer),
         navigateBack = navigateBack,
         snackbarHostState = snackbar,
-        fitKey = eq.bands.isEmpty()
+        fitKey = eq.bands.isEmpty() to eq.tuning
     ) {
         StyledToggle(
             label = stringResource(R.string.parametric_eq_use),
@@ -138,53 +150,97 @@ fun ParametricEqScreen(
             header = true
         )
 
+        val tuning = eq.tuning
+        if (hasTunings || tuning != null) {
+            ChoiceGroup(
+                title = stringResource(R.string.eq_tuning),
+                description = stringResource(
+                    when (tuning) {
+                        null -> R.string.eq_tuning_description
+                        EqTuning.HARMAN -> R.string.eq_tuning_harman_description
+                        EqTuning.IEF -> R.string.eq_tuning_ief_description
+                        EqTuning.JM1 -> R.string.eq_tuning_jm1_description
+                    }
+                ),
+                options = mapOf(
+                    null to stringResource(R.string.eq_tuning_mine),
+                    EqTuning.HARMAN to "Harman",
+                    EqTuning.IEF to "Crinacle",
+                    EqTuning.JM1 to "JM-1"
+                ),
+                selected = tuning,
+                onSelected = { eq = eq.copy(tuning = it, isEnabled = it != null || eq.isEnabled) }
+            )
+        }
+
         EqualizerGraph(
-            bands = eq.bands,
+            bands = tuning?.bands ?: eq.bands,
+            editable = tuning == null,
             selected = index,
             onSelected = { selected = it },
             onBandChange = { at, frequency, gain -> change(at) { it.copy(frequency = frequency, gain = gain) } },
             enabled = eq.isEnabled,
             height = if (isCompact()) 180.dp else 220.dp,
-            description = stringResource(R.string.parametric_eq_graph)
+            description = stringResource(if (tuning == null) R.string.parametric_eq_graph else R.string.eq_tuning_graph)
         )
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExpressiveButton(
-                text = stringResource(R.string.eq_add_band),
-                icon = ExpressiveIcons.Add,
-                onClick = {
-                    setBands(eq.bands + EqBand(frequency = widestGap(eq.bands)))
-                    selected = eq.bands.lastIndex
-                },
-                enabled = eq.bands.size < ParametricEq.MAX_BANDS,
-                modifier = Modifier.weight(1f)
-            )
-            if (band != null) {
+        if (tuning == null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExpressiveButton(
-                    text = stringResource(R.string.eq_remove_band, index + 1),
-                    icon = ExpressiveIcons.Delete,
+                    text = stringResource(R.string.eq_add_band),
+                    icon = ExpressiveIcons.Add,
                     onClick = {
-                        setBands(eq.bands.filterIndexed { i, _ -> i != index })
-                        selected = (index - 1).coerceAtLeast(0)
+                        setBands(eq.bands + EqBand(frequency = widestGap(eq.bands)))
+                        selected = eq.bands.lastIndex
                     },
-                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    enabled = eq.bands.size < ParametricEq.MAX_BANDS,
                     modifier = Modifier.weight(1f)
                 )
+                if (band != null) {
+                    ExpressiveButton(
+                        text = stringResource(R.string.eq_remove_band, index + 1),
+                        icon = ExpressiveIcons.Delete,
+                        onClick = {
+                            setBands(eq.bands.filterIndexed { i, _ -> i != index })
+                            selected = (index - 1).coerceAtLeast(0)
+                        },
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
+
+            if (band != null) BandEditor(number = index + 1, band = band, onChange = { new -> change(index) { new } })
+
+            val presets = presets()
+            ChoiceGroup(
+                title = stringResource(R.string.eq_presets),
+                options = presets.mapValues { stringResource(it.value) },
+                selected = eq.bands,
+                onSelected = {
+                    setBands(it)
+                    selected = 0
+                }
+            )
+        } else {
+            val replaced = stringResource(R.string.eq_replaced)
+            val undo = stringResource(R.string.undo)
+            ExpressiveButton(
+                text = stringResource(R.string.eq_customize),
+                icon = ExpressiveIcons.Tune,
+                onClick = {
+                    val previous = eq
+                    eq = eq.copy(bands = tuning.bands, tuning = null)
+                    selected = 0
+                    if (previous.bands.isNotEmpty() && previous.bands != tuning.bands) scope.launch {
+                        val result = snackbar.showSnackbar(replaced, undo, duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) eq = previous
+                    }
+                },
+                colors = ButtonDefaults.filledTonalButtonColors(),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-
-        if (band != null) BandEditor(number = index + 1, band = band, onChange = { new -> change(index) { new } })
-
-        val presets = presets()
-        ChoiceGroup(
-            title = stringResource(R.string.eq_presets),
-            options = presets.mapValues { stringResource(it.value) },
-            selected = eq.bands,
-            onSelected = {
-                setBands(it)
-                selected = 0
-            }
-        )
 
         if (canChooseExact) {
             ShizukuToggle(
@@ -195,10 +251,11 @@ fun ParametricEqScreen(
             )
         }
 
+        val shownBands = tuning?.bands ?: eq.bands
         val copied = stringResource(R.string.eq_copied)
         val nothingToPaste = stringResource(R.string.eq_nothing_to_paste)
         val clipboard = remember { context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager }
-        StyledList(key = eq.bands.isEmpty()) {
+        StyledList(key = shownBands.isEmpty()) {
             styledListItem(
                 contentText = stringResource(R.string.eq_paste),
                 supportingText = stringResource(R.string.eq_paste_description),
@@ -211,13 +268,20 @@ fun ParametricEqScreen(
                     } else scope.launch { snackbar.showSnackbar(nothingToPaste) }
                 }
             )
-            if (eq.bands.isNotEmpty()) {
+            if (shownBands.isNotEmpty()) {
                 styledListItem(
                     contentText = stringResource(R.string.eq_copy),
                     onClick = {
-                        clipboard.setPrimaryClip(ClipData.newPlainText("EQ", EqText.format(eq.bands)))
+                        clipboard.setPrimaryClip(ClipData.newPlainText("EQ", EqText.format(shownBands)))
                         scope.launch { snackbar.showSnackbar(copied) }
                     }
+                )
+            }
+            if (navigateToAirPodsEq != null) {
+                styledListItem(
+                    contentText = stringResource(R.string.equalizer_airpods),
+                    supportingText = stringResource(R.string.equalizer_airpods_description),
+                    onClick = navigateToAirPodsEq
                 )
             }
         }
@@ -310,9 +374,11 @@ private fun ParametricEqScreenPreview() {
                     EqBand(EqBandType.HIGH_SHELF, 9_000f, 3f, 0.7f)
                 )
             ),
+            hasTunings = true,
             save = {},
             canChooseExact = true,
-            navigateBack = {}
+            navigateBack = {},
+            navigateToAirPodsEq = {}
         )
     }
 }

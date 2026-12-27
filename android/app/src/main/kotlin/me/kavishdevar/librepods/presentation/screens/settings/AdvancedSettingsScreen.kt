@@ -46,7 +46,7 @@ import me.kavishdevar.librepods.presentation.icons.SettingsIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
 import me.kavishdevar.librepods.utils.XposedState
 
-/** What only helps when something doesn't work. */
+/** What only a few people change, and what only helps when something doesn't work. */
 @Composable
 fun AdvancedSettingsScreen(
     viewModel: AppSettingsViewModel,
@@ -55,11 +55,31 @@ fun AdvancedSettingsScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val settings = state.settings
+    val isVendorIdHooked = state.vendorIdHook
 
     SettingsPage(
         title = stringResource(R.string.advanced_options),
         navigateBack = navigateBack
     ) {
+        StyledList {
+            styledToggle(
+                label = stringResource(R.string.swipe_anywhere_to_go_back),
+                checked = settings.swipeAnywhereForBack,
+                onCheckedChange = { checked -> viewModel.updateSettings { it.copy(swipeAnywhereForBack = checked) } }
+            )
+            styledToggle(
+                label = stringResource(R.string.differentiate_without_color),
+                description = stringResource(R.string.differentiate_without_color_description),
+                checked = settings.accessibilitySettings.differentiateWithoutColor,
+                onCheckedChange = { checked ->
+                    viewModel.updateSettings {
+                        it.copy(accessibilitySettings = it.accessibilitySettings.copy(differentiateWithoutColor = checked))
+                    }
+                }
+            )
+        }
+
         StyledList(description = stringResource(R.string.do_not_change)) {
             if (XposedState.isAvailable && XposedState.bluetoothScopeEnabled) {
                 val restartBluetoothText =
@@ -71,7 +91,7 @@ fun AdvancedSettingsScreen(
                         )
                     })",
                     description = stringResource(R.string.act_as_an_apple_device_description),
-                    checked = state.vendorIdHook,
+                    checked = isVendorIdHooked,
                     onCheckedChange = { checked ->
                         Toast.makeText(context, restartBluetoothText, Toast.LENGTH_SHORT).show()
                         viewModel.setVendorIdHook(checked)
@@ -86,7 +106,7 @@ fun AdvancedSettingsScreen(
             styledToggle(
                 label = stringResource(R.string.enable_debug_mode),
                 description = stringResource(R.string.debug_mode_description),
-                checked = state.settings.debugMode,
+                checked = settings.debugMode,
                 onCheckedChange = { checked ->
                     viewModel.updateSettings {
                         it.copy(debugMode = checked)

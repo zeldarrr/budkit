@@ -194,6 +194,8 @@ dependencies {
     implementation(libs.androidx.room3.runtime)
     ksp(libs.androidx.room3.compiler)
     implementation(libs.androidx.appfunctions)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
     ksp(libs.androidx.appfunctions.compiler)
     implementation(libs.kotlinx.serialization.cbor)
     implementation(libs.protobuf.kotlin.lite)

@@ -18,16 +18,22 @@
 
 package me.kavishdevar.librepods.shizuku
 
+import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
 import android.util.Log
 import androidx.annotation.Keep
+import java.io.IOException
 import kotlin.system.exitProcess
+import me.kavishdevar.librepods.audio.SoundLevels
 import me.kavishdevar.librepods.core.data.EqBand
 import me.kavishdevar.librepods.core.data.EqBandType
 import me.kavishdevar.librepods.core.data.SpatialProfile
 
 private const val TAG = "LibrePodsPrivileged"
+
+// like a launcher does: a new task, or the one it already has
+private val OPEN_FLAGS = (Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED).toString()
 
 /**
  * Runs in its own process, started by Shizuku with the shell identity. The shell can use /dev/uhid and holds
@@ -123,6 +129,15 @@ class PrivilegedUserService @Keep constructor() : IPrivilegedService.Stub() {
         mediaSpatializer = null
     }
 
+    override fun getSoundLevels(): FloatArray = mediaSpatializer?.readLevels() ?: FloatArray(SoundLevels.CHANNELS)
+
+    override fun getPlayedChannels(): Int = try {
+        PlayedChannels.count()
+    } catch (e: Exception) {
+        Log.w(TAG, "couldn't get what is playing", e)
+        0
+    }
+
     private var spatialProfile = SpatialProfile()
 
     @Synchronized
@@ -152,6 +167,18 @@ class PrivilegedUserService @Keep constructor() : IPrivilegedService.Stub() {
         KeyInjector.press(keyCode)
     } catch (e: Throwable) { // reflection can also throw errors
         Log.e(TAG, "couldn't press the key", e)
+        false
+    }
+
+    override fun openActivity(component: String): Boolean = try {
+        val process = ProcessBuilder(
+            "am", "start", "-a", Intent.ACTION_MAIN, "-c", Intent.CATEGORY_LAUNCHER, "-f", OPEN_FLAGS, "-n", component
+        ).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText()
+        // it doesn't always fail with an exit code
+        (process.waitFor() == 0 && "Error" !in output).also { if (!it) Log.w(TAG, "couldn't open $component: $output") }
+    } catch (e: IOException) {
+        Log.e(TAG, "couldn't open $component", e)
         false
     }
 

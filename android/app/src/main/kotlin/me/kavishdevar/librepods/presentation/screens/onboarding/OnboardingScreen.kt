@@ -75,6 +75,7 @@ import me.kavishdevar.librepods.presentation.components.primitives.ShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.rememberPageFit
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalPageIsTight
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.icons.SettingsIcons
@@ -345,7 +346,7 @@ private fun WelcomePage(
 
         val buttonHeight = 80.dp
         Button(
-            onClick = onForward,
+            onClick = buzzing(onClick = onForward),
             shapes = ButtonDefaults.shapesFor(buttonHeight),
             contentPadding = ButtonDefaults.contentPaddingFor(buttonHeight),
             modifier = Modifier

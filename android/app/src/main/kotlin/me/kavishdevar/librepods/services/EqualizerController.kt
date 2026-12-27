@@ -59,7 +59,7 @@ class EqualizerController(private val context: Context, private val scope: Corou
     fun observe(device: AppleDevice) {
         scope.launch(Dispatchers.Default) {
             val isWanted = combine(device.connectionState, device.settings, MediaController.isSpatializerOn) { state, settings, isSpatial ->
-                state == ConnectionState.CONNECTED && settings.parametricEq.isEnabled && settings.parametricEq.bands.isNotEmpty() && !isSpatial
+                state == ConnectionState.CONNECTED && settings.parametricEq.activeBands.isNotEmpty() && !isSpatial
             }.distinctUntilChanged()
 
             isWanted
@@ -76,7 +76,7 @@ class EqualizerController(private val context: Context, private val scope: Corou
                 effect = createEffect()
                 Log.i(TAG, "on")
                 val current = effect
-                device.settings.map { it.parametricEq.bands }.distinctUntilChanged().conflate().collect { bands ->
+                device.settings.map { it.parametricEq.activeBands }.distinctUntilChanged().conflate().collect { bands ->
                     apply(current, bands)
                     if (!current.enabled) current.enabled = true
                 }

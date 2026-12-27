@@ -53,7 +53,13 @@ internal enum class StemPressAction(val action: StemAction) {
     NEXT_TRACK(StemAction.NEXT_TRACK),
     PREVIOUS_TRACK(StemAction.PREVIOUS_TRACK),
     LISTENING_MODE(StemAction.CYCLE_listening_mode_MODES),
-    ASSISTANT(StemAction.DIGITAL_ASSISTANT);
+    ASSISTANT(StemAction.DIGITAL_ASSISTANT),
+    SPATIAL_AUDIO(StemAction.SPATIAL_AUDIO),
+    EQUALIZER(StemAction.EQUALIZER),
+    FLASHLIGHT(StemAction.FLASHLIGHT),
+
+    /** Only chosen in the app, which knows which one to open. */
+    OPEN_APP(StemAction.OPEN_APP);
 
     companion object {
         fun of(action: StemAction): StemPressAction = entries.first { it.action == action }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.dp
+import me.kavishdevar.librepods.presentation.design.buzzing
 
 private val ButtonHeight = 56.dp
 
@@ -50,6 +51,7 @@ fun StyledButton(
     materialButtonStyle: MaterialButtonStyle = MaterialButtonStyle.Tonal,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val click = buzzing(onClick = onClick)
     // a minimum and not a fixed height, so that long labels can wrap
     val buttonModifier = modifier.heightIn(min = ButtonHeight)
     val shapes = ButtonDefaults.shapesFor(ButtonHeight)
@@ -58,7 +60,7 @@ fun StyledButton(
     when (materialButtonStyle) {
         MaterialButtonStyle.Filled -> {
             Button(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 modifier = buttonModifier,
                 enabled = enabled,
@@ -69,7 +71,7 @@ fun StyledButton(
 
         MaterialButtonStyle.Tonal -> {
             FilledTonalButton(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 modifier = buttonModifier,
                 enabled = enabled,
@@ -86,7 +88,7 @@ fun StyledButton(
 
         MaterialButtonStyle.Outlined -> {
             OutlinedButton(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 modifier = buttonModifier,
                 enabled = enabled,
@@ -97,7 +99,7 @@ fun StyledButton(
 
         MaterialButtonStyle.Normal -> {
             TextButton(
-                onClick = onClick,
+                onClick = click,
                 shapes = shapes,
                 modifier = buttonModifier,
                 enabled = enabled,

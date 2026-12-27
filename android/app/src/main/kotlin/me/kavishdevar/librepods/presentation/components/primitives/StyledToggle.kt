@@ -34,14 +34,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import me.kavishdevar.librepods.presentation.design.Feel
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.design.roundedShape
 
@@ -117,7 +117,7 @@ private fun StyledToggleContent(
     colors: ListItemColors,
     leadingContent: (@Composable () -> Unit)?
 ) {
-    val haptics = LocalHapticFeedback.current
+    val buzz = LocalBuzz.current
     val interactionSource = remember { MutableInteractionSource() }
     val compact = isCompact()
 
@@ -126,7 +126,7 @@ private fun StyledToggleContent(
             shapes = if (header) headerToggleShapes() else GroupedListDefaults.shapes(index, count, morphWhenSelected = false),
             checked = checked,
             onCheckedChange = {
-                haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                buzz(if (it) Feel.ON else Feel.OFF)
                 onCheckedChange(it)
             },
             leadingContent = leadingContent,
@@ -164,7 +164,7 @@ private fun StyledToggleContent(
                 .semantics { role = Role.Switch },
             colors = colors
         )
-        if (index + 1 != count) GroupedItemSeparator(colors.containerColor)
+        if (index + 1 != count) GroupedItemSeparator()
     }
 }
 

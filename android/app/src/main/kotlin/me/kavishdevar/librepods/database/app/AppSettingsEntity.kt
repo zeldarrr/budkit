@@ -41,6 +41,7 @@ data class AppSettingsEntity(
     @ColumnInfo(defaultValue = "X'BFFF'")
     val look: Look = Look(),
 
+    // not a choice anymore, but removing a column needs a migration
     @ColumnInfo(defaultValue = "0")
     val useHighestRefreshRate: Boolean = false,
 

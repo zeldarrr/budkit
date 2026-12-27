@@ -125,8 +125,12 @@ class AirPodsReportTest {
         val address = "AA:BB:CC:DD:EE:FF"
         val device = MacAddress(address)
         assertEquals(
-            listOf(Screen.DeviceList, Screen.AppleScreen(device), Screen.Sound(device), Screen.Equalizer(device)),
+            listOf(Screen.DeviceList, Screen.AppleScreen(device), Screen.Sound(device), Screen.ParametricEqualizer(device), Screen.Equalizer(device)),
             AppPage.screensOf("EQUALIZER", address)
+        )
+        assertEquals(
+            listOf(Screen.DeviceList, Screen.AppleScreen(device), Screen.DeviceMore(device), Screen.Connection(device)),
+            AppPage.screensOf("CONNECTION_AND_BATTERY", address)
         )
         assertEquals(listOf(Screen.DeviceList, Screen.AppSettings, Screen.ExternalControl), AppPage.screensOf("CONTROL_BY_OTHER_APPS", null))
         assertTrue(AppPage.screensOf("SOUND", null).isEmpty())

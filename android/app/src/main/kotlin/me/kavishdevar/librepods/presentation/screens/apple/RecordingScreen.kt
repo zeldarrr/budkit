@@ -79,6 +79,7 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledConfirm
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.roundedShape
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
@@ -142,7 +143,6 @@ internal fun RecordingScreen(
     StyledScaffold(
         title = stringResource(R.string.recorder),
         navigateBack = navigateBack,
-        collapsingTopBar = false
     ) { topPadding, bottomPadding ->
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -338,7 +338,7 @@ private fun RowScope.RecordingAction(
             .weight(1f)
             .clip(roundedShape(20.dp))
             .background(colors.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = buzzing(onClick = onClick))
             .padding(vertical = 12.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)

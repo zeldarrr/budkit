@@ -93,6 +93,7 @@ import me.kavishdevar.librepods.presentation.components.apple.springyCorners
 import me.kavishdevar.librepods.presentation.components.apple.withoutTimestamps
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
+import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 
@@ -105,7 +106,6 @@ private const val MAX_DEVICES_ON_ONE_PAGE = 2
 @Composable
 fun DeviceListScreen(
     devices: Map<MacAddress, Device<*, *, *>>,
-    navigateToAppSettings: () -> Unit,
     navigateToDevice: (MacAddress) -> Unit,
     navigateToHeartRateScreen: (MacAddress) -> Unit
 ) {
@@ -115,8 +115,6 @@ fun DeviceListScreen(
         when (device) {
             is AppleDevice -> DeviceCard(
                 device = device,
-                // the page has no top bar to put this in
-                navigateToAppSettings = navigateToAppSettings.takeIf { macAddress == devices.keys.first() },
                 navigateToDevice = { navigateToDevice(macAddress) },
                 navigateToHeartRateScreen = { navigateToHeartRateScreen(macAddress) }
             )
@@ -148,12 +146,6 @@ fun DeviceListScreen(
             AnimatedVisibility(visible = waited, enter = fadeIn(), exit = ExitTransition.None) {
                 NoDevices(topPadding = topPadding, bottomPadding = bottomPadding)
             }
-            SettingsButton(
-                onClick = navigateToAppSettings,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = topPadding + 8.dp, end = 16.dp)
-            )
         } else {
             val devicesByAddress = remember(devices) { devices.entries.toList() }
 
@@ -174,23 +166,8 @@ fun DeviceListScreen(
 }
 
 @Composable
-private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        shapes = IconButtonDefaults.shapes(),
-        modifier = modifier.size(48.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Settings,
-            contentDescription = stringResource(R.string.app_settings)
-        )
-    }
-}
-
-@Composable
 private fun DeviceCard(
     device: AppleDevice,
-    navigateToAppSettings: (() -> Unit)?,
     navigateToDevice: () -> Unit,
     navigateToHeartRateScreen: () -> Unit
 ) {
@@ -218,17 +195,12 @@ private fun DeviceCard(
                     interactionSource = interactionSource,
                     indication = ripple(),
                     enabled = connected,
-                    onClick = navigateToDevice
+                    onClick = buzzing(onClick = navigateToDevice)
                 )
                 .padding(if (compact) 16.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box {
-                DeviceArtwork(spec = spec, connectionState = connectionState)
-                navigateToAppSettings?.let {
-                    SettingsButton(onClick = it, modifier = Modifier.align(Alignment.TopEnd))
-                }
-            }
+            DeviceArtwork(spec = spec, connectionState = connectionState)
             Spacer(modifier = Modifier.height(if (compact) 8.dp else 16.dp))
             DeviceName(name = metadata.name)
             Spacer(modifier = Modifier.height(gap))

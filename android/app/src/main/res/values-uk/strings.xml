@@ -162,11 +162,8 @@
     <string name="model_number">Номер Моделі</string>
     <string name="serial_number">Серійний Номер</string>
     <string name="version">Версія</string>
-    <string name="hearing_protection">Захист Слуху</string>
-    <string name="workspace_use">Використання На Робочому Місці</string>
     <string name="ppe">Захист EN 352</string>
     <string name="workspace_use_description">Захист EN 352 обмежує максимальний рівень медіа до 82 дБА та відповідає застосовним стандартам EN 352 для особистого захисту слуху.</string>
-    <string name="environmental_noise">Навколишній Шум</string>
     <string name="reconnect_to_last_device">Перепідключитися до останнього підключеного пристрою</string>
     <string name="disconnect">Відʼєднатися</string>
     <string name="listening_mode_off_description">Вимикає керування шумом</string>
