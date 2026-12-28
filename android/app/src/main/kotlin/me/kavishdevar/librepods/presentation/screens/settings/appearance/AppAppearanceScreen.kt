@@ -57,7 +57,8 @@ fun AppAppearanceScreen(
     viewModel: AppSettingsViewModel,
     navigateBack: (() -> Unit)?,
     navigateToColors: () -> Unit,
-    navigateToBarAndPlayer: () -> Unit
+    navigateToBarAndPlayer: () -> Unit,
+    navigateToIntro: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val settings = uiState.settings
@@ -104,6 +105,16 @@ fun AppAppearanceScreen(
                     imageVector = MusicIcons.Queue,
                     polygon = MaterialShapes.Clover8Leaf,
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                )
+            )
+            styledListItem(
+                contentText = stringResource(R.string.intro_animation),
+                supportingText = stringResource(R.string.intro_animation_summary),
+                onClick = navigateToIntro,
+                leadingContent = leadingShapedIcon(
+                    imageVector = SettingsIcons.Sparkle,
+                    polygon = MaterialShapes.SoftBurst,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
                 )
             )
             styledToggle(

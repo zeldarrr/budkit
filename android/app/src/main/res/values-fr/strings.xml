@@ -548,6 +548,9 @@
     <string name="source_code">Code source</string>
     <string name="source_code_description">Logiciel libre, GPL-3.0</string>
     <string name="help_and_contact_summary">Signaler un problème, code source</string>
+    <string name="intro_animation">Animation de bienvenue</string>
+    <string name="intro_animation_summary">Revoir les AirPods sortir de leur boîtier</string>
+    <string name="play_again">Rejouer</string>
     <string name="appearance_summary">Thème, couleurs, taille du texte, vibrations</string>
     <string name="advanced_options_summary">Geste de retour, accessibilité, Bluetooth, réinitialisation</string>
     <string name="more_options">Plus d\'options</string>

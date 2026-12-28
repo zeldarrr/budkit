@@ -239,6 +239,11 @@ sealed interface Screen: NavKey {
     data object AppBarAndPlayer: Screen
 
     @Serializable
+    data object Intro: Screen {
+        override val showTopBar: Boolean = false
+    }
+
+    @Serializable
     data object AppColorSettings: Screen
 
     @Serializable

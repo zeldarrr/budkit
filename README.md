@@ -23,7 +23,7 @@ BudKit starts from the `android/rewrite` branch of LibrePods, at commit [`622161
 
 | | Already in LibrePods | Added by BudKit |
 | --- | --- | --- |
-| **Basics** | Battery, listening modes, ear detection, conversation detection, renaming, press and hold, widgets, popups | A new Material 3 Expressive design for every page, popup and widget. The first page only has what you use every day, over a shape that changes with the listening mode. Everything else is in the settings, sorted and with a search. You can change the colors, the navigation bar, the player, the size of the text and the vibrations |
+| **Basics** | Battery, listening modes, ear detection, conversation detection, renaming, press and hold, widgets, popups | A new Material 3 Expressive design for every page, popup and widget. The first page only has what you use every day, over a shape that changes with the listening mode. Everything else is in the settings, sorted and with a search. You can change the colors, the navigation bar, the player, the size of the text and the vibrations. At the first start, AirPods come out of their case in 3D, drawn live in your colors |
 | **Music player** | – | For the songs on your phone, with their lyrics, playlists, favorites and a sleep timer. In 5.1 songs, each speaker keeps its place around your head, and a page shows where the sound comes from |
 | **Scenes** | – | Listening mode, surround and equalizer in one tap, or by themselves when an app that you choose plays. What was there before comes back |
 | **Heart rate** (AirPods Pro 3) | Live value, storage on the phone, alert above a threshold, sending to Health Connect | Graph of the last hour, day or week, with minimum, average and maximum |

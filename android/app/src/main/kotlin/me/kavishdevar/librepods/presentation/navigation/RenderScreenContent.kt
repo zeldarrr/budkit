@@ -46,6 +46,7 @@ import me.kavishdevar.librepods.presentation.screens.apple.ToolsScreen
 import me.kavishdevar.librepods.presentation.screens.settings.AdvancedSettingsScreen
 import me.kavishdevar.librepods.presentation.screens.settings.ExternalControlRoute
 import me.kavishdevar.librepods.presentation.screens.settings.HelpScreen
+import me.kavishdevar.librepods.presentation.screens.intro.IntroScreen
 import me.kavishdevar.librepods.presentation.screens.settings.appearance.AppAppearanceScreen
 import me.kavishdevar.librepods.presentation.screens.settings.appearance.BarAndPlayerScreen
 import me.kavishdevar.librepods.presentation.screens.apple.AppleSettingsRoute
@@ -548,9 +549,12 @@ fun RenderScreenContent(
                 viewModel = appSettingsViewModel(),
                 navigateBack = navigateBack,
                 navigateToColors = { navigate(Screen.AppColorSettings) },
-                navigateToBarAndPlayer = { navigate(Screen.AppBarAndPlayer) }
+                navigateToBarAndPlayer = { navigate(Screen.AppBarAndPlayer) },
+                navigateToIntro = { navigate(Screen.Intro) }
             )
         }
+
+        Screen.Intro -> IntroScreen(navigateBack = { navigateBack?.invoke() })
 
         Screen.AppBarAndPlayer -> {
             BarAndPlayerScreen(

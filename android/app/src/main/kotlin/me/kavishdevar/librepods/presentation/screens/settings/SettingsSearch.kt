@@ -72,6 +72,7 @@ private val settings = listOf(
     Setting(R.string.vibrations, R.string.appearance) { Screen.AppAppearance },
     Setting(R.string.reduced_animations, R.string.appearance) { Screen.AppAppearance },
     Setting(R.string.bar_and_player, null) { Screen.AppBarAndPlayer },
+    Setting(R.string.intro_animation, R.string.intro_animation_summary) { Screen.Intro },
     Setting(R.string.external_control, R.string.external_control_summary) { Screen.ExternalControl },
     Setting(R.string.swipe_anywhere_to_go_back, null) { Screen.AdvancedSettings },
     Setting(R.string.reset_app_settings, null) { Screen.AdvancedSettings },
