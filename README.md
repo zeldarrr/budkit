@@ -56,7 +56,7 @@ The fork also removes the purchases and the look that imitated Apple, with its b
 
 This is a beta, tested on a Pixel 10 Pro with AirPods Pro 3. Other models should work as well as with LibrePods, but nobody tried them with BudKit yet.
 
-- **Little or no use outside of tests so far**: the sound guide in the street, following Google Maps and Vela, and the alert when a bud falls.
+- **Little or no use outside of tests so far**: stopping when you fall asleep, the sound guide in the street, following Google Maps and Vela, and the alert when a bud falls.
 - With spatial audio, or the exact bass of the parametric equalizer, videos are heard about 0.3 s late: apps don't know about the delay of Bluetooth anymore.
 - AirPods report head movements slowly while their microphone is on, so spatial audio stops following your head.
 - Hearing aid, transparency and connecting to two devices at once still need root: AirPods only offer them to devices that look like Apple's. Adding AirPods to the Find My network isn't possible.
