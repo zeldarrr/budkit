@@ -3,6 +3,7 @@
 <full-backup-content>
     <exclude domain="database" path="." />
     <exclude domain="sharedpref" path="external_control.xml" />
+    <exclude domain="sharedpref" path="paired_devices.xml" />
     <exclude domain="file" path="music.cbor" />
     <exclude domain="external" path="." />
 </full-backup-content>

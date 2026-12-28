@@ -5,12 +5,14 @@
     <cloud-backup>
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="external_control.xml" />
+        <exclude domain="sharedpref" path="paired_devices.xml" />
         <exclude domain="file" path="music.cbor" />
         <exclude domain="external" path="." />
     </cloud-backup>
     <!-- from one phone to the next, without going through a server -->
     <device-transfer>
         <exclude domain="sharedpref" path="external_control.xml" />
+        <exclude domain="sharedpref" path="paired_devices.xml" />
         <exclude domain="file" path="music.cbor" />
     </device-transfer>
 </data-extraction-rules>

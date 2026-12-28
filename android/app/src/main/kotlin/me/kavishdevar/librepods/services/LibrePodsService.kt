@@ -550,7 +550,7 @@ class LibrePodsService: Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     private suspend fun onDeviceConnected(bluetoothDevice: BluetoothDevice) {
-        val device = devices.value[MacAddress(bluetoothDevice.address)] ?: addDevice(bluetoothDevice)
+        val device = devices.value[MacAddress(bluetoothDevice.address)] ?: addDevice(bluetoothDevice)?.also { rememberDevices() }
         if (device == null) {
             Log.d(TAG, "Unsupported device connected: ${bluetoothDevice.address.redactMac()}")
             return
@@ -602,6 +602,7 @@ class LibrePodsService: Service() {
         device.onConnectionLost()
         unpairedDevices[mac] = device
         _devices.update { it - mac }
+        rememberDevices()
         irkMap.remove(mac)
         encKeyMap.remove(mac)
         bleManager.updateIrkMap(irkMap)
@@ -748,16 +749,38 @@ class LibrePodsService: Service() {
             )
         )
 
+    private val pairedDevices by lazy { PairedDevices(getSharedPreferences("paired_devices", MODE_PRIVATE)) }
+
+    /** Those that were shown while Bluetooth was off. They may not be paired anymore. */
+    private val rememberedDevices: MutableSet<MacAddress> = ConcurrentHashMap.newKeySet()
+
+    private fun rememberDevices() =
+        pairedDevices.save(devices.value.filterValues { it is AppleDevice }.mapValues { (_, device) -> device.metadata.value.name })
+
     /** Shows the paired devices at once. The rest needs the database, and to connect. */
     private fun loadDevices() {
-        val bondedDevices = try {
-            getSystemService(BluetoothManager::class.java).adapter?.bondedDevices.orEmpty()
+        val newDevices = try {
+            val adapter = getSystemService(BluetoothManager::class.java).adapter ?: return
+            if (adapter.isEnabled) {
+                val bondedDevices = adapter.bondedDevices ?: return
+                val paired = bondedDevices.map { MacAddress(it.address) }
+                rememberedDevices.filter { it !in paired }.forEach { mac -> onConnectionEvent { onDeviceUnpaired(mac) } }
+                rememberedDevices.clear()
+                bondedDevices.filter { MacAddress(it.address) !in devices.value }.mapNotNull { addDevice(it) }
+                    .also { rememberDevices() }
+            } else {
+                pairedDevices.load().filterKeys { it !in devices.value }.map { (mac, name) ->
+                    rememberedDevices += mac
+                    val device = createAppleDevice(adapter.getRemoteDevice(mac.value))
+                    device.loadInitialState(device.state.value, device.settings.value, device.metadata.value.copy(name = name))
+                    addDevice(device)
+                }
+            }
         } catch (e: SecurityException) {
             Log.e(TAG, "not allowed to use Bluetooth", e)
             return
         }
 
-        val newDevices = bondedDevices.filter { MacAddress(it.address) !in devices.value }.mapNotNull { addDevice(it) }
         // Connecting can take long. What the user changes before their settings are there would be replaced.
         newDevices.forEach { device -> onConnectionEvent { prepare(device) } }
         newDevices.forEach { device -> onConnectionEvent { if (device.isLinkUp) device.connect() } }
@@ -765,9 +788,12 @@ class LibrePodsService: Service() {
 
     private fun addDevice(bluetoothDevice: BluetoothDevice): Device<*, *, *>? {
         val mac = MacAddress(bluetoothDevice.address)
-        val device = unpairedDevices.remove(mac) ?: createDevice(bluetoothDevice) ?: return null
+        return addDevice(unpairedDevices.remove(mac) ?: createDevice(bluetoothDevice) ?: return null)
+    }
+
+    private fun addDevice(device: Device<*, *, *>): Device<*, *, *> {
         createNotificationChannel(device)
-        _devices.update { it + (mac to device) }
+        _devices.update { it + (device.macAddress to device) }
         return device
     }
 
@@ -775,7 +801,7 @@ class LibrePodsService: Service() {
         @SuppressLint("MissingPermission")
         override fun onReceive(context: Context?, intent: Intent) {
             if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
-                // the paired devices are unknown while Bluetooth is off, which it may have been when the service started
+                // those that were paired or unpaired are unknown while Bluetooth is off, which it may have been when the service started
                 val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
                 when (state) {
                     BluetoothAdapter.STATE_ON -> loadDevices()
@@ -845,23 +871,22 @@ class LibrePodsService: Service() {
 
         val aacpUuid = ParcelUuid.fromString("74ec2172-0bad-4d01-8f77-997b2be0722a")
 
-        val bluetoothManager = getSystemService(BluetoothManager::class.java)
-        val bluetoothAdapter = bluetoothManager.adapter
-
         return when {
             bluetoothDevice.uuids?.contains(aacpUuid) == true -> {
                 Log.i(TAG, "Apple device detected: ${bluetoothDevice.address.redactMac()}")
-                AppleDevice(
-                    context = this,
-                    bluetoothAdapter = bluetoothAdapter,
-                    bluetoothDevice = bluetoothDevice,
-                    currentState = ConnectionState.DISCONNECTED
-                )
+                createAppleDevice(bluetoothDevice)
             }
 
             else -> null
         }
     }
+
+    private fun createAppleDevice(bluetoothDevice: BluetoothDevice) = AppleDevice(
+        context = this,
+        bluetoothAdapter = getSystemService(BluetoothManager::class.java).adapter,
+        bluetoothDevice = bluetoothDevice,
+        currentState = ConnectionState.DISCONNECTED
+    )
 
     private val preparedDevices = ConcurrentHashMap.newKeySet<MacAddress>()
 
