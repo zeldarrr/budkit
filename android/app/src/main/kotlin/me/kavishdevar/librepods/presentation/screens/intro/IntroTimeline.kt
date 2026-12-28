@@ -8,13 +8,41 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** What a surface is made of, in the order of the shader. */
-internal enum class Material { CASE, BUD, TIP, PEBBLE }
+/**
+ * What a surface is made of, in the order of the shader. The first three are whole objects, with details painted by the shader.
+ * The ones after the pebbles are for models where each detail is a surface of its own.
+ *
+ * @param color proportional to the light, not what a screen expects
+ */
+internal enum class Material(vararg val color: Float) {
+    CASE(0.86f, 0.86f, 0.88f),
+    BUD(0.86f, 0.86f, 0.88f),
+    TIP(0.80f, 0.80f, 0.84f),
+    /** The only one with colors of the theme. */
+    PEBBLE(1f, 1f, 1f),
+    /** The outside of the case, with its light. */
+    SHELL(0.90f, 0.90f, 0.92f),
+    WHITE(0.90f, 0.90f, 0.92f),
+    RUBBER(0.86f, 0.86f, 0.89f),
+    GLASS(0.010f, 0.010f, 0.013f),
+    VENT(0.030f, 0.030f, 0.034f),
+    METAL(0.62f, 0.63f, 0.66f),
+    DARK(0.020f, 0.020f, 0.024f),
+    LETTER(0.36f, 0.36f, 0.39f),
+    GOLD(0.42f, 0.33f, 0.19f)
+}
 
-internal enum class Tint { WHITE, SOFT, PRIMARY, OPPOSITE, TERTIARY }
+internal enum class Tint { PRIMARY, OPPOSITE, TERTIARY }
 
-/** Something with a volume. [mesh] is its place in the list of [IntroMesh.all]. */
-internal class Solid(val mesh: Int, val material: Material, val tint: Tint, val model: Matrix4, val isMirrored: Boolean = false)
+/** Something with a volume. [piece] is its place in [IntroModels.pieces], [tint] is only for the pebbles. */
+internal class Solid(
+    val piece: Int,
+    val part: Part,
+    val material: Material,
+    val model: Matrix4,
+    val tint: Tint? = null,
+    val isMirrored: Boolean = false
+)
 
 /** What a flat square shows, in the order of the shader. */
 internal enum class VeilKind { SHADOW, RAYS, HALO }
@@ -102,7 +130,7 @@ internal object IntroTimeline {
     fun appearance(time: Float, start: Float) = spring(time - start, 9f, 0.55f)
 
     /** @param turn how the finger turns the scene, in radians around y and around x */
-    fun scene(time: Float, turnY: Float = 0f, turnX: Float = 0f): IntroScene {
+    fun scene(models: IntroModels, time: Float, turnY: Float = 0f, turnX: Float = 0f): IntroScene {
         // slow waves, that begin once everything is there and end before nothing moves anymore
         val floating = smoothstep(END - 1.2f, END + 0.6f, time) * (1 - smoothstep(REST - 4, REST, time))
 
@@ -127,15 +155,17 @@ internal object IntroTimeline {
             Quaternion.around(0f, 1f, 0f, -2.5f * PI.toFloat() * (1 - turned) - 0.38f * (1 - look) - 0.16f * away)
         val case = Matrix4.moved(caseAt) * Matrix4.turned(caseTurn) *
             Matrix4.scaled(caseSize * (1 + squash / 2), caseSize * (1 - squash), caseSize * (1 + squash / 2))
-        val lid = case * Matrix4.moved(HINGE) * Matrix4.turned(Quaternion.around(1f, 0f, 0f, -1.98f * spring(opened, 13f, 0.40f))) *
-            Matrix4.moved(HINGE * -1f)
+        val lid = case * Matrix4.moved(models.hinge) * Matrix4.turned(Quaternion.around(1f, 0f, 0f, -1.98f * spring(opened, 13f, 0.40f))) *
+            Matrix4.moved(models.hinge * -1f)
         val mouth = case * Vector(0f, 1f, 0f)
         val up = Matrix4.turned(caseTurn) * Vector(0f, 1f, 0f)
 
-        val solids = mutableListOf(
-            Solid(IntroMesh.BASE, Material.CASE, Tint.WHITE, case),
-            Solid(IntroMesh.LID, Material.CASE, Tint.WHITE, lid)
-        )
+        val solids = mutableListOf<Solid>()
+        fun add(part: Part, model: Matrix4, isMirrored: Boolean = false) = models.of(part).forEach {
+            solids += Solid(it, part, models.pieces[it].material, model, isMirrored = isMirrored)
+        }
+        add(Part.BASE, case)
+        add(Part.LID, lid)
         val shadows = mutableListOf(
             Veil(
                 VeilKind.SHADOW,
@@ -151,29 +181,32 @@ internal object IntroTimeline {
             val risen = smoothstep(0f, 0.62f, since)
             val gone = spring(since - 0.50f, 3.7f, 0.70f)
             val way = gone.coerceIn(0f, 1f)
-            val above = case * Vector(DOCK.x * side, DOCK.y, DOCK.z) + up * (3.5f * risen)
+            val dockTurn = caseTurn * if (isRight) models.dockTurn.mirrored() else models.dockTurn
+            // it slides out along its stem, that leans in the case, then goes up
+            val height = 3.5f * risen
+            val slide = Matrix4.turned(dockTurn) * Vector(0f, 1f, 0f) - up
+            val above = case * Vector(models.dock.x * side, models.dock.y, models.dock.z) + up * height + slide * (1 - exp(-height))
             val home = Vector(
-                -1.82f * side,
+                -2.12f * side,
                 2.35f + (if (isRight) -0.18f else 0.12f) + floating * 0.16f * sin(time * 1.55f + if (isRight) 2.1f else 0f),
                 1.3f
             )
-            // once around each other
+            // once around each other, one above the other: they are too long to only go around
             val angle = (1 - way) * 2.3f * PI.toFloat()
             val arch = sin(PI.toFloat() * way)
             val at = lerp(above, home, gone) +
-                Vector(-1.8f * arch * side * cos(angle), 0.6f * arch, 1.8f * arch * side * sin(angle) + 2.1f * arch)
+                Vector(-0.6f * arch * side * cos(angle), (0.6f + 1.1f * side) * arch, 1.8f * arch * side * sin(angle) + 2.1f * arch)
 
-            val dockTurn = caseTurn * if (isRight) DOCK_TURN.mirrored() else DOCK_TURN
             val homeTurn = Quaternion.around(0f, 0f, 1f, (0.17f + 0.03f * floating * sin(time * 1.1f + side)) * side) *
-                Quaternion.around(0f, 1f, 0f, (0.10f + 0.10f * floating * sin(time * 0.8f + side)) * side) *
+                Quaternion.around(0f, 1f, 0f, (-0.34f + 0.10f * floating * sin(time * 0.8f + side)) * side) *
                 Quaternion.around(1f, 0f, 0f, 0.12f)
             val spin = Quaternion.around(0f, 1f, 0f, (1 - gone) * 2 * PI.toFloat() * side * smoothstep(0.50f, 0.95f, since))
-            val size = lerp(caseSize, 1.62f, gone)
+            val size = lerp(caseSize, 1.52f, gone)
             val bud = Matrix4.moved(at) * Matrix4.turned(spin * slerp(dockTurn, homeTurn, smoothstep(0f, 1f, way))) *
                 Matrix4.scaled(size * side, size, size)
 
-            solids += Solid(IntroMesh.BUD, Material.BUD, Tint.WHITE, bud, isMirrored = isRight)
-            solids += Solid(IntroMesh.TIP, Material.TIP, Tint.SOFT, bud * TIP, isMirrored = isRight)
+            add(Part.BUD, bud, isMirrored = isRight)
+            add(if (isRight) Part.RIGHT else Part.LEFT, bud, isMirrored = isRight)
             shadows += Veil(
                 VeilKind.SHADOW,
                 0.42f * smoothstep(0.3f, 0.9f, way),
@@ -181,6 +214,7 @@ internal object IntroTimeline {
             )
         }
 
+        val shapes = models.of(Part.PEBBLE)
         pebbles.forEachIndexed { i, pebble ->
             val since = opened - 0.05f - 0.028f * (i * 5 % pebbles.size)
             if (since <= 0) return@forEachIndexed
@@ -191,13 +225,14 @@ internal object IntroTimeline {
             val homeTurn = Quaternion.around(0f, 0f, 1f, (pebble.tilt ?: (i * 1.3f)) + 0.35f * floating * sin(time * 0.4f + i)) *
                 Quaternion.around(sin(i * 3.1f), cos(i * 2.2f), 0f, 0.55f)
             solids += Solid(
-                IntroMesh.FIRST_PEBBLE + pebble.shape,
+                shapes[pebble.shape],
+                Part.PEBBLE,
                 Material.PEBBLE,
-                pebble.tint,
                 Matrix4.moved(lerp(mouth, pebble.at, gone) + Vector(0f, lift, 0f)) *
                     Matrix4.turned(slerp(spin, homeTurn, smoothstep(0.9f, 3f, since))) *
                     // never flat: there would be no telling where it faces
-                    Matrix4.scaled(pebble.size * spring(since, 5.5f, 0.55f).coerceAtLeast(0.001f))
+                    Matrix4.scaled(pebble.size * spring(since, 5.5f, 0.55f).coerceAtLeast(0.001f)),
+                pebble.tint
             )
         }
 
@@ -238,7 +273,7 @@ internal object IntroTimeline {
         return IntroScene(
             time = time,
             shadows = shadows.map { Veil(it.kind, it.strength, turn * it.model) },
-            solids = solids.map { Solid(it.mesh, it.material, it.tint, turn * it.model, it.isMirrored) },
+            solids = solids.map { Solid(it.piece, it.part, it.material, turn * it.model, it.tint, it.isMirrored) },
             lights = lights.map { Veil(it.kind, it.strength, turn * it.model) },
             glow = glow,
             mouth = turn * mouth,
@@ -246,22 +281,6 @@ internal object IntroTimeline {
             charged = charged,
             zoom = zoom
         )
-    }
-
-    // ---- where things are on the models: see tools/intro_models.py
-
-    private val HINGE = Vector(0f, 0.9f, -0.98f)
-
-    /** Where the left bud is in the case, turned towards its middle. */
-    private val DOCK = Vector(-1.40f, 0.66f, 0.04f)
-    private val DOCK_TURN = Quaternion.around(0f, 1f, 0f, 52 * PI.toFloat() / 180)
-
-    /** Where the ear tip is on the left bud. */
-    private val TIP: Matrix4 = run {
-        val out = Vector(0.60f, -0.27f, 0.75f).normalized()
-        val right = (Vector(0f, 1f, 0f) cross out).normalized()
-        val up = out cross right
-        Matrix4(floatArrayOf(right.x, right.y, right.z, 0f, up.x, up.y, up.z, 0f, out.x, out.y, out.z, 0f, 0.50f, -0.29f, 0.50f, 1f))
     }
 
     /** One of the shapes that jump out of the case, and where it ends. The hearts have to be upright. */

@@ -4,7 +4,9 @@ Makes the AirPods of the intro. From the android folder: python tools/intro_mode
 They are described by distance functions, turned into meshes, made lighter, and put back exactly on the surface. One unit is
 one centimeter, x to the right, y up, z towards who looks. Needs numpy, scikit-image and fast-simplification.
 
-File, little endian: number of meshes, then for each one its number of vertices, number of indices and scale (float), then the
+File, little endian: what the lid turns around (3 floats), where the left bud is in the case (3 floats) and how it's turned there
+(4 floats), the number of surfaces, then for each one the part it belongs to, its material (both in the order of the app), its
+number of vertices, number of indices and scale (float), then the
 vertices (int16: 3 for the place, 1 for the light that gets there, 3 for the normal, 1 of padding) and the
 indices (uint16, padded to 4 bytes).
 """
@@ -106,7 +108,9 @@ def thumb(x, y, z):
     return capsule(x, y, z, (-1.15, SEAM, 1.42), (1.15, SEAM, 1.42), 0.375)
 
 
-# where the buds are in the case, turned towards its middle: the same is in IntroTimeline.kt
+HINGE = (0, 0.9, -0.98)
+
+# where the buds are in the case, turned towards its middle
 DOCK = (1.40, 0.66, 0.04)
 DOCK_TURN = np.radians(52)
 
@@ -181,10 +185,17 @@ def mesh(f, low, high, step, triangles, occluder=None, reach=0.9, even=None):
     return points, normals, light, faces
 
 
+def on_bud(points, normals, light, faces):
+    """From the space of the ear tip to the one of the bud."""
+    turn = np.stack(tip_basis())
+    return points @ turn + TIP_CENTER, normals @ turn, light, faces
+
+
 def write(path, meshes):
     with open(path, "wb") as file:
-        file.write(struct.pack("<i", len(meshes)))
-        for name, (points, normals, light, faces) in meshes.items():
+        turn = (0, np.sin(DOCK_TURN / 2), 0, np.cos(DOCK_TURN / 2))
+        file.write(struct.pack("<10fi", *HINGE, -DOCK[0], *DOCK[1:], *turn, len(meshes)))
+        for (name, part, material), (points, normals, light, faces) in meshes.items():
             scale = float(abs(points).max())
             assert len(points) < 65536
             data = np.zeros(len(points), dtype=[("p", "<i2", 3), ("l", "<i2"), ("n", "<i2", 4)])
@@ -192,7 +203,7 @@ def write(path, meshes):
             data["n"][:, :3] = np.round(normals * 32767)
             data["l"] = np.round(light * 32767)
             indices = faces.astype("<u2").tobytes()
-            file.write(struct.pack("<iif", len(points), faces.size, scale))
+            file.write(struct.pack("<iiiif", part, material, len(points), faces.size, scale))
             file.write(data.tobytes())
             file.write(indices + b"\0" * (-len(indices) % 4))
             print(name, len(points), "points", len(faces), "triangles, échelle %.3f" % scale)
@@ -202,9 +213,9 @@ if __name__ == "__main__":
     detail = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
     step = 0.034 / detail ** 0.5
     write(sys.argv[1], {
-        "base": mesh(base, (-3.3, -2.55, -1.3), (3.3, 1.1, 1.3), step, int(21000 * detail),
+        ("base", 0, 0): mesh(base, (-3.3, -2.55, -1.3), (3.3, 1.1, 1.3), step, int(21000 * detail),
                      even=lambda p, n: (n[:, 1] > 0.98) & (abs(p[:, 1] - SEAM + 0.13) < 0.02)),
-        "lid": mesh(lid, (-3.3, 0.75, -1.3), (3.3, 2.55, 1.3), step, int(13000 * detail)),
-        "bud": mesh(bud, (-1.1, -2.6, -1.1), (1.2, 1.0, 1.2), 0.046 / detail ** 0.5, None, lambda *p: np.minimum(bud(*p), tip_on_bud(*p)), 0.4),
-        "tip": mesh(tip, (-0.75, -0.75, -0.6), (0.75, 0.75, 0.6), 0.05 / detail ** 0.5, None, None, 0.3),
+        ("lid", 1, 0): mesh(lid, (-3.3, 0.75, -1.3), (3.3, 2.55, 1.3), step, int(13000 * detail)),
+        ("bud", 2, 1): mesh(bud, (-1.1, -2.6, -1.1), (1.2, 1.0, 1.2), 0.046 / detail ** 0.5, None, lambda *p: np.minimum(bud(*p), tip_on_bud(*p)), 0.4),
+        ("tip", 2, 2): on_bud(*mesh(tip, (-0.75, -0.75, -0.6), (0.75, 0.75, 0.6), 0.05 / detail ** 0.5, None, None, 0.3)),
     })

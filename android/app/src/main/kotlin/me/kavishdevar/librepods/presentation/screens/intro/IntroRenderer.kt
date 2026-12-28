@@ -35,7 +35,8 @@ internal data class IntroFrame(
 internal class IntroRenderer(resources: Resources) {
     private val solid = Program(resources, R.raw.intro_solid_vertex, R.raw.intro_solid_fragment)
     private val flat = Program(resources, R.raw.intro_flat_vertex, R.raw.intro_flat_fragment)
-    private val meshes = IntroMesh.all(resources.openRawResource(R.raw.intro_models)).map(::upload)
+    private val models = IntroMesh.all(resources.openRawResource(R.raw.intro_models))
+    private val meshes = models.pieces.map { upload(it.mesh) }
 
     /** The square of the veils has no buffer: the shader knows its corners. */
     private val square = IntArray(1).also { GLES30.glGenVertexArrays(1, it, 0) }[0]
@@ -48,7 +49,7 @@ internal class IntroRenderer(resources: Resources) {
     }
 
     fun draw(frame: IntroFrame) {
-        val scene = IntroTimeline.scene(frame.time, frame.turnY, frame.turnX)
+        val scene = IntroTimeline.scene(models, frame.time, frame.turnY, frame.turnX)
         val distance = DISTANCE / scene.zoom
         val angle = 2 * atan(frame.height / 2f / frame.unit / DISTANCE)
         // moved after the perspective: the case is always seen from the front, wherever it is on the page
@@ -81,14 +82,14 @@ internal class IntroRenderer(resources: Resources) {
         set("opacity", 1f)
 
         for (thing in scene.solids) {
-            val mesh = meshes[thing.mesh]
+            val mesh = meshes[thing.piece]
             // in a mirror, the triangles turn the other way
             GLES30.glFrontFace(if (thing.isMirrored) GLES30.GL_CW else GLES30.GL_CCW)
             set("model", thing.model)
             GLES30.glUniformMatrix3fv(at("normals"), 1, false, thing.model.forNormals(), 0)
             set("size", mesh.scale)
             set("kind", thing.material.ordinal)
-            set("color", colors.of(thing.tint))
+            set("color", thing.tint?.let { colors.of(it) } ?: thing.material.color)
             GLES30.glBindVertexArray(mesh.id)
             GLES30.glDrawElements(GLES30.GL_TRIANGLES, mesh.indexCount, GLES30.GL_UNSIGNED_SHORT, 0)
         }
@@ -119,8 +120,6 @@ internal class IntroRenderer(resources: Resources) {
     }
 
     private fun IntroColors.of(tint: Tint) = when (tint) {
-        Tint.WHITE -> floatArrayOf(0.86f, 0.86f, 0.88f)
-        Tint.SOFT -> floatArrayOf(0.80f, 0.80f, 0.84f)
         Tint.PRIMARY -> primary.toLight()
         Tint.OPPOSITE -> opposite.toLight()
         Tint.TERTIARY -> tertiary.toLight()

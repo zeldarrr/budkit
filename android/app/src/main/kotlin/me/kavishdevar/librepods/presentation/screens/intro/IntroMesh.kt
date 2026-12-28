@@ -12,6 +12,26 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+/** What moves together, in the order of the file. The pebbles are made here, one for each shape. */
+internal enum class Part { BASE, LID, BUD, LEFT, RIGHT, PEBBLE }
+
+/** One surface of a [part]. [Part.BUD] is the left one, the other one is its reflection, except what's written on them. */
+internal class Piece(val part: Part, val material: Material, val mesh: IntroMesh)
+
+/**
+ * Everything that has a volume.
+ *
+ * @param hinge what the lid turns around
+ * @param dock where the left bud is in the case
+ * @param dockTurn how it's turned there
+ */
+internal class IntroModels(val hinge: Vector, val dock: Vector, val dockTurn: Quaternion, val pieces: List<Piece>) {
+    private val places = pieces.indices.groupBy { pieces[it].part }
+
+    /** Where the surfaces of this part are in [pieces]. */
+    fun of(part: Part) = places[part].orEmpty()
+}
+
 /**
  * A surface made of triangles, as the graphics chip reads it.
  *
@@ -26,26 +46,28 @@ internal class IntroMesh(val vertices: ByteBuffer, val indices: ByteBuffer, val 
     companion object {
         const val STRIDE = 16
 
-        // the order of the file, then the pebbles
-        const val BASE = 0
-        const val LID = 1
-        const val BUD = 2
-        const val TIP = 3
-        const val FIRST_PEBBLE = 4
-
         /** @param models the file made by tools/intro_models.py */
-        fun all(models: InputStream): List<IntroMesh> = read(models.use { it.readBytes() }) + pebbleShapes.map { pebble(outline(it)) }
+        fun all(models: InputStream): IntroModels {
+            val file = ByteBuffer.wrap(models.use { it.readBytes() }).order(ByteOrder.LITTLE_ENDIAN)
+            fun vector() = Vector(file.getFloat(), file.getFloat(), file.getFloat())
+            val hinge = vector()
+            val dock = vector()
+            val dockTurn = Quaternion(file.getFloat(), file.getFloat(), file.getFloat(), file.getFloat())
+            val pebbles = pebbleShapes.map { Piece(Part.PEBBLE, Material.PEBBLE, pebble(outline(it))) }
+            return IntroModels(hinge, dock, dockTurn, read(file) + pebbles)
+        }
 
-        private fun read(bytes: ByteArray): List<IntroMesh> {
-            val file = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        private fun read(file: ByteBuffer): List<Piece> {
             return List(file.getInt()) {
+                val part = Part.entries[file.getInt()]
+                val material = Material.entries[file.getInt()]
                 val vertexCount = file.getInt()
                 val indexCount = file.getInt()
                 val scale = file.getFloat()
                 val vertices = file.take(vertexCount * STRIDE)
                 val indices = file.take(indexCount * Short.SIZE_BYTES)
                 if (indexCount % 2 == 1) file.position(file.position() + Short.SIZE_BYTES)
-                IntroMesh(vertices, indices, scale)
+                Piece(part, material, IntroMesh(vertices, indices, scale))
             }
         }
 

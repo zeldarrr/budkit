@@ -6,6 +6,21 @@ const int CASE = 0;
 const int BUD = 1;
 const int TIP = 2;
 const int PEBBLE = 3;
+const int SHELL = 4;
+const int WHITE = 5;
+const int RUBBER = 6;
+const int GLASS = 7;
+const int VENT = 8;
+const int METAL = 9;
+const int DARK = 10;
+const int LETTER = 11;
+const int GOLD = 12;
+
+// where the ear tip is on the bud: the same as in tools/intro_models.py
+const vec3 TIP_PLACE = vec3(0.50, -0.29, 0.50);
+const vec3 TIP_OUT = normalize(vec3(0.60, -0.27, 0.75));
+const vec3 TIP_RIGHT = normalize(cross(vec3(0.0, 1.0, 0.0), TIP_OUT));
+const vec3 TIP_UP = cross(TIP_OUT, TIP_RIGHT);
 
 uniform int kind;
 uniform vec3 eye;
@@ -66,7 +81,7 @@ void main() {
     vec3 emitted = vec3(0.0);
     float light = openness;
 
-    if (kind == CASE) {
+    if (kind == CASE || kind == SHELL) {
         // the light in front, and the hinge behind
         if (local.z > 0.5) {
             float d = length(local.xy - vec2(0.0, 0.30));
@@ -74,7 +89,7 @@ void main() {
             albedo = mix(albedo, vec3(0.03), inside);
             emitted += led.rgb * led.a * (inside * 0.9 + 0.35 * exp(-d * d * 70.0));
         }
-        if (local.z < -0.6) {
+        if (kind == CASE && local.z < -0.6) {
             float d = max(abs(local.x) - 0.98, abs(local.y - 0.90) - 0.16);
             metal = edge(d);
         }
@@ -96,18 +111,43 @@ void main() {
     } else if (kind == TIP) {
         roughness = 0.46;
         shine = 0.55;
-        float inside = length(local.xy / vec2(0.80, 1.12)) - 0.172;
-        float deep = edge(max(inside, local.z - 0.30));
-        vec2 cell = fract(local.xy * 26.0) - 0.5;
+        vec3 at = (local - TIP_PLACE) * mat3(TIP_RIGHT, TIP_UP, TIP_OUT);
+        float inside = length(at.xy / vec2(0.80, 1.12)) - 0.172;
+        float deep = edge(max(inside, at.z - 0.30));
+        vec2 cell = fract(at.xy * 26.0) - 0.5;
         float mesh = smoothstep(0.20, 0.34, length(cell));
-        float bottom = edge(max(inside, local.z - 0.20));
+        float bottom = edge(max(inside, at.z - 0.20));
         albedo = mix(albedo, vec3(0.30, 0.31, 0.34), deep);
         albedo = mix(albedo, mix(vec3(0.02), vec3(0.34, 0.36, 0.40), mesh), bottom);
-    } else {
+    } else if (kind == RUBBER) {
+        roughness = 0.46;
+        shine = 0.55;
+    } else if (kind == GLASS) {
+        roughness = 0.10;
+        shine = 0.8;
+    } else if (kind == VENT) {
+        // a fine metal mesh, seen from its most open side
+        vec3 a = abs(n);
+        vec2 at = a.x > a.y && a.x > a.z ? local.zy : a.y > a.z ? local.xz : local.xy;
+        vec2 cell = abs(fract(mat2(0.7071, 0.7071, -0.7071, 0.7071) * at * 27.0) - 0.5);
+        float wire = smoothstep(0.30, 0.40, max(cell.x, cell.y));
+        // too small to be seen from far away: its average, instead of dots that blink
+        wire = mix(wire, 0.36, smoothstep(0.25, 0.70, (fwidth(at.x) + fwidth(at.y)) * 27.0));
+        albedo = mix(vec3(0.004), albedo * 2.2, wire);
+        roughness = 0.35;
+        shine = 0.15 + 0.55 * wire;
+    } else if (kind == METAL || kind == GOLD) {
+        roughness = 0.24;
+    } else if (kind == DARK) {
+        roughness = 0.8;
+        shine = 0.2;
+    } else if (kind == PEBBLE) {
         roughness = 0.22;
     }
 
-    if (metal > 0.0) {
+    if (kind == METAL || kind == GOLD) {
+        metal = 1.0;
+    } else if (metal > 0.0) {
         albedo = mix(albedo, vec3(0.80, 0.81, 0.84), metal);
         roughness = mix(roughness, 0.42, metal);
     }
@@ -115,12 +155,12 @@ void main() {
     // the light of the room, softer in the hollows
     vec3 key = normalize(vec3(-0.38, 0.52, 0.76));
     float wrapped = clamp((dot(n, key) + 0.40) / 1.40, 0.0, 1.0);
-    vec3 diffuse = mix(vec3(0.20, 0.20, 0.23), vec3(0.38, 0.39, 0.43), 0.5 + 0.5 * n.y) + vec3(0.62, 0.61, 0.60) * wrapped * wrapped;
+    vec3 diffuse = mix(vec3(0.27, 0.27, 0.30), vec3(0.38, 0.39, 0.43), 0.5 + 0.5 * n.y) + vec3(0.62, 0.61, 0.60) * wrapped * wrapped;
 
     float facingEye = clamp(dot(n, toEye), 0.0, 1.0);
     // what is soft lets some light through
     diffuse += 0.14 * facingEye;
-    if (kind == TIP) diffuse = mix(diffuse, vec3(0.80, 0.81, 0.86), 0.35);
+    if (kind == TIP || kind == RUBBER) diffuse = mix(diffuse, vec3(0.80, 0.81, 0.86), 0.35);
     if (kind == PEBBLE) diffuse += 0.30 * pow(1.0 - facingEye, 2.0);
 
     float grazing = pow(1.0 - facingEye, 5.0);
