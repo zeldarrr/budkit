@@ -54,13 +54,11 @@ import kotlin.time.Duration.Companion.seconds
 internal fun DeviceArtwork(
     spec: AirPodsSpec,
     connectionState: ConnectionState,
-    modifier: Modifier = Modifier,
-    isSmall: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val connecting = connectionState == ConnectionState.CONNECTING
     val factor = when {
-        LocalLook.current.compact -> if (isSmall) 0.5f else 0.6f
-        isSmall -> 0.62f
+        LocalLook.current.compact -> 0.6f
         LocalPageIsTight.current -> 0.85f
         else -> 1f
     }

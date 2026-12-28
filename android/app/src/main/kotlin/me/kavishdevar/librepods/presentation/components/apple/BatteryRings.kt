@@ -45,6 +45,42 @@ import me.kavishdevar.librepods.presentation.navigation.LocalIsCurrentEntry
 
 internal const val LOW_BATTERY = 20
 
+/** In the order they are shown in. A level of 0 means that it isn't known. */
+internal fun Set<Battery>.known(): List<Battery> = filter { it.level > 0 }.sortedBy {
+    when (it.component) {
+        BatteryComponent.HEADSET -> 0
+        BatteryComponent.LEFT -> 1
+        BatteryComponent.RIGHT -> 2
+        BatteryComponent.CASE -> 3
+    }
+}
+
+internal val Battery.isCharging get() = status == BatteryStatus.CHARGING || status == BatteryStatus.OPTIMIZED_CHARGING
+
+/** What it says is what it was when it left. */
+internal val Battery.isAway get() = status == BatteryStatus.DISCONNECTED
+
+internal class BatteryTexts(val label: String, val level: String, val description: String)
+
+@Composable
+internal fun Battery.texts(): BatteryTexts {
+    val label = stringResource(
+        when (component) {
+            BatteryComponent.LEFT -> R.string.left
+            BatteryComponent.RIGHT -> R.string.right
+            BatteryComponent.CASE -> R.string.case_alt
+            BatteryComponent.HEADSET -> R.string.battery
+        }
+    )
+    val percentage = stringResource(R.string.battery_percentage, level)
+    val state = when {
+        isCharging -> stringResource(R.string.battery_charging)
+        isAway -> stringResource(R.string.not_connected)
+        else -> null
+    }
+    return BatteryTexts(label, percentage, listOfNotNull(label, percentage, state).joinToString())
+}
+
 /** The battery of the buds and of the case (or of the headphones), next to each other. */
 @Composable
 internal fun BatteryRings(
@@ -52,17 +88,7 @@ internal fun BatteryRings(
     spec: AirPodsSpec,
     modifier: Modifier = Modifier
 ) {
-    // a level of 0 means that it isn't known
-    val known = remember(battery) {
-        battery.filter { it.level > 0 }.sortedBy {
-            when (it.component) {
-                BatteryComponent.HEADSET -> 0
-                BatteryComponent.LEFT -> 1
-                BatteryComponent.RIGHT -> 2
-                BatteryComponent.CASE -> 3
-            }
-        }
-    }
+    val known = remember(battery) { battery.known() }
     if (known.isEmpty()) return
 
     Row(
@@ -81,23 +107,8 @@ internal fun BatteryRings(
 @Composable
 private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier = Modifier) {
     val compact = isCompact()
-    val charging = battery.status == BatteryStatus.CHARGING || battery.status == BatteryStatus.OPTIMIZED_CHARGING
-    val connected = battery.status != BatteryStatus.DISCONNECTED
-
-    val label = stringResource(
-        when (battery.component) {
-            BatteryComponent.LEFT -> R.string.left
-            BatteryComponent.RIGHT -> R.string.right
-            BatteryComponent.CASE -> R.string.case_alt
-            BatteryComponent.HEADSET -> R.string.battery
-        }
-    )
-    val level = stringResource(R.string.battery_percentage, battery.level)
-    val status = when {
-        charging -> stringResource(R.string.battery_charging)
-        !connected -> stringResource(R.string.not_connected)
-        else -> null
-    }
+    val charging = battery.isCharging
+    val texts = battery.texts()
 
     val color by animateColorAsState(
         targetValue = when {
@@ -118,8 +129,8 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
 
     Column(
         modifier = modifier
-            .alpha(if (connected) 1f else 0.5f)
-            .clearAndSetSemantics { contentDescription = listOfNotNull(label, level, status).joinToString() },
+            .alpha(if (battery.isAway) 0.5f else 1f)
+            .clearAndSetSemantics { contentDescription = texts.description },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -152,13 +163,13 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
         }
         Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
         Text(
-            text = level,
+            text = texts.level,
             style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
         Text(
-            text = label,
+            text = texts.label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -169,7 +180,7 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
 }
 
 @Composable
-private fun componentIcon(component: BatteryComponent, spec: AirPodsSpec): ImageVector {
+internal fun componentIcon(component: BatteryComponent, spec: AirPodsSpec): ImageVector {
     return remember(component, spec) {
         val type = when (component) {
             BatteryComponent.LEFT -> DeviceComponent.LEFT

@@ -5,7 +5,7 @@
     <string name="tone_volume">Tone Volume</string>
     <string name="tone_volume_description">Adjust the tone volume of sound effects played by AirPods.</string>
     <string name="tone_volume_above_recommended_description">Adjust the tone volume of sound effects played by AirPods. Sounds played are now louder than the recommended default volume.</string>
-    <string name="adaptive_audio_description">Adaptive audio dynamically responds to your environment and cancels or allows external noise. You can customize Adaptive Audio to allow more or less noise.</string>
+    <string name="adaptive_audio_description">Lets in less or more noise, depending on where you are.</string>
     <string name="case_alt">Case</string>
     <string name="name">Name</string>
     <string name="listening_mode">Listening Mode</string>
@@ -235,6 +235,7 @@
     <string name="recordings">Recordings</string>
     <string name="recorder_description">Use AirPods high-quality microphone to record audio.</string>
     <string name="heart_rate">Heart Rate</string>
+    <string name="heart_rate_summary">Graph, alert above a limit</string>
     <string name="system">System</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
@@ -356,10 +357,6 @@
     <string name="no_devices_title">Where are your AirPods?</string>
     <string name="no_devices_description">Pair them in the Bluetooth settings of your phone, they will then show up here.</string>
     <string name="open_bluetooth_settings">Bluetooth settings</string>
-    <string name="listening_mode_off_summary">No noise control</string>
-    <string name="listening_mode_transparency_summary">Lets the sounds around you in</string>
-    <string name="listening_mode_adaptive_summary">Adjusts to your surroundings</string>
-    <string name="listening_mode_noise_cancellation_summary">Blocks the sounds around you</string>
     <string name="rename">Rename</string>
     <string name="controls">Controls</string>
     <string name="connection">Connection</string>
@@ -401,9 +398,9 @@
     <string name="popups_summary">The island and the case card</string>
     <string name="find_summary">Play a sound, get warned when you forget them</string>
     <string name="tools">Tools</string>
-    <string name="tools_summary">Find them, intercom, mouse, guide on foot</string>
+    <string name="tools_summary">Find them, heart rate, recorder, intercom, mouse, guide on foot</string>
     <string name="airpods" translatable="false">AirPods</string>
-    <string name="airpods_summary">Connection, battery, pop-ups, model</string>
+    <string name="airpods_summary">Name, connection, battery, pop-ups, model</string>
     <string name="tool_running">Running</string>
     <string name="tool_stop">Stop</string>
     <string name="tool_not_connected">Connect your AirPods to start.</string>

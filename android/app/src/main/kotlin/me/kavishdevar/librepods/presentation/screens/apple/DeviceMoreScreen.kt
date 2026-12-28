@@ -18,6 +18,12 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.Icons
+import androidx.compose.runtime.collectAsState
+import me.kavishdevar.librepods.presentation.icons.iconOf
+import me.kavishdevar.librepods.core.devices.ConnectionState
+import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,18 +43,27 @@ import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 fun DeviceMoreScreen(
     viewModel: AppleViewModel,
     navigateBack: (() -> Unit)?,
+    navigateToRename: () -> Unit,
     navigateToConnection: () -> Unit,
     navigateToPopups: () -> Unit,
     navigateToAbout: () -> Unit
 ) {
     val metadata by viewModel.uiState.collectMappedAsState { it.metadata }
     val modelName = metadata.modelName
+    val isConnected = viewModel.connectionState.collectAsState().value == ConnectionState.CONNECTED
 
     SettingsPage(
         title = stringResource(R.string.airpods),
         navigateBack = navigateBack
     ) {
         StyledList {
+            styledListItem(
+                contentText = stringResource(R.string.rename),
+                supportingText = if (isConnected) metadata.name else stringResource(R.string.once_connected),
+                enabled = isConnected,
+                onClick = navigateToRename,
+                leadingContent = shapedLeadingIcon(Icons.Default.Edit, MaterialShapes.Cookie9Sided)
+            )
             styledListItem(
                 contentText = stringResource(R.string.connection_and_battery),
                 supportingText = stringResource(R.string.connection_and_battery_summary),
@@ -65,7 +80,7 @@ fun DeviceMoreScreen(
                 contentText = stringResource(R.string.about),
                 supportingText = modelName.ifBlank { null },
                 onClick = navigateToAbout,
-                leadingContent = shapedLeadingIcon(MaterialIcons.Headphones, MaterialShapes.Cookie12Sided)
+                leadingContent = shapedLeadingIcon(iconOf(AirPodsSpecs.getSpec(metadata.model)), MaterialShapes.Cookie12Sided)
             )
         }
     }

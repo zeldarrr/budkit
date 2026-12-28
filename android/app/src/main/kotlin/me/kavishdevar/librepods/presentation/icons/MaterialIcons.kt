@@ -2,6 +2,7 @@
 
 package me.kavishdevar.librepods.presentation.icons
 
+import me.kavishdevar.librepods.core.devices.AirPodsSpec
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -1595,3 +1596,6 @@ object MaterialIcons {
         return IconMap[name]
     }
 }
+
+/** What the AirPods look like, the most recent ones if they are unknown. */
+fun iconOf(spec: AirPodsSpec?): ImageVector = spec?.let { MaterialIcons.fromName(it.genericIconName) } ?: MaterialIcons.AirPodsPro3

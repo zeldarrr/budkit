@@ -7,7 +7,7 @@
 
 [Download](https://github.com/zeldarrr/budkit/releases) · [What the fork adds](#what-was-there-and-what-the-fork-adds) · [Install](#install) · [Report a bug](https://github.com/zeldarrr/budkit/issues/new?template=bug-report.yml)
 
-<img src="./imgs/screens.png" alt="Home, heart rate, spatial audio setup, head mouse, sound guide and intercom" />
+<img src="./imgs/screens.png" alt="AirPods, list of songs, player, heart rate, settings, and the AirPods page with other colors" />
 
 <sub>Pages of the app with example data, in French. The app is also in English.</sub>
 </div>
@@ -23,7 +23,9 @@ BudKit starts from the `android/rewrite` branch of LibrePods, at commit [`622161
 
 | | Already in LibrePods | Added by BudKit |
 | --- | --- | --- |
-| **Basics** | Battery, listening modes, ear detection, conversation detection, renaming, press and hold, widgets, popups | A new Material 3 Expressive design for every page, popup and widget, with settings sorted by topic. You can adjust it: ready-made looks, colors, letters, corners, shapes of the icons, lists and animations |
+| **Basics** | Battery, listening modes, ear detection, conversation detection, renaming, press and hold, widgets, popups | A new Material 3 Expressive design for every page, popup and widget. The first page only has what you use every day, over a shape that changes with the listening mode. Everything else is in the settings, sorted and with a search. You can change the colors, the navigation bar, the player, the size of the text and the vibrations |
+| **Music player** | – | For the songs on your phone, with their lyrics, playlists, favorites and a sleep timer. In 5.1 songs, each speaker keeps its place around your head, and a page shows where the sound comes from |
+| **Scenes** | – | Listening mode, surround and equalizer in one tap, or by themselves when an app that you choose plays. What was there before comes back |
 | **Heart rate** (AirPods Pro 3) | Live value, storage on the phone, alert above a threshold, sending to Health Connect | Graph of the last hour, day or week, with minimum, average and maximum |
 | **Spatial audio** | – | For everything you play, even stereo music. It follows your head, and a short test adapts it to your ears. Can also give head movements to the spatial audio of Android |
 | **Parametric equalizer** | – | Up to 20 bands that you drag on a curve, for any AirPods. It reads and writes the settings of AutoEQ and Equalizer APO |
@@ -34,7 +36,7 @@ BudKit starts from the `android/rewrite` branch of LibrePods, at commit [`622161
 | **Losing them** | – | An alert when a bud falls, with the place on a map, another one when you leave them behind, and a page to find them |
 | **Stem** | Press and hold | Double and triple press; taking photos without root |
 | **Sleep** | – | Pauses when AirPods notice that you fell asleep. At night, also without them: when nobody touched the phone for a while, the sound goes down, then it pauses and turns the screen off |
-| **Other apps** | – | 31 [AppFunctions](https://developer.android.com/ai/appfunctions), so that assistants can control your AirPods, if you allow it |
+| **Other apps** | – | 31 [AppFunctions](https://developer.android.com/ai/appfunctions), so that assistants can control your AirPods, if you allow it. Other Android apps can ask you for access through [the BudKit link](./docs/budkit-link.md) |
 | **Hearing aid, transparency, equalizer** | All of it | Only the design |
 
 The fork also removes the purchases and the look that imitated Apple, with its blur, and the background service does less work. On Linux, it only adds two scripts: [`airpods-settings.py`](./linux/airpods-settings.py) and [`apple-identity.sh`](./linux/apple-identity.sh).

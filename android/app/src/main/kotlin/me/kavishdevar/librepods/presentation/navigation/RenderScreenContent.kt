@@ -2,6 +2,7 @@ package me.kavishdevar.librepods.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -123,14 +124,7 @@ fun RenderScreenContent(
         AppleSettingsRoute(
             viewModel = appleViewModel(screen) ?: return,
             navigateBack = navigateBack,
-            navigateToRename = { navigate(Screen.Rename(screen.macAddress)) },
-            navigateToSound = { navigate(Screen.Sound(screen.macAddress)) },
-            navigateToControls = { navigate(Screen.Controls(screen.macAddress)) },
-            navigateToHearing = { navigate(Screen.HearingProtection(screen.macAddress)) },
-            navigateToTools = { navigate(Screen.Tools(screen.macAddress)) },
             navigateToFind = { navigate(Screen.Find(screen.macAddress)) },
-            navigateToDeviceMore = { navigate(Screen.DeviceMore(screen.macAddress)) },
-            navigateToRecordingScreen = { navigate(Screen.Recording(screen.macAddress)) },
             navigateToHeartRateScreen = { navigate(Screen.HeartRate(screen.macAddress)) },
             navigateToDebugScreen = { navigate(Screen.Debug(screen.macAddress)) }
         )
@@ -195,9 +189,7 @@ fun RenderScreenContent(
             AppSettingsScreen(
                 viewModel = appSettingsViewModel(),
                 navigateBack = null,
-                device = devices.values.filterIsInstance<AppleDevice>().let { all ->
-                    all.find { it.connectionState.collectAsState().value == ConnectionState.CONNECTED } ?: all.firstOrNull()
-                },
+                devices = devices.values.filterIsInstance<AppleDevice>(),
                 navigate = navigate,
                 navigateToAppearance = { navigate(Screen.AppAppearance) },
                 navigateToHelp = { navigate(Screen.Help) },
@@ -303,6 +295,7 @@ fun RenderScreenContent(
             DeviceMoreScreen(
                 viewModel = appleViewModel(screen) ?: return,
                 navigateBack = navigateBack,
+                navigateToRename = { navigate(Screen.Rename(screen.macAddress)) },
                 navigateToConnection = { navigate(Screen.Connection(screen.macAddress)) },
                 navigateToPopups = { navigate(Screen.Popups(screen.macAddress)) },
                 navigateToAbout = { navigate(Screen.About(screen.macAddress)) }
@@ -342,10 +335,17 @@ fun RenderScreenContent(
 
         is Screen.Tools -> {
             val device = devices[screen.macAddress] as? AppleDevice ?: return
+            val metadata by device.metadata.collectAsState()
+            val capabilities = AirPodsSpecs.getSpec(metadata.model).baseCapabilities
             ToolsScreen(
                 running = ToolService.current.collectAsState().value,
-                hasHeadTracking = BaseCapability.HEAD_GESTURES in
-                    AirPodsSpecs.getSpec(device.metadata.collectAsState().value.model).baseCapabilities,
+                hasHeadTracking = BaseCapability.HEAD_GESTURES in capabilities,
+                hasHeartRate = BaseCapability.HRM in capabilities,
+                // the software of the AirPods has to be recent enough
+                hasRecorder = (metadata.version3.firstOrNull()?.digitToIntOrNull() ?: 0) >= 8,
+                isConnected = device.connectionState.collectAsState().value == ConnectionState.CONNECTED,
+                navigateToHeartRate = { navigate(Screen.HeartRate(screen.macAddress)) },
+                navigateToRecorder = { navigate(Screen.Recording(screen.macAddress)) },
                 navigateToFind = { navigate(Screen.Find(screen.macAddress)) },
                 navigateToIntercom = { navigate(Screen.Intercom(screen.macAddress)) },
                 navigateToHeadMouse = { navigate(Screen.HeadMouse(screen.macAddress)) },

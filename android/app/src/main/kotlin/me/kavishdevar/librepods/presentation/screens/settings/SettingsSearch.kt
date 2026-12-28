@@ -60,6 +60,7 @@ private val settings = listOf(
     Setting(R.string.ear_detection, null) { Screen.Connection(it) },
     Setting(R.string.connection_and_battery, R.string.connection_and_battery_summary) { Screen.Connection(it) },
     Setting(R.string.optimized_charging, null) { Screen.Connection(it) },
+    Setting(R.string.rename, R.string.name) { Screen.Rename(it) },
     Setting(R.string.popups, R.string.popups_summary) { Screen.Popups(it) },
     Setting(R.string.serial_number, R.string.about) { Screen.About(it) },
     Setting(R.string.appearance, R.string.appearance_summary) { Screen.AppAppearance },

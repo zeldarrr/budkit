@@ -112,7 +112,7 @@ internal fun MorphingBlob(
 private val DECORATIVE_INTERVAL = 5.seconds
 private const val DECORATIVE_ROUNDS = 3
 
-private class BlobState(private var target: RoundedPolygon) {
+internal class BlobState(private var target: RoundedPolygon) {
     val rotation = Animatable(0f)
 
     private var morph by mutableStateOf(Morph(target, target))

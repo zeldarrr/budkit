@@ -197,7 +197,7 @@ private fun Mark(shape: BarShape, background: Color, isSelected: Boolean, icon: 
         Box(
             Modifier.then(if (isLarge) Modifier.size(width = 56.dp, height = 32.dp).background(background, CircleShape) else Modifier),
             contentAlignment = Alignment.Center
-        ) { Icon(icon, description, tint = tint) }
+        ) { Icon(icon, description, Modifier.size(if (icon.defaultWidth > icon.defaultHeight) 30.dp else 24.dp), tint = tint) }
         return
     }
     val turn by animateFloatAsState(if (isSelected) 1f else 0f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "turn")
@@ -210,6 +210,6 @@ private fun Mark(shape: BarShape, background: Color, isSelected: Boolean, icon: 
                 scaleY = scaleX
             }.background(background, outline)
         )
-        Icon(icon, description, tint = tint)
+        Icon(icon, description, Modifier.size(if (icon.defaultWidth > icon.defaultHeight) 30.dp else 24.dp), tint = tint)
     }
 }

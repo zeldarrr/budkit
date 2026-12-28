@@ -194,7 +194,7 @@ internal val LocationAccess.problem: Int?
 @Composable
 fun rememberLocationRequest(onChanged: (LocationAccess) -> Unit): () -> Unit {
     val context = LocalContext.current
-    val lastPlaces = remember(context) { (context.applicationContext as LibrePodsApplication).lastPlaces }
+    val lastPlaces by remember(context) { lazy { (context.applicationContext as LibrePodsApplication).lastPlaces } }
 
     fun turnOnIfNeeded(access: LocationAccess) {
         if (access == LocationAccess.TURNED_OFF) context.open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))

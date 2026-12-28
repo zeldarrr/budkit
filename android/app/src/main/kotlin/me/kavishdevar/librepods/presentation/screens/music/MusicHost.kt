@@ -18,36 +18,29 @@
 
 package me.kavishdevar.librepods.presentation.screens.music
 
-import android.text.format.DateUtils
+import me.kavishdevar.librepods.presentation.icons.iconOf
+import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.music.*
-import me.kavishdevar.librepods.presentation.components.apple.ExpressiveButton
-import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffold
-import me.kavishdevar.librepods.presentation.navigation.CollectionKind
 import me.kavishdevar.librepods.presentation.navigation.Screen
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.ui.draw.shadow
@@ -198,7 +191,7 @@ fun MusicHost(
                     SectionBar(
                         look,
                         listOf(
-                            Section(stringResource(R.string.section_airpods), MaterialIcons.Headphones),
+                            Section(stringResource(R.string.section_airpods), iconOf(seen?.let { AirPodsSpecs.getSpec(it.metadata.collectAsState().value.model) })),
                             Section(stringResource(R.string.music), MusicIcons.Note),
                             Section(stringResource(R.string.settings), MaterialIcons.Settings)
                         ),

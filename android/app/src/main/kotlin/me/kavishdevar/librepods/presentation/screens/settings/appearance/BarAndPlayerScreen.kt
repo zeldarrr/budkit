@@ -18,6 +18,7 @@
 
 package me.kavishdevar.librepods.presentation.screens.settings.appearance
 
+import me.kavishdevar.librepods.presentation.icons.iconOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,7 +74,7 @@ fun BarAndPlayerScreen(viewModel: AppSettingsViewModel, navigateBack: (() -> Uni
             SectionBar(
                 bar,
                 listOf(
-                    Section(stringResource(R.string.section_airpods), MaterialIcons.Headphones),
+                    Section(stringResource(R.string.section_airpods), iconOf(null)),
                     Section(stringResource(R.string.music), MusicIcons.Note),
                     Section(stringResource(R.string.settings), MaterialIcons.Settings)
                 ),

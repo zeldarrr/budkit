@@ -4,7 +4,7 @@
     <string name="tone_volume">Volume de la tonalité</string>
     <string name="tone_volume_description">Ajustez le volume des effets sonores émis sur les AirPods.</string>
     <string name="tone_volume_above_recommended_description">Ajustez le volume des effets sonores émis par les AirPods. Le volume choisi dépasse désormais le volume par défaut recommandé.</string>
-    <string name="adaptive_audio_description">L\'audio Adaptatif répond dynamiquement à votre environnement et annule ou laisse entrer le bruit extérieur. Vous pouvez personnaliser l\'Audio Adaptatif pour laisser entrer plus ou moins de bruit.</string>
+    <string name="adaptive_audio_description">Laisse entrer moins ou plus de bruit, selon l\'endroit.</string>
     <string name="case_alt">Boîtier</string>
     <string name="name">Nom</string>
     <string name="listening_mode">Mode d\'écoute</string>
@@ -232,6 +232,7 @@
     <string name="recordings">Enregistrements</string>
     <string name="recorder_description">Enregistrez du son avec le microphone haute qualité des AirPods.</string>
     <string name="heart_rate">Fréquence cardiaque</string>
+    <string name="heart_rate_summary">Graphique, alerte au-dessus d\'une limite</string>
     <string name="system">Système</string>
     <string name="light">Clair</string>
     <string name="dark">Sombre</string>
@@ -352,10 +353,6 @@
     <string name="no_devices_title">Où sont vos AirPods ?</string>
     <string name="no_devices_description">Associez-les dans les réglages Bluetooth de votre téléphone, ils apparaîtront ensuite ici.</string>
     <string name="open_bluetooth_settings">Réglages Bluetooth</string>
-    <string name="listening_mode_off_summary">Aucun contrôle du bruit</string>
-    <string name="listening_mode_transparency_summary">Laisse entrer les sons qui vous entourent</string>
-    <string name="listening_mode_adaptive_summary">S\'adapte à votre environnement</string>
-    <string name="listening_mode_noise_cancellation_summary">Bloque les sons qui vous entourent</string>
     <string name="rename">Renommer</string>
     <string name="controls">Commandes</string>
     <string name="connection">Connexion</string>
@@ -397,8 +394,8 @@
     <string name="popups_summary">L\'îlot et la carte du boîtier</string>
     <string name="find_summary">Les faire sonner, être prévenu en cas d\'oubli</string>
     <string name="tools">Outils</string>
-    <string name="tools_summary">Les localiser, interphone, souris, guide à pied</string>
-    <string name="airpods_summary">Connexion, batterie, fenêtres à l\'écran, modèle</string>
+    <string name="tools_summary">Les localiser, pouls, enregistreur, interphone, souris, guide à pied</string>
+    <string name="airpods_summary">Nom, connexion, batterie, fenêtres à l\'écran, modèle</string>
     <string name="tool_running">En cours</string>
     <string name="tool_stop">Arrêter</string>
     <string name="tool_not_connected">Connectez vos AirPods pour commencer.</string>

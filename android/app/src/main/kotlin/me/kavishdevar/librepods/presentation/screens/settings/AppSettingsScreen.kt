@@ -18,8 +18,17 @@
 
 package me.kavishdevar.librepods.presentation.screens.settings
 
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.key
+import androidx.annotation.StringRes
+import me.kavishdevar.librepods.presentation.screens.apple.hasHearingPage
+import me.kavishdevar.librepods.presentation.navigation.worksWithoutConnection
+import me.kavishdevar.librepods.presentation.navigation.DeviceScreen
+import me.kavishdevar.librepods.presentation.components.apple.ChoiceGroup
+import me.kavishdevar.librepods.presentation.icons.iconOf
+import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.presentation.navigation.Screen
-import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.components.primitives.StyledInputField
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
@@ -54,12 +63,12 @@ import me.kavishdevar.librepods.presentation.icons.SettingsIcons
 import me.kavishdevar.librepods.presentation.screens.music.MusicIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
 
-/** Everything that can be changed: a shortcut to what the AirPods do, the app itself, and a search for the rest. */
+/** Everything that can be changed: what the AirPods do, the app itself, and a search. */
 @Composable
 fun AppSettingsScreen(
     viewModel: AppSettingsViewModel = viewModel(),
     navigateBack: (() -> Unit)?,
-    device: AppleDevice?,
+    devices: List<AppleDevice>,
     navigate: (Screen) -> Unit,
     navigateToAppearance: () -> Unit,
     navigateToHelp: () -> Unit,
@@ -76,6 +85,10 @@ fun AppSettingsScreen(
         onDismiss = { isSleepStopOpen = false }
     )
 
+    // those that are there, unless other ones are chosen
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val connected = devices.find { device -> key(device.macAddress) { device.connectionState.collectAsState().value } == ConnectionState.CONNECTED }
+    val device = devices.find { it.macAddress.value == chosen } ?: connected ?: devices.firstOrNull()
     val isConnected = device != null && device.connectionState.collectAsState().value == ConnectionState.CONNECTED
     val query = rememberTextFieldState()
     val settings = rememberSettings(device?.macAddress, isConnected)
@@ -107,26 +120,14 @@ fun AppSettingsScreen(
             return@SettingsPage
         }
 
-        if (device != null) StyledList(title = device.metadata.collectAsState().value.name) {
-            styledListItem(
-                contentText = stringResource(R.string.sound),
-                supportingText = stringResource(R.string.sound_summary),
-                onClick = { navigate(Screen.Sound(device.macAddress)) },
-                leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq, MaterialShapes.Cookie6Sided)
+        if (device != null) {
+            if (devices.size > 1) ChoiceGroup(
+                title = stringResource(R.string.airpods),
+                options = devices.associate { it.macAddress to key(it.macAddress) { it.metadata.collectAsState().value.name } },
+                selected = device.macAddress,
+                onSelected = { chosen = it.value }
             )
-            styledListItem(
-                contentText = stringResource(R.string.controls),
-                supportingText = stringResource(if (isConnected) R.string.controls_summary else R.string.once_connected),
-                enabled = isConnected,
-                onClick = { navigate(Screen.Controls(device.macAddress)) },
-                leadingContent = shapedLeadingIcon(ExpressiveIcons.TouchApp, MaterialShapes.Cookie9Sided)
-            )
-            styledListItem(
-                contentText = stringResource(R.string.connection_and_battery),
-                supportingText = stringResource(R.string.connection_and_battery_summary),
-                onClick = { navigate(Screen.Connection(device.macAddress)) },
-                leadingContent = shapedLeadingIcon(MaterialIcons.Bluetooth, MaterialShapes.Cookie7Sided)
-            )
+            DeviceSettings(device, isConnected, state.vendorIdHook, navigate)
         }
 
         StyledList(title = stringResource(R.string.the_app)) {
@@ -191,5 +192,34 @@ fun AppSettingsScreen(
                 onClick = navigateToOpenSourceLicenses
             )
         }
+    }
+}
+
+/** One line per page: the settings themselves are there. */
+@Composable
+private fun DeviceSettings(device: AppleDevice, isConnected: Boolean, isVendorIdHooked: Boolean, navigate: (Screen) -> Unit) {
+    val metadata by device.metadata.collectAsState()
+    val spec = AirPodsSpecs.getSpec(metadata.model)
+
+    StyledList(title = metadata.name) {
+        @Composable
+        fun page(@StringRes title: Int, @StringRes summary: Int, icon: ImageVector, shape: RoundedPolygon, screen: DeviceScreen) {
+            val isAvailable = isConnected || screen.worksWithoutConnection
+            styledListItem(
+                contentText = stringResource(title),
+                supportingText = stringResource(if (isAvailable) summary else R.string.once_connected),
+                enabled = isAvailable,
+                onClick = { navigate(screen) },
+                leadingContent = shapedLeadingIcon(icon, shape)
+            )
+        }
+
+        page(R.string.sound, R.string.sound_summary, ExpressiveIcons.GraphicEq, MaterialShapes.Cookie6Sided, Screen.Sound(device.macAddress))
+        page(R.string.controls, R.string.controls_summary, ExpressiveIcons.TouchApp, MaterialShapes.Cookie9Sided, Screen.Controls(device.macAddress))
+        if (hasHearingPage(spec.baseCapabilities, isVendorIdHooked)) {
+            page(R.string.hearing, R.string.hearing_summary, ExpressiveIcons.Hearing, MaterialShapes.Sunny, Screen.HearingProtection(device.macAddress))
+        }
+        page(R.string.tools, R.string.tools_summary, ExpressiveIcons.Apps, MaterialShapes.Clover4Leaf, Screen.Tools(device.macAddress))
+        page(R.string.airpods, R.string.airpods_summary, iconOf(spec), MaterialShapes.Cookie7Sided, Screen.DeviceMore(device.macAddress))
     }
 }

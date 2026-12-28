@@ -1,20 +1,13 @@
 package me.kavishdevar.librepods.presentation.components.apple
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
@@ -45,7 +38,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -53,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -61,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMapIndexed
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.presentation.components.primitives.StyledSectionTitle
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
 import kotlin.math.roundToInt
 import me.kavishdevar.librepods.presentation.design.isCompact
@@ -70,7 +62,7 @@ private const val MAX_LABEL_FONT_SCALE = 1.3f
 
 private const val SELECTED_WEIGHT = 1.2f
 
-/** The current listening mode in big, and [ListeningModeSelector]. */
+/** [ListeningModeSelector] under its title. */
 @Composable
 internal fun ListeningModeSection(
     selected: NoiseControlMode,
@@ -78,48 +70,9 @@ internal fun ListeningModeSection(
     modes: List<NoiseControlMode>,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.listening_mode),
-            style = MaterialTheme.typography.labelLargeEmphasized,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .semantics { heading() }
-        )
-
-        val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-        val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        AnimatedContent(
-            targetState = selected,
-            transitionSpec = {
-                slideInVertically(spatialSpec) { it / 2 } + fadeIn(effectsSpec) togetherWith
-                    slideOutVertically(spatialSpec) { -it / 2 } + fadeOut(effectsSpec)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            label = "listeningMode"
-        ) { mode ->
-            Column {
-                Text(
-                    text = stringResource(mode.label),
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(mode.description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        ListeningModeSelector(
-            selected = selected,
-            onSelected = onSelected,
-            modes = modes
-        )
+    Column(modifier = modifier.fillMaxWidth()) {
+        StyledSectionTitle(stringResource(R.string.listening_mode))
+        ListeningModeSelector(selected = selected, onSelected = onSelected, modes = modes)
     }
 }
 
@@ -228,15 +181,6 @@ internal val NoiseControlMode.label: Int
         NoiseControlMode.TRANSPARENCY -> R.string.transparency
         NoiseControlMode.ADAPTIVE -> R.string.adaptive
         NoiseControlMode.NOISE_CANCELLATION -> R.string.noise_cancellation
-    }
-
-@get:StringRes
-private val NoiseControlMode.description: Int
-    get() = when (this) {
-        NoiseControlMode.OFF -> R.string.listening_mode_off_summary
-        NoiseControlMode.TRANSPARENCY -> R.string.listening_mode_transparency_summary
-        NoiseControlMode.ADAPTIVE -> R.string.listening_mode_adaptive_summary
-        NoiseControlMode.NOISE_CANCELLATION -> R.string.listening_mode_noise_cancellation_summary
     }
 
 @Composable
