@@ -8,6 +8,7 @@ import kotlin.time.Duration.Companion.minutes
 import me.kavishdevar.librepods.shizuku.UserActivity
 import me.kavishdevar.librepods.sleep.MotionDetector
 import me.kavishdevar.librepods.sleep.timeUntilNight
+import me.kavishdevar.librepods.tools.isTurning
 import me.kavishdevar.librepods.utils.MediaController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,6 +44,14 @@ class SleepGuardTest {
         val carried = MotionDetector()
         assertFalse(carried.onSample(floatArrayOf(0f, 9.5f, 2f)))
         assertTrue(carried.onSample(floatArrayOf(0.5f, 12.5f, 3f)))
+    }
+
+    @Test
+    fun `someone who turns their head is awake`() {
+        assertFalse(isTurning(listOf(0f, 0f, 0f)))
+        // breathing, and what the sensor adds
+        assertFalse(isTurning(listOf(0.05f, -0.04f, 0.06f)))
+        assertTrue(isTurning(listOf(0.1f, -0.9f, 0.2f)))
     }
 
     @Test

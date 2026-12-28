@@ -105,6 +105,7 @@ fun ConnectionSettingsScreen(
             if (BaseCapability.SLEEP_DETECTION in capabilities) {
                 styledToggle(
                     label = stringResource(R.string.sleep_detection),
+                    description = stringResource(R.string.sleep_detection_description),
                     checked = isOn(ControlCommandIdentifier.SLEEP_DETECTION_CONFIG),
                     onCheckedChange = { viewModel.setControlCommand(ControlCommandIdentifier.SLEEP_DETECTION_CONFIG, it) }
                 )

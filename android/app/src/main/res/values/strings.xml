@@ -45,6 +45,7 @@
     <string name="automatically_connect">Connect automatically</string>
     <string name="automatically_connect_description">Otherwise, they only go back to the last device they were connected to.</string>
     <string name="sleep_detection">Pause media when falling asleep</string>
+    <string name="sleep_detection_description">At night, between 10 p.m. and 10 a.m., when your AirPods think that you sleep, and only if neither your head nor the phone moves.</string>
     <string name="microphone">Microphone</string>
     <string name="microphone_mode">Microphone Mode</string>
     <string name="microphone_automatic">Automatic</string>
@@ -808,7 +809,7 @@
     <string name="repair_notifications">Notifications are off, so the alerts that you turned on can\'t show up.</string>
     <string name="sleep_stop">Stop when you fall asleep</string>
     <string name="sleep_stop_after">At night, after %1$s without touching the phone</string>
-    <string name="sleep_stop_description">At night, between 10 p.m. and 10 a.m., the sound slowly goes down when you haven’t touched the phone for this long. Then what is playing is paused, and the screen turns off. Touch or move the phone to go on.</string>
+    <string name="sleep_stop_description">At night, between 10 p.m. and 10 a.m., the sound slowly goes down when you haven’t touched the phone for this long and your head doesn’t move. Then what is playing is paused, and the screen turns off. Touch or move the phone to go on.</string>
     <string name="sleep_card_title">Are you asleep?</string>
     <string name="sleep_card_text">This stops in %1$d s. Touch the screen to go on.</string>
     <string name="sleep_card_continue">Keep playing</string>

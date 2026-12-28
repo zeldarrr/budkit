@@ -54,7 +54,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import me.kavishdevar.librepods.presentation.overlays.SleepCardWindow
 import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
@@ -83,15 +85,20 @@ internal fun timeUntilNight(now: LocalTime): Duration =
  * It costs nothing the rest of the time: a single alarm while something plays, for when that time could be over.
  *
  * @param headphones the addresses of the ones that this app knows
+ * @param headTurns emits when the head moves, for as long as it's collected. Never when nothing can tell
  */
 class SleepGuard(
     private val context: Context,
     private val scope: CoroutineScope,
     private val card: SleepCardWindow,
-    private val headphones: () -> Set<String>
+    private val headphones: () -> Set<String>,
+    private val headTurns: () -> Flow<Unit>
 ) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val powerManager = context.getSystemService(PowerManager::class.java)
+
+    /** Locked while something is being stopped. */
+    private val stopping = Mutex()
 
     /** @param limit how long without touching the phone, null to never stop */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,7 +113,7 @@ class SleepGuard(
     /** Shows what [observe] does, without having to sleep first. */
     fun observeTrials() = scope.keepRunning(Dispatchers.Default) {
         trials.collect {
-            awake { withService { service -> if (fadeOut(service, TRIAL_FADE)) stop(service) } }
+            awake { withService { service -> if (fadeOut(service, TRIAL_FADE, context.movements())) stop(service) } }
         }
     }
 
@@ -118,27 +125,52 @@ class SleepGuard(
         launch { context.screenUses().collect { lastSign.value = SystemClock.elapsedRealtime() } }
 
         while (true) {
-            val wait = maxOf(limit - quiet(), timeUntilNight(LocalTime.now()))
+            val unused = (limit - CHECKS_TIME).coerceAtLeast(UNUSED_PHONE)
+            val wait = maxOf(unused - quiet(), timeUntilNight(LocalTime.now()))
             if (wait > Duration.ZERO) {
                 context.delayEvenAsleep(wait.coerceAtLeast(1.seconds))
                 continue
             }
-            awake {
-                withService { service ->
-                    val idle = service?.idleTime()
-                    if (idle != null && idle < quiet()) lastSign.value = SystemClock.elapsedRealtime() - idle.inWholeMilliseconds
-                    if (quiet() < limit) return@withService
-
-                    val isAlone = audioManager.mode == AudioManager.MODE_NORMAL && MediaController.isHeardByUserOnly(headphones())
-                    if (isAlone && !isMoving() && fadeOut(service)) stop(service)
-                    lastSign.value = SystemClock.elapsedRealtime()
-                }
+            val isAsleep = isAsleep { service ->
+                val idle = service?.idleTime()
+                if (idle != null && idle < quiet()) lastSign.value = SystemClock.elapsedRealtime() - idle.inWholeMilliseconds
+                quiet() >= unused
             }
+            if (isAsleep) awake { withService { service -> if (fadeOut(service)) stop(service) } }
+            else if (quiet() < unused) continue
+            lastSign.value = SystemClock.elapsedRealtime()
         }
     }
 
-    /** The processor would stop in the middle, while Android plays by itself. */
+    /**
+     * Looks a few times whether the head or the phone moves, only for a few seconds each. Until then, and in between, the
+     * sensors are off. Someone who watches a film without touching anything still moves their head at some point.
+     *
+     * @param isUnused whether nobody touched the phone
+     */
+    private suspend fun isAsleep(isUnused: (IPrivilegedService?) -> Boolean): Boolean {
+        repeat(CHECKS) { check ->
+            if (check > 0) context.delayEvenAsleep(CHECK_INTERVAL)
+            var isStill = false
+            awake { withService { service -> isStill = isUnused(service) && isAlone() && !isMoving() } }
+            if (!isStill) return false
+        }
+        return true
+    }
+
+    private fun isAlone() = audioManager.mode == AudioManager.MODE_NORMAL && MediaController.isHeardByUserOnly(headphones())
+
+    /** Only one at a time. The processor would stop in the middle, while Android plays by itself. */
     private suspend fun awake(block: suspend () -> Unit) {
+        if (!stopping.tryLock()) return
+        try {
+            withWakeLock(block)
+        } finally {
+            stopping.unlock()
+        }
+    }
+
+    private suspend fun withWakeLock(block: suspend () -> Unit) {
         val wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "${context.packageName}:sleep")
         wakeLock.acquire(3.minutes.inWholeMilliseconds)
         try {
@@ -157,14 +189,21 @@ class SleepGuard(
         coroutineContext.cancelChildren()
     }
 
+    /** The gyroscope of the AirPods, and the phone. */
+    private fun movements() = merge(context.movements(), headTurns())
+
     private suspend fun isMoving(): Boolean {
-        val isMoving = withTimeoutOrNull(MOTION_CHECK) { context.movements().first() } != null
-        if (isMoving) Log.i(TAG, "someone carries the phone")
+        val isMoving = withTimeoutOrNull(MOTION_CHECK) { movements().first() } != null
+        if (isMoving) Log.i(TAG, "someone is moving")
         return isMoving
     }
 
     /** @return whether nobody noticed */
-    private suspend fun fadeOut(service: IPrivilegedService?, duration: Duration = FADE): Boolean {
+    private suspend fun fadeOut(
+        service: IPrivilegedService?,
+        duration: Duration = FADE,
+        movements: Flow<Unit> = movements()
+    ): Boolean {
         Log.i(TAG, "lowering the sound for $duration")
         val start = SystemClock.elapsedRealtime()
         val reaction = CompletableDeferred<String>()
@@ -174,8 +213,8 @@ class SleepGuard(
             MediaController.startSpeaking(volumePercent = 100, relative = true, pauseMusic = false)
             coroutineScope {
                 launch {
-                    context.movements().first()
-                    reaction.complete("moved the phone")
+                    movements.first()
+                    reaction.complete("moved")
                 }
                 launch {
                     context.screenUses().first()
@@ -210,8 +249,8 @@ class SleepGuard(
         return false
     }
 
-    private suspend fun stop(service: IPrivilegedService?) {
-        Log.i(TAG, "pausing, and turning the screen off")
+    private suspend fun stop(service: IPrivilegedService?, turnsScreenOff: Boolean = true) {
+        Log.i(TAG, "pausing")
         try {
             try {
                 service?.pauseMedia()
@@ -226,7 +265,7 @@ class SleepGuard(
                 becomesSilent()
                 audioManager.abandonAudioFocusRequest(request)
             }
-            turnScreenOff(service)
+            if (turnsScreenOff) turnScreenOff(service)
             becomesSilent()
         } finally {
             // for the next time, and only once it's silent
@@ -234,10 +273,28 @@ class SleepGuard(
         }
     }
 
-    /** AirPods noticed it first, and what played is paused. The screen would still stay on for a while. */
-    suspend fun onSleepDetected() = withService { service ->
-        val idle = service?.idleTime() ?: return@withService
-        if (idle > UNUSED_SCREEN) turnScreenOff(service)
+    /**
+     * AirPods think that the user fell asleep. They also say it of someone who is awake and busy, so it's only a reason to
+     * look at the gyroscope: nothing stops during the day, nor when something moves.
+     *
+     * @return whether what was playing is paused
+     */
+    suspend fun onSleepDetected(turnsScreenOff: Boolean): Boolean {
+        if (timeUntilNight(LocalTime.now()) > Duration.ZERO) {
+            Log.i(TAG, "AirPods detected sleep during the day, ignored")
+            return false
+        }
+        val isAsleep = isAsleep { service -> service?.idleTime()?.let { it >= UNUSED_PHONE } ?: true }
+        if (!isAsleep || !MediaController.getMusicActive()) return false
+        var isStopped = false
+        awake {
+            withService { service ->
+                if (!fadeOut(service)) return@withService
+                stop(service, turnsScreenOff)
+                isStopped = true
+            }
+        }
+        return isStopped
     }
 
     private suspend fun becomesSilent() = withTimeoutOrNull(PAUSE_DELAY) {
@@ -268,13 +325,17 @@ class SleepGuard(
     companion object {
         private val LONGEST_GAP = 2.minutes
         private val SERVICE_START = 10.seconds
-        private val MOTION_CHECK = 8.seconds
+        // AirPods need a moment to start to report it
+        private val MOTION_CHECK = 10.seconds
+        private const val CHECKS = 3
+        private val CHECK_INTERVAL = 5.minutes
+        private val CHECKS_TIME = CHECK_INTERVAL * (CHECKS - 1)
         private val FADE = 60.seconds
         private val TRIAL_FADE = 15.seconds
         private const val FADE_STEPS = 30
         private val IDLE_CHECK_INTERVAL = 3.seconds
         private val PAUSE_DELAY = 3.seconds
-        private val UNUSED_SCREEN = 5.minutes
+        private val UNUSED_PHONE = 5.minutes
 
         private val trials = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 

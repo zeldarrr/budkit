@@ -52,6 +52,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -137,6 +139,7 @@ import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 import me.kavishdevar.librepods.tools.Intercom
 import me.kavishdevar.librepods.tools.ToolService
+import me.kavishdevar.librepods.tools.headTurns
 import me.kavishdevar.librepods.utils.MediaController
 import me.kavishdevar.librepods.utils.calculateLevel
 import me.kavishdevar.librepods.utils.isInCall
@@ -256,7 +259,8 @@ class LibrePodsService: Service() {
             context = this,
             scope = serviceCoroutineScope,
             card = (application as LibrePodsApplication).sleepCardWindow,
-            headphones = { devices.value.keys.mapTo(mutableSetOf()) { it.value } }
+            headphones = { devices.value.keys.mapTo(mutableSetOf()) { it.value } },
+            headTurns = { connectedAppleDevice?.headTurns() ?: emptyFlow() }
         )
     }
 
@@ -1397,7 +1401,8 @@ class LibrePodsService: Service() {
         keepRunning {
             var lastPause: TimeMark? = null
 
-            device.events.filterIsInstance<AppleEvent.SleepDetected>().collect {
+            // the check takes a while, and the other events, like a press on the stem, must not wait for it
+            device.events.filterIsInstance<AppleEvent.SleepDetected>().conflate().collect {
                 // the user started playing again, they aren't sleeping
                 if (lastPause?.let { it.elapsedNow() < SLEEP_PAUSE_COOLDOWN } == true) return@collect
 
@@ -1407,11 +1412,12 @@ class LibrePodsService: Service() {
                 if (!isEnabled) return@collect
                 // AirPods usually pause by themselves
                 delay(SLEEP_PAUSE_DELAY)
-                if (MediaController.pauseForSleep()) {
+                if (!MediaController.getMusicActive()) return@collect
+                val turnsScreenOff = appDataRepository.settings.value.sleepStopMinutes > 0
+                if (sleepGuard.onSleepDetected(turnsScreenOff)) {
                     lastPause = TimeSource.Monotonic.markNow()
                     Log.i(TAG, "paused the media, ${device.macAddress.toRedactedString()} detected sleep")
                     showSleepNotification(device)
-                    if (appDataRepository.settings.value.sleepStopMinutes > 0) sleepGuard.onSleepDetected()
                 }
             }
         }

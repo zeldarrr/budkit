@@ -44,6 +44,7 @@
     <string name="automatically_connect">Se connecter automatiquement</string>
     <string name="automatically_connect_description">Sinon, ils ne reviennent que vers le dernier appareil auquel ils étaient connectés.</string>
     <string name="sleep_detection">Mettre en pause si vous vous endormez</string>
+    <string name="sleep_detection_description">La nuit, entre 22 h et 10 h, quand vos AirPods pensent que vous dormez, et seulement si ni votre tête ni le téléphone ne bougent.</string>
     <string name="press_three_times">Appuyer trois fois</string>
     <string name="next_track">Piste suivante</string>
     <string name="previous_track">Piste précédente</string>
@@ -803,7 +804,7 @@
     <string name="repair_notifications">Les notifications sont coupées : les alertes que vous avez activées ne peuvent pas s\'afficher.</string>
     <string name="sleep_stop">Arrêter si vous vous endormez</string>
     <string name="sleep_stop_after">La nuit, après %1$s sans toucher le téléphone</string>
-    <string name="sleep_stop_description">La nuit, entre 22 h et 10 h, le son baisse doucement si vous n’avez pas touché le téléphone depuis ce temps. Ensuite, la lecture se met en pause et l’écran s’éteint. Touchez ou bougez le téléphone pour continuer.</string>
+    <string name="sleep_stop_description">La nuit, entre 22 h et 10 h, le son baisse doucement si vous n’avez pas touché le téléphone depuis ce temps et que votre tête ne bouge pas. Ensuite, la lecture se met en pause et l’écran s’éteint. Touchez ou bougez le téléphone pour continuer.</string>
     <string name="sleep_card_title">Vous dormez ?</string>
     <string name="sleep_card_text">Arrêt dans %1$d s. Touchez l’écran pour continuer.</string>
     <string name="sleep_card_continue">Continuer la lecture</string>

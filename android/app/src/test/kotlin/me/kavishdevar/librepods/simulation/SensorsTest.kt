@@ -13,6 +13,7 @@ import me.kavishdevar.librepods.core.data.StemPressBud
 import me.kavishdevar.librepods.core.data.StemPressType
 import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.devices.MicrophoneUser
+import me.kavishdevar.librepods.tools.headTurns
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,9 +38,11 @@ class SensorsTest {
         settings.service to interval
     }
 
-    private fun motion(version: Int = 5) = ByteArray(9 + 47).also {
+    /** @param turning in rad/s */
+    private fun motion(version: Int = 5, turning: Int = 0) = ByteArray(9 + 47).also {
         it[9] = version.toByte()
         it[9 + 13] = 100
+        it[9 + 18] = (turning * 2).toByte()
     }
 
     private fun heartRate(bpm: Int, isInvalid: Boolean = false) = ByteArray(18).also {
@@ -65,6 +68,29 @@ class SensorsTest {
         assertEquals(BuddyState.INACTIVE, airPods.app.state.value.headTrackingState)
         // the one who needs them the most often decides
         assertEquals(listOf(20_000, 20_000, 0), airPods.requests().map { it.second })
+    }
+
+    @Test
+    fun `the gyroscope is only on while something looks at whether the head turns`() {
+        val airPods = phone.airPods()
+        airPods.connect()
+        airPods.sendPlaces(left = IN_EAR, right = IN_EAR)
+        assertEquals(emptyList<Int>(), airPods.requests().map { it.second })
+
+        var turns = 0
+        val looking = Job()
+        airPods.app.headTurns().onEach { turns++ }.launchIn(CoroutineScope(phone.time + looking))
+        phone.advance(100.milliseconds)
+        airPods.send(airPods.sensorPacket(sensor(SensorServiceType.DEVMOTION6, motion())))
+        assertEquals(0, turns)
+        airPods.send(airPods.sensorPacket(sensor(SensorServiceType.DEVMOTION6, motion(turning = 2))))
+        phone.advance(100.milliseconds)
+        assertEquals(1, turns)
+
+        looking.cancel()
+        phone.advance(100.milliseconds)
+        assertEquals(0, airPods.requests().last().second)
+        assertEquals(BuddyState.INACTIVE, airPods.app.state.value.headTrackingState)
     }
 
     @Test
