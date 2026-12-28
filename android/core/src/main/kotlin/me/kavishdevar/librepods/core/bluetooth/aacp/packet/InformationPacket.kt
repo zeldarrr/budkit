@@ -26,10 +26,11 @@ data class InformationPacket(
         ): InformationPacket {
             val payload = packet.copyOfRange(6, packet.size)
 
-            var index = 0
-            while (index < payload.size && payload[index] != 0x00.toByte()) index++
+            var index = startOfStrings(payload)
 
             val strings = mutableListOf<String>()
+            // AirPods can have no name, and what comes next isn't their name then
+            if (index < payload.size && payload[index] == 0x00.toByte()) strings.add("")
             while (index < payload.size) {
                 // skip 0x00 bytes
                 while (index < payload.size && payload[index] == 0x00.toByte()) index++
@@ -44,9 +45,9 @@ data class InformationPacket(
             // some of them are serial numbers
             Log.i(TAG, "parsed ${strings.size} strings")
 
-            strings.removeAt(0)
+            require(strings.size >= 2) { "Information packet too short: ${strings.size} strings" }
 
-            val model = AirPodsModel.fromModelNumber(strings.getOrNull(1)?: "A3063")
+            val model = AirPodsModel.fromModelNumber(strings[1])
 
             return InformationPacket(
                 metadata = AppleMetadata(
@@ -66,6 +67,19 @@ data class InformationPacket(
                 ),
                 payload = payload
             )
+        }
+
+        private fun startOfStrings(payload: ByteArray): Int {
+            // a type, the size of the rest in two bytes, 04 and 00. A long name makes the second byte of the size different from 0
+            if (payload.size > 5 && payload[3] == 0x04.toByte() && payload[4] == 0x00.toByte()) return 5
+
+            // the header of other AirPods, if there is one: two values that end with 0
+            var index = 0
+            repeat(2) {
+                while (index < payload.size && payload[index] != 0x00.toByte()) index++
+                while (index < payload.size && payload[index] == 0x00.toByte()) index++
+            }
+            return index
         }
     }
 }

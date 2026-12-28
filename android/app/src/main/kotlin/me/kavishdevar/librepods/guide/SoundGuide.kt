@@ -121,6 +121,8 @@ class SoundGuide(
     private var lastLocation: Location? = null
     private var hasHead = false
     private var speed = 0f
+    private var lastPlace: LatLon? = null
+    private var movedAt = 0f
 
     override suspend fun run(context: Context, describe: (String) -> Unit) = withContext(Dispatchers.Default.limitedParallelism(1)) {
         val phrases = GuidePhrases(context)
@@ -143,9 +145,19 @@ class SoundGuide(
 
         describe(context.getString(R.string.guide_locating))
         var lastWalk = now()
+        var audibleAt = now()
         while (true) {
             delay(200.milliseconds)
             val now = now()
+            // Forgotten in a pocket: the location would use the battery for the whole day
+            if (state.value.isAudible || isPageVisible) audibleAt = now
+            if (isPageVisible) movedAt = now
+            if (now - audibleAt > MAX_SILENCE || now - movedAt > MAX_REST) {
+                Log.i(TAG, "nobody follows it anymore")
+                job.cancel()
+                return@withContext
+            }
+
             val guide = guide
             if (guide == null) {
                 lastWalk = now
@@ -195,6 +207,11 @@ class SoundGuide(
         val position = LatLon(location.latitude, location.longitude)
         speed = if (location.hasSpeed()) location.speed else 0f
         _state.update { it.copy(accuracy = location.accuracy) }
+        // the location also moves a bit when the user doesn't
+        if (lastPlace?.let { it.distanceTo(position) < maxOf(30f, location.accuracy) } != true) {
+            lastPlace = position
+            movedAt = now
+        }
 
         val guide = guide
         if (guide == null) {
@@ -259,6 +276,10 @@ class SoundGuide(
 
     companion object {
         private const val STEP_LENGTH = 0.7f // m
+
+        // in seconds, without headphones, and at the same place
+        private const val MAX_SILENCE = 5 * 60
+        private const val MAX_REST = 20 * 60
 
         /** The one that is running, if any. */
         val current = ToolService.current.map { it as? SoundGuide }

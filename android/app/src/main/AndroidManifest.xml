@@ -145,7 +145,7 @@
         </service>
         <!-- buttons of headphones resume the last song with it -->
         <receiver
-            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:name=".music.MusicButtonReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />

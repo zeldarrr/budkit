@@ -83,6 +83,8 @@ fun createBluetoothSocket(
  * @return true if the address is verified as an RPA matching the IRK
  */
 fun verifyRPA(addr: String, irk: ByteArray): Boolean {
+    // a key that was badly received must not prevent the ones of other devices from being tried
+    if (irk.size != 16) return false
     val rpa = addr.split(":").map { it.toInt(16).toByte() }.reversed().toByteArray()
     val prand = rpa.copyOfRange(3, 6)
     val hash = rpa.copyOfRange(0, 3)

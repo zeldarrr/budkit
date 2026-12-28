@@ -34,16 +34,23 @@ data class BatteryInfoPacket(
             offset += 1
             for (i in 0 until batteryCount) {
                 val componentByte = payload[offset]
-                val component = BatteryComponent.fromAirPodsByte(componentByte)
                 val levelByte = payload[offset + 2]
-                val level = levelByte.toInt()
                 val statusByte = payload[offset + 3]
-                val status = BatteryStatus.fromAirPodsByte(statusByte)
+                offset += 5
+
+                // what new AirPods may add must not hide the others
+                val component = BatteryComponent.fromAirPodsByteOrNull(componentByte)
+                val status = BatteryStatus.fromAirPodsByteOrNull(statusByte) ?: BatteryStatus.UNKNOWN
+                // 255 when they don't know it, which doesn't matter for the ones that they don't see
+                val level = (levelByte.toInt() and 0xFF).takeIf { it <= 100 } ?: 0.takeIf { status == BatteryStatus.DISCONNECTED }
+                if (component == null || level == null) {
+                    Log.w(TAG, "ignoring battery#$i: component=$componentByte, level=$levelByte, status=$statusByte")
+                    continue
+                }
 
                 Log.i(TAG, "parsed battery#$i: component=${component.name}, level=$level, status=${status.name}")
 
                 batteries.add(Battery(component, level, status, BatterySource.AACP, System.currentTimeMillis()))
-                offset += 5
             }
             Log.i(TAG, "parsed Battery Info: $batteries")
 

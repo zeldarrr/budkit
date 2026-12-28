@@ -239,7 +239,7 @@ class AppleViewModel(
     fun startHeadTracking() = device.startHeadTracking(user = this)
     suspend fun keepReportingHead() = device.keepReportingHead()
     fun stopHeadTracking() {
-        device.stopDetectingHeadGestures()
+        device.stopDetectingHeadGestures(user = this)
         device.stopHeadTracking(user = this)
     }
 
@@ -250,7 +250,7 @@ class AppleViewModel(
 
     fun detectHeadGestures(callback: (Boolean) -> Unit) {
         startHeadTracking()
-        device.detectHeadGestures(callback)
+        device.detectHeadGestures(user = this, callback)
     }
     fun setHeadTrackingInterval(interval: Duration) = device.setHeadTrackingInterval(interval)
 

@@ -98,7 +98,9 @@ class MainActivity: ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openMusic(intent)
+        // from the recent apps, it's the same as the first time: the song that was opened then would start again
+        val isFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !isFromHistory) openMusic(intent)
         enableEdgeToEdge()
 
         setContent {

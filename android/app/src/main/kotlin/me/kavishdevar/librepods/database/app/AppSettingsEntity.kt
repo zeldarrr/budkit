@@ -54,6 +54,10 @@ data class AppSettingsEntity(
     @ColumnInfo(defaultValue = "250")
     val bleReportDelay: Long = 250L,
 
+    /** Stops what plays at night after this many minutes without touching the phone, 0 to never do it. */
+    @ColumnInfo(defaultValue = "0")
+    val sleepStopMinutes: Int = 0,
+
     @ColumnInfo(defaultValue = "1")
     val swipeAnywhereForBack: Boolean = true,
 

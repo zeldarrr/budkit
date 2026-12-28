@@ -23,12 +23,15 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import android.provider.MediaStore
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.ExperimentalApi
@@ -49,6 +52,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -56,6 +60,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.presentation.activities.MainActivity
+import me.kavishdevar.librepods.utils.delayEvenAsleep
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -69,7 +74,7 @@ class MusicService : MediaSessionService() {
     @OptIn(UnstableApi::class, ExperimentalApi::class)
     override fun onCreate() {
         super.onCreate()
-        isRunning = true
+        _isRunning.value = true
         val trackSelector = DefaultTrackSelector(this).apply {
             // Android isn't the one that places these channels
             setParameters(buildUponParameters().setConstrainAudioChannelCountToDeviceCapabilities(false))
@@ -128,14 +133,22 @@ class MusicService : MediaSessionService() {
 
     private suspend fun sleepAfter(timer: SleepTimer.State) {
         val until = timer.at ?: return // the listener takes care of the end of the song
-        delay((until - System.currentTimeMillis()).milliseconds - FADE)
+        // the processor sleeps while Android decodes by itself
+        delayEvenAsleep(((until - System.currentTimeMillis()).milliseconds - FADE).coerceAtLeast(0.seconds))
+        val wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:sleep")
+        wakeLock.acquire((FADE * 2).inWholeMilliseconds)
         val volume = player.volume
-        if (player.isPlaying) for (step in 20 downTo 0) {
-            player.volume = volume * step / 20
-            delay(FADE / 20)
+        try {
+            if (player.isPlaying) for (step in 20 downTo 0) {
+                player.volume = volume * step / 20
+                delay(FADE / 20)
+            }
+            player.pause()
+        } finally {
+            // also when the timer is stopped in the meantime
+            player.volume = volume
+            if (wakeLock.isHeld) wakeLock.release()
         }
-        player.pause()
-        player.volume = volume
         SleepTimer.state.value = null
     }
 
@@ -148,7 +161,9 @@ class MusicService : MediaSessionService() {
     override fun onDestroy() {
         saveQueue()
         scope.cancel()
-        isRunning = false
+        // it was for what was playing, not for tomorrow
+        SleepTimer.stop()
+        _isRunning.value = false
         _nowPlaying.value = null
         session?.release()
         session = null
@@ -167,6 +182,9 @@ class MusicService : MediaSessionService() {
 
     private inner class PlaybackListener : Player.Listener {
         private var counted: String? = null
+
+        /** How many songs in a row couldn't be played. */
+        private var failures = 0
 
         private fun tell(player: Player) {
             val song = player.mediaMetadata
@@ -191,9 +209,11 @@ class MusicService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) counted = null
             val id = mediaItem?.mediaId ?: return
-            if (SleepTimer.state.value?.isEndOfTrack == true && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            // the same song again is also the end of it
+            val isOver = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+            if (SleepTimer.state.value?.isEndOfTrack == true && isOver) {
                 player.pause()
-                SleepTimer.state.value = null
+                SleepTimer.stop()
             }
             scope.launch {
                 // skipping through songs isn't listening
@@ -202,6 +222,23 @@ class MusicService : MediaSessionService() {
                 counted = id
                 id.toLongOrNull()?.let(store::countPlay)
             }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            // the last song has nothing after it, the timer would wait for the end of what is played tomorrow
+            if (playbackState == Player.STATE_ENDED && SleepTimer.state.value?.isEndOfTrack == true) SleepTimer.stop()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) failures = 0
+        }
+
+        /** A song that was deleted, or that is damaged: the others can still be played. */
+        override fun onPlayerError(error: PlaybackException) {
+            Log.w("MusicService", "couldn't play ${player.currentMediaItemIndex}: ${error.errorCodeName}", error)
+            if (!isAboutTheFile(error.errorCode) || ++failures > MAX_FAILURES || !player.hasNextMediaItem()) return
+            player.seekToNextMediaItem()
+            player.prepare()
         }
     }
 
@@ -250,13 +287,20 @@ class MusicService : MediaSessionService() {
         const val ACTION_SHOW_PLAYER = "me.kavishdevar.librepods.action.SHOW_PLAYER"
         private val FADE = 5.seconds
 
-        var isRunning = false
-            private set
+        // all the songs were on a memory card that was removed, for example
+        private const val MAX_FAILURES = 10
+
+        private val _isRunning = MutableStateFlow(false)
+        val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
         private val _nowPlaying = MutableStateFlow<NowPlayingInfo?>(null)
         val nowPlaying = _nowPlaying.asStateFlow()
     }
 }
+
+/** Reading, understanding or decoding it. The rest, like the output of the sound, would fail again with the next one. */
+internal fun isAboutTheFile(errorCode: Int) =
+    errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED until PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
 
 /** What other apps are told, if the user lets them. */
 data class NowPlayingInfo(

@@ -50,7 +50,7 @@ object Converters {
 
     @ColumnTypeConverter
     fun bytesToAppleMetadata(bytes: ByteArray): AppleMetadata =
-        cbor.decodeFromByteArray(bytes)
+        decodeOr(bytes) { AppleMetadata() }
 
     @ColumnTypeConverter
     fun appleCacheToBytes(cache: AppleCache): ByteArray =

@@ -1,5 +1,7 @@
 package me.kavishdevar.librepods.repository
 
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,7 +22,14 @@ class WidgetConfigRepository(
 
     init {
         scope.launch {
-            _widgetConfigs.value = widgetConfigDao.getAll()
+            _widgetConfigs.value = try {
+                widgetConfigDao.getAll()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WidgetConfigRepository", "couldn't read", e)
+                return@launch
+            }
         }
     }
 
@@ -36,7 +45,14 @@ class WidgetConfigRepository(
         }
 
         scope.launch {
-            widgetConfigDao.upsert(widgetConfig)
+            try {
+                widgetConfigDao.upsert(widgetConfig)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // the storage may be full, the widget works until the app restarts
+                Log.e("WidgetConfigRepository", "couldn't save", e)
+            }
         }
     }
 }

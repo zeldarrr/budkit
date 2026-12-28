@@ -24,11 +24,15 @@ import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.os.Handler
 import android.os.Looper
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
+import kotlin.time.Duration
 
 private val MEDIA_USAGES = setOf(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN)
 
@@ -46,3 +50,10 @@ fun Context.isMediaPlaying(): Flow<Boolean> = callbackFlow {
     update(audioManager.activePlaybackConfigurations)
     awaitClose { audioManager.unregisterAudioPlaybackCallback(callback) }
 }.conflate().distinctUntilChanged()
+
+/** Without the interruptions that are shorter than [duration]. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<Boolean>.lastingFor(duration: Duration): Flow<Boolean> = transformLatest {
+    if (!it) delay(duration)
+    emit(it)
+}

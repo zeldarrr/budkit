@@ -48,6 +48,7 @@ object MediaController {
     private const val SELF_ACTION_IGNORE_MS = 800L
     private const val PLAYBACK_DEBOUNCE_MS = 300L
     private const val PAUSE_SETTLE_MS = 3000L
+    private const val MAX_PAUSE_MS = 15 * 60_000L
     private val MEDIA_USAGES = setOf(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN)
     private var lastPlaybackCallbackAt: Long = 0L
     private var lastKnownIsMusicActive: Boolean? = null
@@ -63,6 +64,22 @@ object MediaController {
     private var lastPlayWithReplay: Boolean = false
     private var lastPlayTime: Long = 0L
     private var lastPauseAt: Long = 0L
+    private var iPausedTheMediaAt: Long = 0L // also counts while the phone sleeps
+
+    /** Whether to play again once the AirPods are worn. Music that starts by itself hours later is only a bad surprise. */
+    val isWaitingToResume: Boolean
+        get() = iPausedTheMedia && SystemClock.elapsedRealtime() - iPausedTheMediaAt < MAX_PAUSE_MS
+
+    /**
+     * The user played something again since ear detection paused it. If they stop it then, putting a bud back in isn't a
+     * reason to start it. Not right after the pause: the sound takes a while to stop.
+     */
+    @Synchronized
+    private fun forgetPauseIfPlaying() {
+        if (!iPausedTheMedia || SystemClock.uptimeMillis() - lastPauseAt < PAUSE_SETTLE_MS || !isMediaPlaying()) return
+        Log.d("MediaController", "the media plays again, it's not up to ear detection anymore")
+        iPausedTheMedia = false
+    }
 
     /** Whether MediaSpatializer plays what the other apps play. */
     val isSpatializerOn = MutableStateFlow(false)
@@ -116,6 +133,8 @@ object MediaController {
                 lastKnownIsMusicActive = isActive
                 return
             }
+
+            forgetPauseIfPlaying()
 
             Log.d("MediaController", "Configs received: ${configs?.size ?: 0} configurations")
             val currentActiveContentTypes = configs?.flatMap { config ->
@@ -300,6 +319,9 @@ object MediaController {
             )
             lastSelfActionAt = SystemClock.uptimeMillis()
             lastPauseAt = lastSelfActionAt
+            iPausedTheMediaAt = SystemClock.elapsedRealtime()
+            // what was played in the meantime doesn't tell anything more
+            handler.postDelayed(::forgetPauseIfPlaying, PAUSE_SETTLE_MS + 100)
         }
     }
 
@@ -374,6 +396,18 @@ object MediaController {
         return devices.map { "${it.type}:${it.address}" }.toSet()
     }
 
+    /** Whether only the user hears the media: from the phone, from a wire, or from their [headphones]. Not from a speaker, or a car. */
+    fun isHeardByUserOnly(headphones: Set<String>): Boolean {
+        val outputs = mediaOutput()
+        return outputs.isNotEmpty() && outputs.all { isPersonal(it.substringBefore(':').toInt(), it.substringAfter(':'), headphones) }
+    }
+
+    internal fun isPersonal(type: Int, address: String, headphones: Set<String>) = when (type) {
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET -> true
+        else -> headphones.any { it.equals(address, ignoreCase = true) }
+    }
+
     /** Whether the user picked another speaker or other headphones than the ones with this [address]. */
     fun isPlayingElsewhere(address: String): Boolean {
         val outputs = mediaOutput()
@@ -404,6 +438,10 @@ object MediaController {
         // a low volume isn't supposed to become silence
         rampVolume((reference * volumePercent / 100).coerceIn(original.coerceAtMost(1), original))
     }
+
+    /** False when the user changed it since. */
+    @Synchronized
+    fun isVolumeLowered(): Boolean = isSpeaking && activeDucking() != null
 
     @Synchronized
     fun stopSpeaking(resumeMusic: Boolean) {

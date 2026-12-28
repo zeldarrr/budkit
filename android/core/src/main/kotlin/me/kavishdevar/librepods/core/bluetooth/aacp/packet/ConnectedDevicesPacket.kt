@@ -29,7 +29,7 @@ data class ConnectedDevicesPacket(
 
             val payload = packet.copyOfRange(6, packet.size)
 
-            val deviceCount = payload[2].toInt()
+            val deviceCount = payload[2].toInt() and 0xFF
             val devices = mutableListOf<ConnectedDevice>()
 
             var offset = 3

@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.utils.HeadTracking
@@ -49,7 +48,6 @@ import me.kavishdevar.librepods.tools.keepReportingHead
 import me.kavishdevar.librepods.utils.HeadPose
 import me.kavishdevar.librepods.utils.HeadPoseTracker
 import me.kavishdevar.librepods.utils.MediaController
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -71,12 +69,6 @@ class SpatialAudioController(private val context: Context, private val scope: Co
 
     /** In any app. */
     private val isMediaPlaying = context.isMediaPlaying().lastingFor(SHORT_PAUSE).distinctUntilChanged()
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun Flow<Boolean>.lastingFor(duration: Duration) = transformLatest {
-        if (!it) delay(duration)
-        emit(it)
-    }
 
     /** @param device the AirPods in use, or the last ones that were */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -166,6 +158,20 @@ class SpatialAudioController(private val context: Context, private val scope: Co
         }
     }
 
+    /** A player that waits for the network still counts as playing, and can for a whole night. */
+    private suspend fun whileHeard(block: suspend () -> Unit): Unit = coroutineScope {
+        while (true) {
+            val work = launch { block() }
+            var quietChecks = 0
+            while (quietChecks < 3) {
+                delay(QUIET_CHECK_INTERVAL)
+                quietChecks = if (MediaController.getMusicActive()) 0 else quietChecks + 1
+            }
+            work.cancel()
+            while (!MediaController.getMusicActive()) delay(1.seconds)
+        }
+    }
+
     private suspend fun track(device: AppleDevice, service: IPrivilegedService, output: Output) {
         try {
             val started = when (output) {
@@ -189,7 +195,7 @@ class SpatialAudioController(private val context: Context, private val scope: Co
                 if (output == Output.EQUALIZER) return@coroutineScope
 
                 // nobody hears where the silence comes from
-                launch { isMediaPlaying.collectLatest { if (it) device.keepReportingHead(MAX_REPORT_INTERVAL) } }
+                launch { isMediaPlaying.collectLatest { if (it) whileHeard { device.keepReportingHead(MAX_REPORT_INTERVAL) } } }
                 launch {
                     device.settings.map { it.spatialProfile }.distinctUntilChanged().collect {
                         service.setSpatialProfile(it.headSize, it.earNotch, it.room)
@@ -256,6 +262,7 @@ class SpatialAudioController(private val context: Context, private val scope: Co
         private val MAX_REPORT_INTERVAL = 20.milliseconds
 
         private val SHORT_PAUSE = 10.seconds
+        private val QUIET_CHECK_INTERVAL = 10.seconds
 
         // Android stops using poses older than 120 ms
         private val MAX_REPORT_GAP = 120.milliseconds

@@ -84,7 +84,13 @@ class SceneAutomation(private val context: Context, private val scope: Coroutine
             .collectLatest { (isReady, isUsed) ->
                 // it stays on while the AirPods are away, they need to be there to go back to their listening mode
                 if (!isReady) return@collectLatest
-                if (isUsed) ShizukuManager.service.collectLatest { if (it != null) follow(device, it) } else stop(device)
+                if (!isUsed) return@collectLatest stop(device)
+                ShizukuManager.service.collectLatest { service ->
+                    if (service != null) return@collectLatest follow(device, service)
+                    // nobody can tell when the app is done anymore
+                    delay(WITHOUT_SERVICE)
+                    stop(device)
+                }
             }
     }
 
@@ -123,5 +129,6 @@ class SceneAutomation(private val context: Context, private val scope: Coroutine
         val SETTLE = 300.milliseconds
         val PAUSE = 60.seconds
         val OTHER_APP = 5.seconds
+        val WITHOUT_SERVICE = 60.seconds
     }
 }

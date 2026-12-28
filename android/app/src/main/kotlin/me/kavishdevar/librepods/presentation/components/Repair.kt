@@ -139,7 +139,7 @@ fun rememberBreakdown(settings: AppleSettings): Breakdown? {
     @Composable
     fun rememberIgnored(key: String, isBroken: Boolean): MutableState<Boolean> {
         val state = remember { mutableStateOf(ignored.getBoolean(key, false)) }
-        LaunchedEffect(isBroken, state.value) {
+        LaunchedEffect(isBroken, state.value, hasShizukuAnswered) {
             // Shizuku isn't back only because its answer didn't come yet
             if (!isBroken && hasShizukuAnswered) state.value = false
             ignored.edit { putBoolean(key, state.value) }

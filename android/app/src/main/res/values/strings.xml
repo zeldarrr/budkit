@@ -809,4 +809,13 @@
     <string name="repair_assistant">No digital assistant</string>
     <string name="repair_assistant_text">Tap to choose the one that your AirPods open.</string>
     <string name="repair_notifications">Notifications are off, so the alerts that you turned on can\'t show up.</string>
+    <string name="sleep_stop">Stop when you fall asleep</string>
+    <string name="sleep_stop_after">At night, after %1$s without touching the phone</string>
+    <string name="sleep_stop_description">At night, between 10 p.m. and 10 a.m., the sound slowly goes down when you haven’t touched the phone for this long. Then what is playing is paused, and the screen turns off. Touch or move the phone to go on.</string>
+    <string name="sleep_card_title">Are you asleep?</string>
+    <string name="sleep_card_text">This stops in %1$d s. Touch the screen to go on.</string>
+    <string name="sleep_card_continue">Keep playing</string>
+    <string name="hours">%1$d h</string>
+    <string name="recording_failed">The recording stopped, it can’t be saved. The storage may be full.</string>
+    <string name="sleep_stop_try">Try it now</string>
 </resources>

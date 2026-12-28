@@ -177,6 +177,17 @@ class PrivilegedUserService @Keep constructor() : IPrivilegedService.Stub() {
         false
     }
 
+    override fun getIdleTimeMs(): Long = UserActivity.idleTime()
+
+    override fun pauseMedia() {
+        val identity = Binder.clearCallingIdentity()
+        try {
+            PlayingMedia.pause()
+        } finally {
+            Binder.restoreCallingIdentity(identity)
+        }
+    }
+
     override fun openActivity(component: String): Boolean = try {
         val process = ProcessBuilder(
             "am", "start", "-a", Intent.ACTION_MAIN, "-c", Intent.CATEGORY_LAUNCHER, "-f", OPEN_FLAGS, "-n", component

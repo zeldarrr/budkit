@@ -32,6 +32,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
@@ -130,14 +131,14 @@ object Repairs {
 private fun Context.isUnlocked() = getSystemService(PowerManager::class.java).isInteractive &&
     !getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
-private suspend fun Context.awaitUnlocked() = callbackFlow {
+/** Not if it already is: whatever is on the screen then would be hidden. */
+private suspend fun Context.awaitUnlock() = callbackFlow {
     val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             trySend(Unit)
         }
     }
     registerReceiver(receiver, IntentFilter(Intent.ACTION_USER_PRESENT))
-    if (isUnlocked()) trySend(Unit)
     awaitClose { unregisterReceiver(receiver) }
 }.first()
 
@@ -146,13 +147,19 @@ private suspend fun Context.awaitUnlocked() = callbackFlow {
  * notifications there's no way to say it, so it opens Shizuku the next time that the phone is used.
  */
 class ShizukuWatcher(private val context: Context, private val scope: CoroutineScope) {
-    private var wasSaid = false
+    private val preferences = context.getSharedPreferences("shizuku_watcher", Context.MODE_PRIVATE)
+    private val boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+
+    /** Once for each start of the phone, no matter how often the app starts. */
+    private var wasSaid: Boolean
+        get() = preferences.getInt(PREF_SAID_AT_BOOT, -1) == boot
+        set(value) = preferences.edit { if (value) putInt(PREF_SAID_AT_BOOT, boot) else remove(PREF_SAID_AT_BOOT) }
 
     fun observe(device: AppleDevice) = scope.keepRunning {
         combine(device.aacpReady, device.settings, ShizukuManager.status) { isReady, settings, status ->
             Triple(isReady, settings.featuresOfShizuku(), status == ShizukuStatus.READY)
         }.distinctUntilChanged().collectLatest { (isReady, features, isRepaired) ->
-            if (isRepaired) wasSaid = false
+            if (isRepaired && wasSaid) wasSaid = false
             // it stays there while the AirPods are away, there is still something to do
             if (isRepaired || (isReady && features.isEmpty())) return@collectLatest Repairs.cancel(context, Need.SHIZUKU)
             if (!isReady || wasSaid) return@collectLatest
@@ -160,8 +167,8 @@ class ShizukuWatcher(private val context: Context, private val scope: CoroutineS
             delay(GRACE)
             if (ShizukuManager.wasOpened) return@collectLatest
             if (!Repairs.canNotify(context)) {
-                context.awaitUnlocked()
-                context.getSystemService(AudioManager::class.java).isInCall.first { !it }
+                val isInCall = context.getSystemService(AudioManager::class.java).isInCall
+                do context.awaitUnlock() while (isInCall.first())
                 // the app may have done it in the meantime
                 if (ShizukuManager.wasOpened) return@collectLatest
             }
@@ -173,5 +180,6 @@ class ShizukuWatcher(private val context: Context, private val scope: CoroutineS
 
     private companion object {
         val GRACE = 20.seconds
+        const val PREF_SAID_AT_BOOT = "said_at_boot"
     }
 }

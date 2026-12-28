@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,7 +49,10 @@ class AppleDevice(
     override val context: Context,
     override val bluetoothAdapter: BluetoothAdapter,
     override val bluetoothDevice: BluetoothDevice,
-    currentState: ConnectionState
+    currentState: ConnectionState,
+    /** For what waits for AirPods. Tests have their own, with a clock that they move forward. */
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val gestureDetector: GestureDetector = GestureDetector()
 ) : Device<AppleState, AppleSettings, AppleMetadata> {
     override val macAddress = MacAddress(bluetoothDevice.address)
     private val _state = MutableStateFlow(AppleState())
@@ -145,14 +149,8 @@ class AppleDevice(
         if (!_microphoneFrames.tryEmit(frame)) Log.w("AppleDevice", "mic frame buffer full, dropped ts=${frame.timestamp}")
     }
 
-    val aacp = AACPManager(this)
-    val att = ATTManager(this)
-
-
-    // ik, probably wrong place. TODO
-    private val gestureDetector by lazy {
-        GestureDetector()
-    }
+    val aacp = AACPManager(this, dispatcher)
+    val att = ATTManager(this, dispatcher)
 
     init {
         updateMetadata {
@@ -173,8 +171,13 @@ class AppleDevice(
 
         aacp.connect() // && att.connect()
 
+        // disconnect() was called before there was something to close
+        if (isDisconnectedOnPurpose) aacp.disconnect()
+
         // it may already be over
         _connectionState.value = if (aacp.isConnected) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED
+        // or just when this was written
+        if (!aacp.isConnected) _connectionState.value = ConnectionState.DISCONNECTED
         _connectionNumber.update {
             it + 1
         }
@@ -262,7 +265,7 @@ class AppleDevice(
      * what was chosen here.
      */
     fun restoreChosenControls() {
-        val announced = state.value.controlStates.keys
+        val announced = aacp.announcedControls
         val chosen = settings.value.chosenControls.toMutableMap()
         if (BaseCapability.LISTENING_MODE in AirPodsSpecs.getSpec(metadata.value.model).baseCapabilities) {
             chosen[ControlCommandIdentifier.LISTENING_MODE_CONFIGS] = listeningModeCycle
@@ -305,7 +308,7 @@ class AppleDevice(
 
     // can't use att notifications; keeping ATT connected causes airpods to disconnect every few seconds for some reason
     // we will poll the characteristic every 1 seconds instead.
-    fun observeATTCharacteristic(handle: ATTHandle): Job = CoroutineScope(Dispatchers.IO).launch {
+    fun observeATTCharacteristic(handle: ATTHandle): Job = CoroutineScope(dispatcher).launch {
         while (true) {
             readATTCharacteristic(handle)?.let { updateATTState(handle, it) }
             delay(1000.milliseconds)
@@ -373,16 +376,16 @@ class AppleDevice(
 
     fun renameDevice(newName: String) {
         aacp.sendRename(newName)
-        _metadata.update {
-            it.copy(name = newName)
-        }
     }
 
     /** What needs the movements of the head now, with the longest interval between two reports that it accepts. */
     private val headTrackingUsers = ConcurrentHashMap<Any, Duration>()
 
+    // 0x810023 for 81.2675..., which is 8.1. Its first digit in base 10 is the same until 0x989680, which starts with 1
     private val firmware: Int
-        get() = metadata.value.version3.firstOrNull()?.digitToIntOrNull() ?: 8
+        get() = metadata.value.version3.let { version ->
+            version.toIntOrNull()?.shr(20)?.takeIf { it > 0 } ?: version.firstOrNull()?.digitToIntOrNull() ?: 8
+        }
 
     private val headTrackingService: SensorServiceType
         get() = when (metadata.value.model) {
@@ -433,20 +436,22 @@ class AppleDevice(
         startHeadTracking(user)
         return try {
             suspendCancellableCoroutine { continuation ->
+                // the last one that waits is the one that gets it
                 gestureDetector.stopDetection()
-                detectHeadGestures { if (continuation.isActive) continuation.resume(it) }
+                detectHeadGestures(user) { if (continuation.isActive) continuation.resume(it) }
             }
         } finally {
-            gestureDetector.stopDetection()
+            stopDetectingHeadGestures(user)
             stopHeadTracking(user)
         }
     }
 
-    fun stopDetectingHeadGestures() = gestureDetector.stopDetection()
+    /** Does nothing when another one detects them by now, like a call that started to ring. */
+    fun stopDetectingHeadGestures(user: Any) = gestureDetector.stopDetection(user)
 
-    /** Only the last one that asks gets them. The reports have to be on. */
-    fun detectHeadGestures(callback: (Boolean) -> Unit) {
-        val started = gestureDetector.startDetection(HeadTracking.motionReport, callback)
+    /** Only one at a time gets them, and [awaitHeadGesture] comes first. The reports have to be on. */
+    fun detectHeadGestures(user: Any, callback: (Boolean) -> Unit) {
+        val started = gestureDetector.startDetection(user, HeadTracking.motionReport, callback)
         if (!started) {
             Log.w(TAG, "Failed to start gesture detection, probably because already running.")
         }

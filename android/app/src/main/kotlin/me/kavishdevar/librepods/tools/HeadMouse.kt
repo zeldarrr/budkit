@@ -34,6 +34,7 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -135,7 +136,8 @@ class HeadMouse(private val device: AppleDevice, private val host: BluetoothDevi
                 return stayOnError()
             }
 
-            coroutineScope {
+            // Without it, when Bluetooth is turned off for example, there's nothing left to move
+            whileRegistered {
                 if (a2dp != null) launch { keepSoundHere(context, a2dp) }
                 launch { stayConnected(hid) }
                 launch { device.keepReportingHead(20.milliseconds) }
@@ -165,6 +167,13 @@ class HeadMouse(private val device: AppleDevice, private val host: BluetoothDevi
             adapter.closeProfileProxy(BluetoothProfile.HID_DEVICE, hid)
             if (a2dp != null) adapter.closeProfileProxy(BluetoothProfile.A2DP, a2dp)
         }
+    }
+
+    private suspend fun whileRegistered(block: suspend CoroutineScope.() -> Unit) = coroutineScope {
+        val work = launch(block = block)
+        isRegistered.first { !it }
+        Log.i(TAG, "the phone isn't a mouse anymore")
+        work.cancel()
     }
 
     private suspend fun BluetoothAdapter.proxy(context: Context, profile: Int, onLost: () -> Unit = {}): BluetoothProfile? {

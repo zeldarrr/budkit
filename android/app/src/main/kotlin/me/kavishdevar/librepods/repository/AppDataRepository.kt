@@ -4,12 +4,12 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,11 +40,10 @@ class AppDataRepository(
         scope.launch {
             _settings.value = read { settingsDao.get() } ?: AppSettingsEntity()
             _state.value = read { stateDao.get() } ?: AppStateEntity()
+            // before anyone can change them
+            launch(start = CoroutineStart.UNDISPATCHED) { _settings.saveChanges(settingsDao::upsert) }
+            launch(start = CoroutineStart.UNDISPATCHED) { _state.saveChanges(stateDao::upsert) }
             initialized.complete(Unit)
-
-            // one after the other, so that the last change is always the one that stays
-            launch { _settings.drop(1).collect { settingsDao.upsert(it) } }
-            launch { _state.drop(1).collect { stateDao.upsert(it) } }
         }
     }
 
@@ -70,6 +69,12 @@ class AppDataRepository(
     suspend fun resetAppSettings() {
         val settings = AppSettingsEntity()
         _settings.value = settings
-        withContext(Dispatchers.IO) { settingsDao.upsert(settings) }
+        try {
+            withContext(Dispatchers.IO) { settingsDao.upsert(settings) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("AppDataRepository", "couldn't save the default settings", e)
+        }
     }
 }

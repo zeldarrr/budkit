@@ -39,6 +39,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import java.io.IOException
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -121,6 +122,8 @@ import me.kavishdevar.librepods.presentation.overlays.IslandInfo
 import me.kavishdevar.librepods.presentation.overlays.IslandType
 import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.ProximityCardWindow
+import me.kavishdevar.librepods.repository.saveChanges
+import me.kavishdevar.librepods.sleep.SleepGuard
 import me.kavishdevar.librepods.link.LinkPublisher
 import me.kavishdevar.librepods.repair.Need
 import me.kavishdevar.librepods.repair.Repairs
@@ -246,6 +249,15 @@ class LibrePodsService: Service() {
 
     private val proximityCardWindow: ProximityCardWindow by lazy {
         (application as LibrePodsApplication).proximityCardWindow
+    }
+
+    private val sleepGuard by lazy {
+        SleepGuard(
+            context = this,
+            scope = serviceCoroutineScope,
+            card = (application as LibrePodsApplication).sleepCardWindow,
+            headphones = { devices.value.keys.mapTo(mutableSetOf()) { it.value } }
+        )
     }
 
     private val sceneAutomation by lazy { SceneAutomation(this, serviceCoroutineScope) }
@@ -417,6 +429,8 @@ class LibrePodsService: Service() {
         startForegroundNotification()
 
         observeAppSettings()
+        sleepGuard.observeTrials()
+        sleepGuard.observe(appDataRepository.settings.map { settings -> settings.sleepStopMinutes.takeIf { it > 0 }?.minutes })
 
         registerBluetoothReceivers()
 
@@ -476,6 +490,8 @@ class LibrePodsService: Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // it isn't allowed when another app needed the service first, without opening this one
+        if (!isInForeground) startForegroundNotification()
         // the permissions may have been given since the last time
         observeCalls()
 
@@ -645,7 +661,8 @@ class LibrePodsService: Service() {
                         delay((schedule.nextAttemptAt - uptime()).coerceAtLeast(1.seconds))
                         if (device.isDisconnectedOnPurpose || device.macAddress !in devices.value) return@collectLatest
                         val isWanted = device.isLinkUp || device.shouldConnectFromNearby() &&
-                            System.currentTimeMillis() - device.state.value.lastDisconnected > 5_000
+                            // the clock of the phone can also go back
+                            System.currentTimeMillis() - device.state.value.lastDisconnected !in 0..5_000
                         // the next change tells when there's something to do
                         if (isWanted || !device.shouldConnectFromNearby()) {
                             if (isWanted) {
@@ -740,14 +757,10 @@ class LibrePodsService: Service() {
             return
         }
 
-        bondedDevices.forEach { bluetoothDevice ->
-            if (MacAddress(bluetoothDevice.address) in devices.value) return@forEach
-            val device = addDevice(bluetoothDevice) ?: return@forEach
-            onConnectionEvent {
-                prepare(device)
-                if (device.isLinkUp) device.connect()
-            }
-        }
+        val newDevices = bondedDevices.filter { MacAddress(it.address) !in devices.value }.mapNotNull { addDevice(it) }
+        // Connecting can take long. What the user changes before their settings are there would be replaced.
+        newDevices.forEach { device -> onConnectionEvent { prepare(device) } }
+        newDevices.forEach { device -> onConnectionEvent { if (device.isLinkUp) device.connect() } }
     }
 
     private fun addDevice(bluetoothDevice: BluetoothDevice): Device<*, *, *>? {
@@ -1179,7 +1192,11 @@ class LibrePodsService: Service() {
                     Log.d(TAG, "recording state: ${state.recordingState}")
                     if (previousState.recordingState.isRecording && !state.recordingState.isRecording) {
                         previousState.recordingState.recording?.let { recording ->
-                            wavWriters.remove(recording)?.close()
+                            try {
+                                wavWriters.remove(recording)?.close()
+                            } catch (e: IOException) {
+                                Log.e(TAG, "couldn't finish ${recording.file}", e)
+                            }
                         }
                     } else if (!previousState.recordingState.isRecording && state.recordingState.isRecording) {
                         state.recordingState.recording?.let { recording ->
@@ -1188,6 +1205,7 @@ class LibrePodsService: Service() {
                                 wavWriters[recording] = wavWriter
                             } catch (e: Exception) {
                                 Log.e(TAG, "Failed to create WavWriter for recording: ${recording.file}", e)
+                                stopFailedRecording(device)
                             }
                         }
                     } else {
@@ -1368,6 +1386,7 @@ class LibrePodsService: Service() {
                     lastPause = TimeSource.Monotonic.markNow()
                     Log.i(TAG, "paused the media, ${device.macAddress.toRedactedString()} detected sleep")
                     showSleepNotification(device)
+                    if (appDataRepository.settings.value.sleepStopMinutes > 0) sleepGuard.onSleepDetected()
                 }
             }
         }
@@ -1441,35 +1460,31 @@ class LibrePodsService: Service() {
 
     fun observeAppleSettings(device: AppleDevice) {
         keepRunning {
-            var previousSettings = device.settings.value
-
-            device.settings.collect { settings ->
-                if (settings != previousSettings) {
-                    Log.i(TAG, "settings changed for device ${device.macAddress.toRedactedString()}")
-                    appleRepository.saveSettings(device.macAddress, settings)
-                }
-                previousSettings = settings
+            device.settings.saveChanges { settings ->
+                Log.i(TAG, "settings changed for device ${device.macAddress.toRedactedString()}")
+                appleRepository.saveSettings(device.macAddress, settings)
             }
         }
     }
 
     fun observeAppleMetadata(device: AppleDevice) {
         keepRunning {
-            var previousMetadata = device.metadata.value
+            device.metadata.saveChanges { metadata ->
+                Log.i(TAG, "metadata changed for device ${device.macAddress.toRedactedString()}")
+                appleRepository.saveMetadata(device.macAddress, metadata)
 
-            device.metadata.collect { metadata ->
-                if (metadata != previousMetadata) {
-                    Log.i(TAG, "metadata changed for device ${device.macAddress.toRedactedString()}")
-                    appleRepository.saveMetadata(device.macAddress, metadata)
+                setAppleBluetoothMetadata(device)
 
-                    setAppleBluetoothMetadata(device)
-
-                    // renames it
-                    createNotificationChannel(device)
-                }
-                previousMetadata = metadata
+                // renames it
+                createNotificationChannel(device)
             }
         }
+    }
+
+    /** What was recorded until then stays. */
+    private fun stopFailedRecording(device: AppleDevice) {
+        device.stopRecording()
+        Handler(Looper.getMainLooper()).post { Toast.makeText(this, R.string.recording_failed, Toast.LENGTH_LONG).show() }
     }
 
     fun observeAppleMicrophoneFrames(device: AppleDevice) {
@@ -1485,7 +1500,13 @@ class LibrePodsService: Service() {
                     intercom?.onAudio(pcm)
 
                     if (recordingState.isRecording) {
-                        wavWriters[recordingState.recording]?.write(pcm)
+                        try {
+                            wavWriters[recordingState.recording]?.write(pcm)
+                        } catch (e: IOException) {
+                            Log.e(TAG, "couldn't go on with ${recordingState.recording?.file}", e)
+                            stopFailedRecording(device)
+                            return@decode
+                        }
 
                         device.updateMicrophoneState {
                             val packetsReceived = it.packetsReceived + 1
@@ -1660,6 +1681,8 @@ class LibrePodsService: Service() {
         }
     }
 
+    private var isInForeground = false
+
     fun startForegroundNotification() {
         val disconnectedNotificationChannel = NotificationChannel(
             "foreground_service_status",
@@ -1722,6 +1745,10 @@ class LibrePodsService: Service() {
 
         try {
             startForeground(1, notification)
+            isInForeground = true
+        } catch (e: IllegalStateException) {
+            // it goes on for as long as the other app needs it
+            Log.w(TAG, "not allowed to stay in the background yet", e)
         } catch (e: SecurityException) {
             // Without the permission to use Bluetooth, there's nothing to do. Android would close the app if this stayed
             Log.e(TAG, "couldn't start", e)
@@ -1851,7 +1878,11 @@ class LibrePodsService: Service() {
                 Log.d(TAG, "waiting for the audio of ${device.macAddress.toRedactedString()}")
                 withTimeoutOrNull(MAX_AUDIO_CONNECTION_TIME) { awaitAudioOutput(device) } ?: return@launch
             }
-            MediaController.sendPlay()
+            // they may have been put on to answer a call
+            if (MediaController.isWaitingToResume) {
+                getSystemService(AudioManager::class.java).isInCall.first { !it }
+                MediaController.sendPlay()
+            }
             MediaController.iPausedTheMedia = false
         }
     }

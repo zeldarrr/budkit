@@ -35,11 +35,13 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import android.util.Log
@@ -67,12 +69,13 @@ data class PlayerState(
  * The player, for the pages of the app. The service isn't even started until there's something to play: until then, this
  * shows where the user left off.
  */
-class PlayerConnection(private val context: Context, scope: CoroutineScope, private val store: MusicStore, private val library: StateFlow<Library>) {
+class PlayerConnection(private val context: Context, private val scope: CoroutineScope, private val store: MusicStore, private val library: StateFlow<Library>) {
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private val waiting = mutableListOf<(MediaController) -> Unit>()
     private val current = MutableStateFlow<PlayerState?>(null)
     private var queueVersion = 0
+    private var starting: Job? = null
 
     /** Null when nothing was ever played. */
     val state: StateFlow<PlayerState?> = combine(current, store.data, library) { current, data, library ->
@@ -109,10 +112,12 @@ class PlayerConnection(private val context: Context, scope: CoroutineScope, priv
 
     /** While the app is on the screen. */
     fun start() {
-        if (MusicService.isRunning) withPlayer {}
+        // it may start later, for a song that is opened from another app
+        starting = scope.launch { MusicService.isRunning.collect { if (it) withPlayer {} } }
     }
 
     fun stop() {
+        starting?.cancel()
         waiting.clear()
         controller?.removeListener(listener)
         controller = null
@@ -184,8 +189,21 @@ class PlayerConnection(private val context: Context, scope: CoroutineScope, priv
         store.saveQueue(SavedQueue())
     }
 
-    fun next() = withQueue { it.seekToNextMediaItem() }
-    fun previous() = withQueue { it.seekToPrevious() }
+    fun next() = withQueue { player ->
+        player.seekToNextMediaItem()
+        player.recover()
+    }
+
+    fun previous() = withQueue { player ->
+        player.seekToPrevious()
+        player.recover()
+    }
+
+    /** It stops for good at a song that can't be played, until it's told to prepare another one. */
+    private fun Player.recover() {
+        if (playerError != null) prepare()
+    }
+
     fun seekTo(position: Long) = withQueue { it.seekTo(position) }
     fun toggleShuffle() = withQueue { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     fun nextRepeatMode() = withQueue {

@@ -57,4 +57,9 @@ interface IPrivilegedService {
 
     // The apps that are playing media now, which others can't know
     int[] getPlayingUids() = 17;
+
+    // Since the last touch or press of a button, -1 when it's unknown
+    long getIdleTimeMs() = 18;
+    // Only the apps that are playing
+    void pauseMedia() = 19;
 }

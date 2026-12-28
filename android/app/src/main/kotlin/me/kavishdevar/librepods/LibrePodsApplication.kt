@@ -21,6 +21,7 @@ import me.kavishdevar.librepods.findmy.LastPlaces
 import me.kavishdevar.librepods.guide.GuideStore
 import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.ProximityCardWindow
+import me.kavishdevar.librepods.presentation.overlays.SleepCardWindow
 import me.kavishdevar.librepods.repository.AppDataRepository
 import me.kavishdevar.librepods.repository.AppleRepository
 import me.kavishdevar.librepods.repository.HeartRateRepository
@@ -66,6 +67,9 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
     lateinit var proximityCardWindow: ProximityCardWindow
         private set
 
+    lateinit var sleepCardWindow: SleepCardWindow
+        private set
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
@@ -87,12 +91,14 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
 
         islandWindow = IslandWindow(applicationContext, appDataRepository.settings.value)
         proximityCardWindow = ProximityCardWindow(applicationContext, appDataRepository.settings.value)
+        sleepCardWindow = SleepCardWindow(applicationContext, appDataRepository.settings.value)
 
         scope.launch {
             LibrePodsAccessibilityService.instance.collect {
                 Log.d("LibrePodsApplication", "LibrePodsAccessibilityService instance: $it")
                 islandWindow.updateContext(it?: applicationContext)
                 proximityCardWindow.updateContext(it?: applicationContext)
+                sleepCardWindow.updateContext(it ?: applicationContext)
             }
         }
 
@@ -100,6 +106,7 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
             appDataRepository.settings.collect {
                 islandWindow.updateSettings(it)
                 proximityCardWindow.updateSettings(it)
+                sleepCardWindow.updateSettings(it)
             }
         }
 

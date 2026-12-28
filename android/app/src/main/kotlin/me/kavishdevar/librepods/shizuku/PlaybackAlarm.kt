@@ -35,10 +35,14 @@ internal class PlaybackAlarm(private val appUid: Int) : AutoCloseable {
     private val changed = lock.newCondition()
     private var isClosed = false
 
-    /** Whether another app plays media, even if it's silent. */
     @Volatile
-    var isRinging = false
-        private set
+    private var hasPlayer = false
+
+    /**
+     * Whether another app plays media, even if it's silent. Not when its player only waits, for the network for example:
+     * that can last for the whole night, and Android doesn't count it as music.
+     */
+    val isRinging get() = hasPlayer && audioManager.isMusicActive
 
     private val callback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) = update(configs)
@@ -51,14 +55,16 @@ internal class PlaybackAlarm(private val appUid: Int) : AutoCloseable {
 
     private fun update(configurations: List<AudioPlaybackConfiguration>) = lock.withLock {
         // the player of this app places its sound by itself
-        isRinging = configurations.any { it.isPlaying() && !it.isOf(appUid) }
+        hasPlayer = configurations.any { it.isPlaying() && !it.isOf(appUid) }
         changed.signalAll()
     }
 
     /** Returns when something plays, or when this is closed. */
     fun await() = lock.withLock {
         while (!isClosed && !isRinging) {
-            val isWoken = changed.await(CHECK_INTERVAL.inWholeMilliseconds, java.util.concurrent.TimeUnit.MILLISECONDS)
+            // nothing tells when a player is done waiting
+            val interval = if (hasPlayer) WAITING_CHECK_INTERVAL else CHECK_INTERVAL
+            val isWoken = changed.await(interval.inWholeMilliseconds, java.util.concurrent.TimeUnit.MILLISECONDS)
             // In case Android didn't tell about a player. This costs nothing when the phone sleeps: it doesn't wake it up
             if (!isWoken && audioManager.isMusicActive) update(audioManager.activePlaybackConfigurations)
         }
@@ -74,5 +80,6 @@ internal class PlaybackAlarm(private val appUid: Int) : AutoCloseable {
 
     private companion object {
         val CHECK_INTERVAL = 5.seconds
+        val WAITING_CHECK_INTERVAL = 1.seconds
     }
 }

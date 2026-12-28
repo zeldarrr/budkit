@@ -33,7 +33,7 @@ BudKit starts from the `android/rewrite` branch of LibrePods, at commit [`622161
 | **Sound guide** | – | Walk with sounds that come from where you have to turn. Works on its own, or follows Google Maps or Vela |
 | **Losing them** | – | An alert when a bud falls, with the place on a map, another one when you leave them behind, and a page to find them |
 | **Stem** | Press and hold | Double and triple press; taking photos without root |
-| **Sleep** | – | Pauses when AirPods notice that you fell asleep |
+| **Sleep** | – | Pauses when AirPods notice that you fell asleep. At night, also without them: when nobody touched the phone for a while, the sound goes down, then it pauses and turns the screen off |
 | **Other apps** | – | 31 [AppFunctions](https://developer.android.com/ai/appfunctions), so that assistants can control your AirPods, if you allow it |
 | **Hearing aid, transparency, equalizer** | All of it | Only the design |
 

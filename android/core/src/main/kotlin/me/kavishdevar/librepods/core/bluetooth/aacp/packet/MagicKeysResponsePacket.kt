@@ -6,6 +6,7 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.types.MessageOpcode
 import me.kavishdevar.librepods.core.devices.PacketDestination
 
 private const val TAG = "MagicKeyResponsePacket"
+private const val KEY_SIZE = 16 // AES-128
 
 data class MagicKeyResponsePacket(
     val magicKeys: Map<MagicKeyType, ByteArray>,
@@ -32,7 +33,7 @@ data class MagicKeyResponsePacket(
                     throw IllegalArgumentException("Data array too short to parse Proximity Keys Response")
                 }
                 val keyType = payload[offset]
-                val keyLength = payload[offset + 2].toInt()
+                val keyLength = payload[offset + 2].toInt() and 0xFF
                 Log.d(TAG, "Key Type: ${keyType.toString(16)}, Key Length: $keyLength")
                 offset += 4
                 if (offset + keyLength > payload.size) {
@@ -41,7 +42,9 @@ data class MagicKeyResponsePacket(
                 val key = ByteArray(keyLength)
                 System.arraycopy(payload, offset, key, 0, keyLength)
                 try {
-                    keys[MagicKeyType.fromByte(keyType)] = key
+                    val type = MagicKeyType.fromByte(keyType)
+                    // nothing could be read with another one
+                    if (keyLength == KEY_SIZE) keys[type] = key else Log.w(TAG, "$type has $keyLength bytes, ignoring it")
                 } catch (e: Exception) {
                     Log.e(TAG, "incorrect key type received: $keyType", e)
                 }

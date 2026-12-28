@@ -21,8 +21,8 @@ package me.kavishdevar.librepods.core.bluetooth.att
 import android.bluetooth.BluetoothSocket
 import android.os.ParcelUuid
 import android.util.Log
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -42,7 +42,8 @@ enum class ATTHandle(val value: Int) {
 
 // AirPods drop the whole connection every few seconds if ATT is kept open, so every operation uses a short-lived socket
 class ATTManager(
-    private val device: Device<*, *, *>
+    private val device: Device<*, *, *>,
+    private val dispatcher: CoroutineDispatcher
 ) {
     private val macParts = device.macAddress.value.split(":")
     private val TAG = "ATTManager[${macParts[0]}:${macParts[1]}:${macParts[2]}]"
@@ -67,7 +68,7 @@ class ATTManager(
     } ?: false
 
     private suspend fun <T> withSocket(block: (BluetoothSocket) -> T): T? = mutex.withLock {
-        withContext(Dispatchers.IO) {
+        withContext(dispatcher) {
             val socket = try {
                 device.createSocket(ParcelUuid.fromString("00000000-0000-0000-0000-000000000000"), PSM_ATT)
             } catch (e: Exception) {

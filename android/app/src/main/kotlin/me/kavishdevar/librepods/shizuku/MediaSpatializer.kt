@@ -175,7 +175,7 @@ class MediaSpatializer(
         val equalizerProcessor = EqProcessor()
         val samples = ShortArray(READ_FRAMES * 2)
         val silence = ShortArray(READ_FRAMES * 2)
-        var silentFrames = 0
+        var silentFrames = 0L
         var underruns = 0
         var framesUntilMeasure = 0
 
@@ -203,12 +203,13 @@ class MediaSpatializer(
                     track.pause()
                     speakerGuard.onStop()
                 }
-                if (silentFrames > SLEEP_AFTER_FRAMES && !alarm.isRinging) {
+                // only once per second, it has to ask Android
+                if (silentFrames > SLEEP_AFTER_FRAMES && silentFrames % SAMPLE_RATE < frames && !alarm.isRinging) {
                     // Android keeps the phone awake for as long as something records, and the sound still comes here without it
                     record.stop()
                     alarm.await()
                     if (closed) return
-                    silentFrames = SAMPLE_RATE
+                    silentFrames = SAMPLE_RATE.toLong()
                     head.restart()
                     record.startRecording()
                 }

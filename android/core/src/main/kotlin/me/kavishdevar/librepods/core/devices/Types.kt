@@ -20,13 +20,13 @@ enum class BatteryComponent {
     HEADSET;
 
     companion object {
-        fun fromAirPodsByte(value: Byte): BatteryComponent {
+        fun fromAirPodsByteOrNull(value: Byte): BatteryComponent? {
             return when (value.toInt()) {
                 1 -> HEADSET
                 4 -> LEFT
                 2 -> RIGHT
                 8 -> CASE
-                else -> throw IllegalArgumentException("Unknown battery component value: $value")
+                else -> null
             }
         }
     }
@@ -40,14 +40,14 @@ enum class BatteryStatus {
     OPTIMIZED_CHARGING;
 
     companion object {
-        fun fromAirPodsByte(value: Byte): BatteryStatus {
+        fun fromAirPodsByteOrNull(value: Byte): BatteryStatus? {
             return when (value.toInt()) {
                 0 -> UNKNOWN
                 1 -> CHARGING
                 2 -> NOT_CHARGING
                 4 -> DISCONNECTED
                 5 -> OPTIMIZED_CHARGING
-                else -> throw IllegalArgumentException("Unknown battery status value: $value")
+                else -> null
             }
         }
     }

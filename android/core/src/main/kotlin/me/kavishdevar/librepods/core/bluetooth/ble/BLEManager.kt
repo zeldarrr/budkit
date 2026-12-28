@@ -15,6 +15,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,9 @@ class BLEManager(
 
     irkMap: Map<MacAddress, ByteArray>,
     encKeyMap: Map<MacAddress, ByteArray>,
+
+    /** For reading the advertisements. Tests have their own, see [AppleDevice]. */
+    dispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
     companion object {
         private const val TAG = "BLEManager"
@@ -86,7 +90,7 @@ class BLEManager(
     }
 
     // the scan callbacks are called on the main thread, but each advertisement needs several AES operations
-    private val advertisementDispatcher = Dispatchers.Default.limitedParallelism(1)
+    private val advertisementDispatcher = dispatcher.limitedParallelism(1)
 
     // copies, the maps received are modified by the service
     @Volatile
@@ -421,6 +425,12 @@ class BLEManager(
         } ?: battery
     }
 
+    // from the state at the time of the change: the connection can give newer levels in the meantime
+    private fun Set<Battery>.updatedWith(batteries: Set<Battery>): Set<Battery> {
+        val updates = batteries.reuseUnchanged(this).associateBy { it.component }
+        return (filterNot { it.component in updates } + updates.values).toSet()
+    }
+
     private fun resolveDeviceMac(bleMac: MacAddress): MacAddress? {
         val devices = devices.value
         var deviceMac: MacAddress? = devices[bleMac]?.macAddress
@@ -500,7 +510,8 @@ class BLEManager(
                 BatteryComponent.RIGHT to rightByteIndex
             )) {
                 val raw = plaintext[index].toInt() and 0xFF
-                if (raw == 0xFF) continue
+                // also what a key that isn't the right one anymore gives
+                if (raw and 0x7F > 100) continue
                 val charging = raw and 0x80 != 0
                 add(
                     Battery(
@@ -524,21 +535,14 @@ class BLEManager(
         if (device != null) {
             val previousState = device.state.value
 
-            val updates = batteries.reuseUnchanged(previousState.battery).associateBy { it.component }
-            val merged = (previousState.battery.filterNot { it.component in updates } + updates.values).toSet()
-
             val budInCase = batteries.find { it.component == BatteryComponent.LEFT }?.status != BatteryStatus.CHARGING ||
                     batteries.find { it.component == BatteryComponent.LEFT }?.status != BatteryStatus.OPTIMIZED_CHARGING ||
                     batteries.find { it.component == BatteryComponent.RIGHT }?.status != BatteryStatus.CHARGING ||
                     batteries.find { it.component == BatteryComponent.RIGHT }?.status != BatteryStatus.OPTIMIZED_CHARGING
 
-            device.updateState { state ->
-                state.copy(
-                    battery = merged
-                )
-            }
+            device.updateState { state -> state.copy(battery = state.battery.updatedWith(batteries)) }
 
-            if (!previousState.battery.hasSameState(merged)) {
+            if (!previousState.battery.hasSameState(device.state.value.battery)) {
                 Log.d(
                     TAG,
                     "battery changed for ${device.macAddress.toRedactedString()}: ${device.state.value.battery.format()}"
@@ -691,16 +695,9 @@ class BLEManager(
                         val device = (devices.value[publicMac] as? AppleDevice) ?: continue
                         val previousState = device.state.value
 
-                        val updates = batteries.reuseUnchanged(previousState.battery).associateBy { it.component }
-                        val merged = (previousState.battery.filterNot { it.component in updates } + updates.values).toSet()
+                        device.updateState { state -> state.copy(battery = state.battery.updatedWith(batteries)) }
 
-                        device.updateState { state ->
-                            state.copy(
-                                battery = merged
-                            )
-                        }
-
-                        if (!previousState.battery.hasSameState(merged)) {
+                        if (!previousState.battery.hasSameState(device.state.value.battery)) {
                             Log.d(
                                 TAG,
                                 "battery changed for ${device.macAddress.toRedactedString()} from case: ${device.state.value.battery.format()}"

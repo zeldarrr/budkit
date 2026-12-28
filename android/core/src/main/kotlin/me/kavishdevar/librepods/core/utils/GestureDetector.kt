@@ -19,6 +19,7 @@
 package me.kavishdevar.librepods.core.utils
 
 import android.util.Log
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,7 +30,11 @@ import kotlinx.coroutines.withContext
 import me.kavishdevar.librepods.core.data.apple.AppleMotionReport
 import kotlin.math.abs
 
-class GestureDetector {
+/** The dispatchers are for tests, which have their own. */
+class GestureDetector(
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main
+) {
     companion object {
         private const val TAG = "GestureDetector"
 
@@ -56,31 +61,36 @@ class GestureDetector {
     private var currentHorizPeak = 0f
     private var lastFeedbackTimeMs = 0L
 
-    private var isRunning = false
+    /** Who waits for a gesture, null when nobody does. */
+    @Volatile
+    private var owner: Any? = null
     private var processingJob: Job? = null
 
     private var wasVertAboveThreshold = false
     private var wasHorizAboveThreshold = false
 
+    /** @return false when someone already waits for one */
+    @Synchronized
     fun startDetection(
+        user: Any,
         motionReports: StateFlow<AppleMotionReport?>,
         callback: (Boolean) -> Unit
     ): Boolean {
-        if (isRunning) return false
+        if (owner != null) return false
 
         Log.d(TAG, "Starting gesture detection...")
-        isRunning = true
+        owner = user
         resetState()
         GestureFeedback.prepare()
 
-        processingJob = CoroutineScope(Dispatchers.Default).launch {
+        processingJob = CoroutineScope(dispatcher).launch {
             motionReports.filterNotNull().collect { report ->
                 val result = processReport(report)
                 if (result != null) {
-                    withContext(Dispatchers.Main) {
+                    withContext(mainDispatcher) {
                         GestureFeedback.playConfirmation(result)
                         callback(result)
-                        stopDetection()
+                        stopDetection(user)
                     }
                 }
             }
@@ -88,16 +98,24 @@ class GestureDetector {
         return true
     }
 
+    /** Does nothing when someone else waits for a gesture by now. */
+    @Synchronized
+    fun stopDetection(user: Any) {
+        if (owner == user) stopDetection()
+    }
+
+    /** Whoever waits for it. */
+    @Synchronized
     fun stopDetection() {
-        if (!isRunning) return
+        if (owner == null) return
         Log.d(TAG, "Stopping gesture detection")
-        isRunning = false
+        owner = null
         processingJob?.cancel()
         processingJob = null
     }
 
     private fun processReport(report: AppleMotionReport): Boolean? {
-        if (!isRunning || report.dropped) return null
+        if (owner == null || report.dropped) return null
 
         val q = report.quaternion
         if (q[0] == 0f && q[1] == 0f && q[2] == 0f && q[3] == 1f) return null
@@ -108,7 +126,8 @@ class GestureDetector {
         val vertVel = nod
         val horizVel = -turn
 
-        if (extremes.isNotEmpty() && (now - extremes.last().timestampMs) > GESTURE_TIMEOUT_MS) {
+        // each bud has its own clock: it can go back when the other one takes over
+        if (extremes.isNotEmpty() && now - extremes.last().timestampMs !in 0..GESTURE_TIMEOUT_MS) {
             extremes.clear()
             currentVertPeak = 0f
             currentHorizPeak = 0f
@@ -186,10 +205,10 @@ class GestureDetector {
             abs(horizVel) > FEEDBACK_VELOCITY_THRESHOLD &&
                 abs(horizVel) > abs(vertVel) * DOMINANCE_RATIO
 
-        if (now - lastFeedbackTimeMs >= 200L) {
+        if (now - lastFeedbackTimeMs !in 0 until 200L) {
             if (vertAboveThreshold && !wasVertAboveThreshold) {
                 lastFeedbackTimeMs = now
-                CoroutineScope(Dispatchers.Main).launch {
+                CoroutineScope(mainDispatcher).launch {
                     GestureFeedback.playDirectional(
                         isVertical = true,
                         value = vertVel * 512.0
@@ -197,7 +216,7 @@ class GestureDetector {
                 }
             } else if (horizAboveThreshold && !wasHorizAboveThreshold) {
                 lastFeedbackTimeMs = now
-                CoroutineScope(Dispatchers.Main).launch {
+                CoroutineScope(mainDispatcher).launch {
                     GestureFeedback.playDirectional(
                         isVertical = false,
                         value = horizVel * 512.0

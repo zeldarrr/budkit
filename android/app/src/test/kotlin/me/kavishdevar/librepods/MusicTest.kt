@@ -1,5 +1,6 @@
 package me.kavishdevar.librepods
 
+import androidx.media3.common.PlaybackException
 import me.kavishdevar.librepods.music.FlacTags
 import me.kavishdevar.librepods.music.Id3Tags
 import me.kavishdevar.librepods.music.Library
@@ -7,8 +8,10 @@ import me.kavishdevar.librepods.music.LyricLine
 import me.kavishdevar.librepods.music.SavedQueue
 import me.kavishdevar.librepods.music.Track
 import me.kavishdevar.librepods.music.artistsOf
+import me.kavishdevar.librepods.music.isAboutTheFile
 import me.kavishdevar.librepods.music.parseLyrics
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -114,5 +117,15 @@ class MusicTest {
         assertEquals(listOf(stereo), library.otherVersions(surround))
         assertTrue(library.otherVersions(live).isEmpty())
         assertEquals(stereo, library.byId[1])
+    }
+
+    @Test
+    fun `only a song that can't be played is skipped`() {
+        assertTrue(isAboutTheFile(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND))
+        assertTrue(isAboutTheFile(PlaybackException.ERROR_CODE_IO_NO_PERMISSION))
+        assertTrue(isAboutTheFile(PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED))
+        assertTrue(isAboutTheFile(PlaybackException.ERROR_CODE_DECODING_FAILED))
+        assertFalse(isAboutTheFile(PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED))
+        assertFalse(isAboutTheFile(PlaybackException.ERROR_CODE_UNSPECIFIED))
     }
 }

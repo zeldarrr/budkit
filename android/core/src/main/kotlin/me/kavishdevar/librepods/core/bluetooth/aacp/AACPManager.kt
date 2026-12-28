@@ -20,9 +20,10 @@ package me.kavishdevar.librepods.core.bluetooth.aacp
 
 import android.bluetooth.BluetoothSocket
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.util.Log
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -72,12 +73,13 @@ import me.kavishdevar.librepods.core.utils.HeadTracking
 import me.kavishdevar.librepods.core.utils.debugLog
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-class AACPManager(private val device: AppleDevice) {
+class AACPManager(private val device: AppleDevice, private val dispatcher: CoroutineDispatcher) {
     private val macParts = device.macAddress.value.split(":")
     private val TAG = "AACPManager[${macParts[0]}:${macParts[1]}:${macParts[2]}]"
 
@@ -92,6 +94,15 @@ class AACPManager(private val device: AppleDevice) {
 
     private val connectAnswers = Channel<Int>(Channel.CONFLATED)
     private val hasReceivedData = MutableStateFlow(false)
+
+    @Volatile
+    private var initialization: Job? = null
+
+    private val _announcedControls = ConcurrentHashMap.newKeySet<ControlCommandIdentifier>()
+
+    /** What AirPods said during this connection. The state can also have what was saved from an earlier one. */
+    val announcedControls: Set<ControlCommandIdentifier>
+        get() = _announcedControls
 
     /**
      * AirPods sometimes ignore or refuse this while they are waking up, and then never send anything, although they are
@@ -144,10 +155,11 @@ class AACPManager(private val device: AppleDevice) {
         // now, so that disconnect() can interrupt it
         this.socket = socket
         hasReceivedData.value = false
+        _announcedControls.clear()
         connectAnswers.tryReceive()
 
         // connecting doesn't always time out by itself, and the connections of the other devices wait for this one
-        val watchdog = CoroutineScope(Dispatchers.IO).launch {
+        val watchdog = CoroutineScope(dispatcher).launch {
             delay(CONNECT_TIMEOUT)
             Log.w(TAG, "connecting takes too long, giving up")
             closeQuietly(socket)
@@ -171,8 +183,11 @@ class AACPManager(private val device: AppleDevice) {
         }
         Log.i(TAG, "connected!")
 
-        CoroutineScope(Dispatchers.IO).launch { receive(socket) }
-        CoroutineScope(Dispatchers.IO).launch { initialize(socket) }
+        CoroutineScope(dispatcher).launch { receive(socket) }
+        val initialization = CoroutineScope(dispatcher).launch { initialize(socket) }
+        this.initialization = initialization
+        // disconnect() was called before it could know about it
+        if (this.socket !== socket) initialization.cancel()
         return true
     }
 
@@ -361,6 +376,8 @@ class AACPManager(private val device: AppleDevice) {
 
                 Log.i(TAG, "Received control command: ${controlCommand.identifier}, value: ${controlCommand.value.toHexString()}")
 
+                _announcedControls += controlCommand.identifier
+
                 if (listeningModeRequest.isOutdated(controlCommand)) {
                     Log.d(TAG, "the mode is still the one from before the change")
                 } else device.updateState {
@@ -440,8 +457,9 @@ class AACPManager(private val device: AppleDevice) {
                 val packet = MagicKeyResponsePacket.parse(packet)
 
                 device.updateState { state ->
+                    // an answer without some of them doesn't mean that they changed
                     state.copy(
-                        magicKeys = packet.magicKeys.mapValues { (type, key) ->
+                        magicKeys = state.magicKeys + packet.magicKeys.mapValues { (type, key) ->
                             state.magicKeys[type]?.takeIf { it.contentEquals(key) } ?: key
                         }
                     )
@@ -457,7 +475,7 @@ class AACPManager(private val device: AppleDevice) {
             MessageOpcode.STEM_PRESS -> {
                 val packet = StemPressPacket.parse(packet)
 
-                CoroutineScope(Dispatchers.IO).launch {
+                CoroutineScope(dispatcher).launch {
                     device.emitEvent(
                         AppleEvent.StemPress(
                             pressType = packet.stemPressType,
@@ -479,7 +497,7 @@ class AACPManager(private val device: AppleDevice) {
                 Log.i(TAG, "sleep detection update, asleep: $asleep, payload: ${payload.toHexString()}")
 
                 if (asleep) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                    CoroutineScope(dispatcher).launch {
                         device.emitEvent(AppleEvent.SleepDetected)
                     }
                 }
@@ -553,7 +571,7 @@ class AACPManager(private val device: AppleDevice) {
                 debugLog("AACPManager") { "Smart Routing Response: $packetString" }
                 Log.i(TAG, "Smart Routing Response from ${sender.redactMac()}, type: ${device.state.value.connectedDevices.find { it.macAddress.value == sender }?.type}")
                 if (packetString.contains("SetOwnershipToFalse")) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                    CoroutineScope(dispatcher).launch {
                         device.emitEvent(
                             AppleEvent.OwnershipToFalseRequest(
                                 sender = sender,
@@ -563,7 +581,7 @@ class AACPManager(private val device: AppleDevice) {
                     }
                 }
                 if (packetString.contains("ShowNearbyUI")) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                    CoroutineScope(dispatcher).launch {
                         device.emitEvent(
                             AppleEvent.ShowNearbyUi(
                                 sender = sender
@@ -717,9 +735,16 @@ class AACPManager(private val device: AppleDevice) {
     private inner class ListeningModeRequest {
         private var requested: ByteArray? = null
         private var timeout: Job? = null
+        private var startedAt = -LISTENING_MODE_CHANGE_DURATION.inWholeMilliseconds
+
+        /** They still go through each of the modes requested before, so the first answer with the right one isn't the last one. */
+        private var isOneOfSeveral = false
 
         @Synchronized
         fun start(value: ByteArray) {
+            val now = SystemClock.elapsedRealtime()
+            isOneOfSeveral = now - startedAt < LISTENING_MODE_CHANGE_DURATION.inWholeMilliseconds
+            startedAt = now
             requested = value
             timeout?.cancel()
             timeout = null
@@ -730,17 +755,25 @@ class AACPManager(private val device: AppleDevice) {
             if (answer.identifier != ControlCommandIdentifier.LISTENING_MODE) return false
             val requested = requested ?: return false
             timeout?.cancel()
-            if (requested.contentEquals(answer.value)) {
+            val isReached = requested.contentEquals(answer.value)
+            if (isReached && !isOneOfSeveral) {
                 this.requested = null
                 return false
             }
             // unless it's really what they want
-            timeout = CoroutineScope(Dispatchers.IO).launch {
+            timeout = CoroutineScope(dispatcher).launch {
                 delay(LISTENING_MODE_CHANGE_DURATION)
                 if (!finish(requested)) return@launch
                 device.updateState { it.copy(controlStates = it.controlStates.with(answer.identifier, answer.value)) }
             }
-            return true
+            return !isReached
+        }
+
+        /** Nobody is going to answer it. The next connection starts with the mode they have then. */
+        @Synchronized
+        fun cancel() {
+            requested = null
+            timeout?.cancel()
         }
 
         @Synchronized
@@ -756,7 +789,10 @@ class AACPManager(private val device: AppleDevice) {
         if (controlCommandIdentifier == ControlCommandIdentifier.LISTENING_MODE) listeningModeRequest.start(value)
 
         // what AirPods didn't get must not be shown, nor saved
-        if (!sendPacket(ControlCommandPacket.create(controlCommand))) return false
+        if (!sendPacket(ControlCommandPacket.create(controlCommand))) {
+            if (controlCommandIdentifier == ControlCommandIdentifier.LISTENING_MODE) listeningModeRequest.cancel()
+            return false
+        }
 
         device.updateState {
             it.copy(
@@ -819,15 +855,14 @@ class AACPManager(private val device: AppleDevice) {
     fun setSensorServiceReportInterval(sensorServiceType: SensorServiceType, interval: Duration): Boolean = rtBuddyManager.setSensorServiceReportInterval(sensorServiceType, interval)
 
     fun sendRename(name: String): Boolean {
-        val packet = RenamePacket.create(name)
+        if (!sendPacket(RenamePacket.create(name))) return false
 
         device.updateMetadata {
             it.copy(
                 name = name
             )
         }
-
-        return sendPacket(packet)
+        return true
     }
 
     fun sendMediaInformationNewDevice(selfMacAddress: String, targetMacAddress: String): Boolean {
@@ -1178,6 +1213,9 @@ class AACPManager(private val device: AppleDevice) {
         val socket = socket
         // first, so that receive() knows that it wasn't lost
         this.socket = null
+        // it would go on with the next connection
+        initialization?.cancel()
+        listeningModeRequest.cancel()
         socket?.let { closeQuietly(it) }
         Log.i(TAG, "disconnected")
         device.updateAacpReady(false)
@@ -1203,12 +1241,6 @@ class AACPManager(private val device: AppleDevice) {
     }
 
     fun setCustomEq(customEq: CustomEq): Boolean {
-        device.updateState {
-            it.copy(
-                customEq = customEq
-            )
-        }
-
         val payload = customEq.toAACPPayload()
 
         val packet = AACPPacket.createUnknownPacket(
@@ -1216,7 +1248,15 @@ class AACPManager(private val device: AppleDevice) {
             payload = payload
         )
 
-        return sendPacket(packet)
+        // what AirPods didn't get must not be shown
+        if (!sendPacket(packet)) return false
+
+        device.updateState {
+            it.copy(
+                customEq = customEq
+            )
+        }
+        return true
     }
 
     fun requestMicrophoneStream(): Boolean {
@@ -1305,9 +1345,10 @@ class AACPManager(private val device: AppleDevice) {
                         return
                     }
 
-                    if (device.state.value.headTrackingState != BuddyState.ACTIVE) {
+                    // the last ones can come after they were told to stop
+                    if (device.state.value.headTrackingState == BuddyState.WAITING) {
                         device.updateState {
-                            it.copy(headTrackingState = BuddyState.ACTIVE)
+                            if (it.headTrackingState == BuddyState.WAITING) it.copy(headTrackingState = BuddyState.ACTIVE) else it
                         }
                     }
                 }
@@ -1317,7 +1358,8 @@ class AACPManager(private val device: AppleDevice) {
                     val payload = data.command.payload.toByteArray()
                     val timestamp = Clock.System.now()
                     if (payload.size == 18) {
-                        if (payload[17].toInt() != 0) {
+                        // Health Connect refuses 0, and everything that is sent with it
+                        if (payload[17].toInt() != 0 || payload[1].toInt() == 0) {
                             Log.i(
                                 TAG,
                                 "Skipping payload: ${payload.toHexString()}"

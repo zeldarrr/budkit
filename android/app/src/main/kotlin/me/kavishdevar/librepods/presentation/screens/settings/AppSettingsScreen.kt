@@ -39,6 +39,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.kavishdevar.librepods.BuildConfig
@@ -48,6 +51,7 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.leadingShapedIcon
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.icons.SettingsIcons
+import me.kavishdevar.librepods.presentation.screens.music.MusicIcons
 import me.kavishdevar.librepods.presentation.viewmodel.AppSettingsViewModel
 
 /** Everything that can be changed: a shortcut to what the AirPods do, the app itself, and a search for the rest. */
@@ -64,6 +68,13 @@ fun AppSettingsScreen(
     navigateToOpenSourceLicenses: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+
+    var isSleepStopOpen by rememberSaveable { mutableStateOf(false) }
+    if (isSleepStopOpen) SleepStopDialog(
+        minutes = state.settings.sleepStopMinutes,
+        onChanged = { minutes -> viewModel.updateSettings { it.copy(sleepStopMinutes = minutes) } },
+        onDismiss = { isSleepStopOpen = false }
+    )
 
     val isConnected = device != null && device.connectionState.collectAsState().value == ConnectionState.CONNECTED
     val query = rememberTextFieldState()
@@ -131,6 +142,15 @@ fun AppSettingsScreen(
                     )
                 )
             }
+            styledListItem(
+                contentText = stringResource(R.string.sleep_stop),
+                supportingText = sleepStopSummary(state.settings.sleepStopMinutes),
+                onClick = { isSleepStopOpen = true },
+                leadingContent = leadingShapedIcon(
+                    imageVector = MusicIcons.Sleep,
+                    polygon = MaterialShapes.Cookie7Sided
+                )
+            )
             styledListItem(
                 contentText = stringResource(R.string.help_and_contact),
                 supportingText = stringResource(R.string.help_and_contact_summary),

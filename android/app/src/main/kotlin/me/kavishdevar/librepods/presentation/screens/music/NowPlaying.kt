@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -185,19 +187,21 @@ private fun PlayerContent(state: PlayerState, sheet: PlayerSheet, onSurroundChan
 
         Progress(state)
 
+        // the five of them don't fit when everything is enlarged
+        val isNarrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < 370.dp
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             val active = MaterialTheme.colorScheme.primary
             IconButton(onClick = { tick(HapticFeedbackType.SegmentTick); music.connection.toggleShuffle() }) {
                 Icon(MusicIcons.Shuffle, stringResource(R.string.music_shuffle), tint = if (state.isShuffled) active else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            FilledTonalIconButton(onClick = { tick(); music.connection.previous() }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(60.dp)) {
+            FilledTonalIconButton(onClick = { tick(); music.connection.previous() }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(if (isNarrow) 48.dp else 60.dp)) {
                 Icon(MusicIcons.Previous, stringResource(R.string.previous_track), Modifier.size(28.dp))
             }
             // round when it plays, as if it relaxed when it doesn't
-            val corner by animateDpAsState(if (state.isPlaying) 28.dp else 44.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
+            val corner by animateDpAsState(if (state.isPlaying) 28.dp else if (isNarrow) 36.dp else 44.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
             Box(
                 Modifier
-                    .size(width = 96.dp, height = 88.dp)
+                    .size(width = if (isNarrow) 72.dp else 96.dp, height = if (isNarrow) 72.dp else 88.dp)
                     .clip(RoundedCornerShape(corner.coerceAtLeast(0.dp)))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(role = Role.Button) {
@@ -211,7 +215,7 @@ private fun PlayerContent(state: PlayerState, sheet: PlayerSheet, onSurroundChan
                     Modifier.size(44.dp), tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
-            FilledTonalIconButton(onClick = { tick(); music.connection.next() }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(60.dp)) {
+            FilledTonalIconButton(onClick = { tick(); music.connection.next() }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(if (isNarrow) 48.dp else 60.dp)) {
                 Icon(MusicIcons.Next, stringResource(R.string.next_track), Modifier.size(28.dp))
             }
             IconButton(onClick = { tick(HapticFeedbackType.SegmentTick); music.connection.nextRepeatMode() }) {
