@@ -37,7 +37,6 @@ import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.core.devices.BaseCapability
 import me.kavishdevar.librepods.presentation.components.ShizukuToggle
-import me.kavishdevar.librepods.presentation.components.apple.ConversationAwarenessSettings
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
@@ -59,6 +58,7 @@ fun SoundSettingsScreen(
     navigateToSurround: () -> Unit,
     navigateToEqualizer: () -> Unit,
     navigateToScenes: () -> Unit,
+    navigateToConversation: () -> Unit,
     navigateToMoreOptions: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
@@ -105,13 +105,18 @@ fun SoundSettingsScreen(
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.Movie, MaterialShapes.Cookie4Sided)
             )
             if (BaseCapability.CONVERSATION_AWARENESS in capabilities) {
-                val id = ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG
-                styledToggle(
-                    label = stringResource(R.string.conversation_awareness),
-                    description = stringResource(if (isConnected) R.string.conversation_awareness_description else R.string.once_connected),
-                    checked = state.controlStates[id]?.getOrNull(0)?.toInt() == 1,
+                styledListItem(
+                    contentText = stringResource(R.string.conversation_awareness),
+                    supportingText = stringResource(
+                        when {
+                            !isConnected -> R.string.once_connected
+                            state.isConversationAware -> R.string.conversation_awareness_on
+                            else -> R.string.off
+                        }
+                    ),
                     enabled = isConnected,
-                    onCheckedChange = { viewModel.setControlCommand(id, it) }
+                    onClick = navigateToConversation,
+                    leadingContent = shapedLeadingIcon(ExpressiveIcons.Forum, MaterialShapes.Clover4Leaf)
                 )
             }
             styledListItem(
@@ -134,7 +139,6 @@ fun SoundMoreScreen(
 ) {
     val uiState by viewModel.uiState.collectMappedAsState { it.withoutLiveData() }
     val state = uiState.state
-    val settings = uiState.settings
     val isVendorIdHooked = uiState.vendorIdHook
     val capabilities = AirPodsSpecs.getSpec(uiState.metadata.model).baseCapabilities
 
@@ -174,17 +178,6 @@ fun SoundMoreScreen(
                     )
                 }
             }
-        }
-
-        if (BaseCapability.CONVERSATION_AWARENESS in capabilities && isOn(ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG)) {
-            ConversationAwarenessSettings(
-                volume = settings.conversationAwarenessVolume,
-                onVolumeChanged = { volume -> viewModel.updateSettings { it.copy(conversationAwarenessVolume = volume) } },
-                relativeVolume = settings.relativeConversationAwarenessVolumeEnabled,
-                onRelativeVolumeChanged = { enabled -> viewModel.updateSettings { it.copy(relativeConversationAwarenessVolumeEnabled = enabled) } },
-                pauseMusic = settings.conversationAwarenessPauseMusicEnabled,
-                onPauseMusicChanged = { enabled -> viewModel.updateSettings { it.copy(conversationAwarenessPauseMusicEnabled = enabled) } }
-            )
         }
 
         ToneVolumeSlider(

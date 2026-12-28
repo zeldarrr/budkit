@@ -18,7 +18,9 @@
     <string name="left">Left</string>
     <string name="right">Right</string>
     <string name="conversation_awareness">Conversation Awareness</string>
-    <string name="conversation_awareness_description">Lowers media volume and reduces background noise when you start speaking to other people.</string>
+    <string name="conversation_awareness_description">When you speak to someone, the sound gets lower and transparency turns on.</string>
+    <string name="conversation_awareness_on">On: lower sound and transparency when you speak</string>
+    <string name="when_you_speak">When you speak</string>
     <string name="personalized_volume">Personalized Volume</string>
     <string name="personalized_volume_description">Adjusts the volume of media in response to your environment.</string>
     <string name="noise_cancellation_single_airpod">Noise Cancellation with Single AirPod</string>
@@ -29,7 +31,7 @@
     <string name="relative_conversation_awareness_volume">Relative volume</string>
     <string name="relative_conversation_awareness_volume_description">Reduces to a percentage of the current volume instead of the maximum volume.</string>
     <string name="conversation_awareness_pause_music">Pause Music</string>
-    <string name="conversation_awareness_pause_music_description">When you start speaking, music will be paused.</string>
+    <string name="conversation_awareness_pause_music_description">Instead of only lowering it. Transparency still turns on.</string>
     <string name="listening_mode_widget_description">Control Noise Control Mode directly from your Home Screen.</string>
     <string name="island_connected_text">Connected</string>
     <string name="island_taking_over_text">Connected</string>
@@ -85,7 +87,7 @@
     <string name="conversation_boost">Conversation Boost</string>
     <string name="conversation_boost_description">Conversation Boost focuses your AirPods Pro on the person talking in front of you, making it easier to hear in a face-to-face conversation.</string>
     <string name="hearing_aid_description">AirPods can use the results of a hearing test to make adjustments that improve the clarity of voices and sounds around you.\n\nHearing Aid is only intended for people with perceived mild to moderate hearing loss.</string>
-    <string name="conversation_awareness_volume">Conversation Awareness Volume</string>
+    <string name="conversation_awareness_volume">Volume while you speak</string>
     <string name="disconnect_when_not_wearing">Disconnect AirPods when not wearing</string>
     <string name="disconnect_when_not_wearing_description">You will still be able to control them with the app; this just disconnects the audio.</string>
     <string name="advanced_options">Advanced Options</string>
@@ -388,7 +390,7 @@
     <string name="permission_granted">Granted</string>
     <string name="sound">Sound</string>
     <string name="sound_summary">Surround, equalizer, conversations</string>
-    <string name="sound_more_summary">Volume, transparency, sounds of the AirPods</string>
+    <string name="sound_more_summary">Personalized volume, single AirPod, sounds of the AirPods</string>
     <string name="controls_summary">Presses, volume, head gestures, photos</string>
     <string name="controls_more_summary">Calls, microphone, speed of the gestures</string>
     <string name="connection_and_battery">Connection and battery</string>

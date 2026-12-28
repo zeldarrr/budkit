@@ -96,6 +96,7 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffol
 import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.isCompact
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
+import me.kavishdevar.librepods.presentation.screens.apple.isConversationAware
 
 // commands have to reach the device even if the screen goes away
 internal val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -291,7 +292,7 @@ private fun QuickActions(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (hasConversationAwareness) {
-            val checked by device.state.collectMappedAsState { it.conversationAwareness }
+            val checked by device.state.collectMappedAsState { it.isConversationAware }
 
             ToggleTile(
                 icon = ExpressiveIcons.Hearing,
@@ -332,9 +333,6 @@ private fun QuickActions(
 
 private val AppleState.listeningMode: Int
     get() = controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt() ?: 2
-
-private val AppleState.conversationAwareness: Boolean
-    get() = controlStates[ControlCommandIdentifier.CONVERSATION_DETECT_CONFIG]?.getOrNull(0) == 1.toByte()
 
 @Composable
 private fun NoDevices(topPadding: Dp, bottomPadding: Dp) {

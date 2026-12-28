@@ -100,6 +100,10 @@ internal object ExpressiveIcons {
         icon("Apps", "M4 8h4V4H4v4ZM10 20h4v-4h-4v4ZM4 20h4v-4H4v4ZM4 14h4v-4H4v4ZM10 14h4v-4h-4v4ZM16 4v4h4V4h-4ZM10 8h4V4h-4v4ZM16 14h4v-4h-4v4ZM16 20h4v-4h-4v4Z")
     }
 
+    val Forum by lazy {
+        icon("Forum", "M20 6h-1v8c0 0.55 -0.45 1 -1 1H6v1c0 1.1 0.9 2 2 2h10l4 4V8c0 -1.1 -0.9 -2 -2 -2ZM17 11V4c0 -1.1 -0.9 -2 -2 -2H4c-1.1 0 -2 0.9 -2 2v13l4 -4h9c1.1 0 2 -0.9 2 -2Z")
+    }
+
     val SkipNext by lazy { icon("SkipNext", "M6 18l8.5 -6L6 6v12ZM16 6v12h2V6h-2Z") }
 
     val SkipPrevious by lazy { icon("SkipPrevious", "M6 6h2v12H6V6ZM9.5 12l8.5 6V6l-8.5 6Z") }

@@ -17,7 +17,9 @@
     <string name="left">Gauche</string>
     <string name="right">Droite</string>
     <string name="conversation_awareness">Détection des conversations</string>
-    <string name="conversation_awareness_description">Baisse le son quand vous parlez à quelqu\'un.</string>
+    <string name="conversation_awareness_description">Quand vous parlez à quelqu\'un, le son baisse et la transparence s\'active.</string>
+    <string name="conversation_awareness_on">Activé : son plus bas et transparence quand vous parlez</string>
+    <string name="when_you_speak">Quand vous parlez</string>
     <string name="personalized_volume">Volume personnalisé</string>
     <string name="personalized_volume_description">Ajuste le volume des médias en réponse à votre environnement.</string>
     <string name="noise_cancellation_single_airpod">Réduction du bruit avec un écouteur</string>
@@ -28,7 +30,7 @@
     <string name="relative_conversation_awareness_volume">Volume relatif</string>
     <string name="relative_conversation_awareness_volume_description">Réduit à un pourcentage du volume actuel plutôt qu\'au volume maximum.</string>
     <string name="conversation_awareness_pause_music">Mettre la musique en pause</string>
-    <string name="conversation_awareness_pause_music_description">Quand vous commencez à parler, la musique sera mise en pause.</string>
+    <string name="conversation_awareness_pause_music_description">Au lieu de seulement la baisser. La transparence s\'active quand même.</string>
     <string name="listening_mode_widget_description">Contrôlez le mode de réduction de bruit directement depuis votre écran d\'accueil.</string>
     <string name="island_connected_text">Connecté</string>
     <string name="island_taking_over_text">Connecté</string>
@@ -91,7 +93,7 @@
     <string name="conversation_boost">Amplificateur de conversation</string>
     <string name="conversation_boost_description">L\'Amplificateur de conversation concentre les AirPods Pro sur la personne en face de vous, facilitant les conversations en face-à-face.</string>
     <string name="hearing_aid_description">Les AirPods peuvent utiliser les résultats d\'un test auditif pour améliorer la clarté des voix et des sons autour de vous.\n\nL\'aide auditive est destinée aux personnes ayant une perte auditive légère à modérée.</string>
-    <string name="conversation_awareness_volume">Volume de détection des conversations</string>
+    <string name="conversation_awareness_volume">Volume pendant que vous parlez</string>
     <string name="disconnect_when_not_wearing">Déconnecter l\'audio quand ils ne sont pas portés</string>
     <string name="disconnect_when_not_wearing_description">Vous pouvez toujours les régler depuis l\'app.</string>
     <string name="advanced_options">Options avancées</string>
@@ -384,7 +386,7 @@
     <string name="permission_granted">Accordée</string>
     <string name="sound">Son</string>
     <string name="sound_summary">Surround, égaliseur, conversations</string>
-    <string name="sound_more_summary">Volume, transparence, sons des AirPods</string>
+    <string name="sound_more_summary">Volume personnalisé, un seul écouteur, sons des AirPods</string>
     <string name="controls_summary">Appuis, volume, gestes de la tête, photos</string>
     <string name="controls_more_summary">Appels, micro, vitesse des gestes</string>
     <string name="connection_and_battery">Connexion et batterie</string>

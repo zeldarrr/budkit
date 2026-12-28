@@ -63,7 +63,7 @@ fun ConversationAwarenessSettings(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StyledList(title = stringResource(R.string.conversation_awareness)) {
+        StyledList(title = stringResource(R.string.when_you_speak)) {
             styledToggle(
                 label = stringResource(R.string.conversation_awareness_pause_music),
                 description = stringResource(R.string.conversation_awareness_pause_music_description),

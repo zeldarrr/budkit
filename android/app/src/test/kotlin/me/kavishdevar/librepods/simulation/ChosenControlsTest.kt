@@ -13,6 +13,7 @@ import me.kavishdevar.librepods.core.devices.ListeningModeCycle.NOISE_CANCELLATI
 import me.kavishdevar.librepods.core.devices.ListeningModeCycle.OFF
 import me.kavishdevar.librepods.core.devices.ListeningModeCycle.TRANSPARENCY
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
+import me.kavishdevar.librepods.presentation.screens.apple.isConversationAware
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,6 +57,23 @@ class ChosenControlsTest {
             )
             assertEquals(ALLOW_OFF_OPTION, airPods.sentControls().first().first)
         }
+    }
+
+    @Test
+    fun `turning conversation detection off tells the AirPods, and nothing turns it on again`() {
+        val airPods = phone.airPods { controls[CONVERSATION_DETECT_CONFIG] = 1 }
+        airPods.connect()
+        assertTrue(airPods.app.state.value.isConversationAware)
+
+        airPods.app.setControlCommand(CONVERSATION_DETECT_CONFIG, false)
+        phone.advance(1.seconds)
+        assertEquals(listOf(2), airPods.sentValues(CONVERSATION_DETECT_CONFIG))
+        assertFalse(airPods.app.state.value.isConversationAware)
+
+        airPods.disappear()
+        airPods.connectAndRestore()
+        assertEquals(emptyList<Int>(), airPods.sentValues(CONVERSATION_DETECT_CONFIG))
+        assertFalse(airPods.app.state.value.isConversationAware)
     }
 
     @Test
