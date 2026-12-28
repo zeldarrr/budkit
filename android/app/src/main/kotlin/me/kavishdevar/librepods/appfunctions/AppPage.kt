@@ -23,6 +23,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
+import me.kavishdevar.librepods.presentation.activities.MainActivity
 import me.kavishdevar.librepods.presentation.navigation.Screen
 
 /** The activity alias in the manifest, which other apps can't start by themselves. */
@@ -30,6 +31,10 @@ private const val OPEN_PAGE_ACTIVITY = "me.kavishdevar.librepods.appfunctions.Op
 
 private const val EXTRA_PAGE = "me.kavishdevar.librepods.extra.PAGE"
 private const val EXTRA_MAC_ADDRESS = "me.kavishdevar.librepods.extra.MAC_ADDRESS"
+
+/** Shows the app as it was left. Without the flag, each notification or widget would add another copy of it. */
+fun openAppIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
 /** The pages of the app that other apps can offer to open. Going back from them leads to the ones they are in. */
 enum class AppPage(val isAboutDevice: Boolean, val path: (MacAddress) -> List<Screen>) {

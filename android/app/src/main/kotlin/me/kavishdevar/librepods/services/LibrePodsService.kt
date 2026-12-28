@@ -116,7 +116,7 @@ import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.findmy.LostBudMonitor
 import me.kavishdevar.librepods.guide.MapGuide
 import me.kavishdevar.librepods.guide.NavigationListener
-import me.kavishdevar.librepods.presentation.activities.MainActivity
+import me.kavishdevar.librepods.appfunctions.openAppIntent
 import me.kavishdevar.librepods.presentation.components.apple.label
 import me.kavishdevar.librepods.presentation.overlays.IslandInfo
 import me.kavishdevar.librepods.presentation.overlays.IslandType
@@ -721,7 +721,7 @@ class LibrePodsService: Service() {
                 PendingIntent.getActivity(
                     this,
                     0,
-                    Intent(this, MainActivity::class.java),
+                    openAppIntent(this),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
@@ -1426,7 +1426,7 @@ class LibrePodsService: Service() {
                 PendingIntent.getActivity(
                     this,
                     0,
-                    Intent(this, MainActivity::class.java),
+                    openAppIntent(this),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
@@ -1585,7 +1585,7 @@ class LibrePodsService: Service() {
                             listeningMode = state.listeningMode
                         ),
                         openApp = {
-                            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            startActivity(openAppIntent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         },
                         onListeningModeChanged = { device.setListeningMode(it) }
                     )
@@ -1646,7 +1646,7 @@ class LibrePodsService: Service() {
                     val pendingIntent = PendingIntent.getActivity(
                         this,
                         0,
-                        Intent(this, MainActivity::class.java),
+                        openAppIntent(this),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
 

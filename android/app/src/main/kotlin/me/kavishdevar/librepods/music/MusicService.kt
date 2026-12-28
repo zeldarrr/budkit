@@ -59,7 +59,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.kavishdevar.librepods.LibrePodsApplication
-import me.kavishdevar.librepods.presentation.activities.MainActivity
+import me.kavishdevar.librepods.appfunctions.openAppIntent
 import me.kavishdevar.librepods.utils.delayEvenAsleep
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -104,7 +104,7 @@ class MusicService : MediaSessionService() {
             .setCallback(SessionCallback())
             .setSessionActivity(
                 PendingIntent.getActivity(
-                    this, 1, Intent(this, MainActivity::class.java).setAction(ACTION_SHOW_PLAYER), PendingIntent.FLAG_IMMUTABLE
+                    this, 1, openAppIntent(this).setAction(ACTION_SHOW_PLAYER), PendingIntent.FLAG_IMMUTABLE
                 )
             )
             .build()

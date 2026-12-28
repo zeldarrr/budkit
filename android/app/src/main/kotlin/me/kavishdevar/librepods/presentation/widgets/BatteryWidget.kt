@@ -27,7 +27,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.presentation.activities.MainActivity
+import me.kavishdevar.librepods.appfunctions.openAppIntent
 
 data class BatteryWidgetLevel(val level: Int, val isCharging: Boolean)
 
@@ -80,7 +80,7 @@ class BatteryWidget : AppWidgetProvider() {
                 PendingIntent.getActivity(
                     context,
                     0,
-                    Intent(context, MainActivity::class.java),
+                    openAppIntent(context),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
