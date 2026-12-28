@@ -244,7 +244,8 @@ class BLEManager(
         return combine(isScreenOn, areAllConnected) { isScreenOn, areAllConnected -> isScreenOn to areAllConnected }
             .distinctUntilChanged()
             .transformLatest { (isScreenOn, areAllConnected) ->
-                if (isScreenOn) return@transformLatest emit(ScanPace.FULL)
+                // the connection tells everything else, only the case speaks by itself
+                if (isScreenOn) return@transformLatest emit(if (areAllConnected) ScanPace.CONNECTED else ScanPace.FULL)
                 // it's often turned on again right away, and Android only lets apps start a few scans in a row
                 delay(SCREEN_OFF_DELAY)
                 // the connection tells everything
@@ -267,7 +268,7 @@ class BLEManager(
     }
 
     private enum class ScanPace(val reportDelay: Duration) {
-        FULL(Duration.ZERO), SLOW(10.seconds), RARE(1.minutes), NONE(Duration.ZERO)
+        FULL(Duration.ZERO), CONNECTED(2.seconds), SLOW(10.seconds), RARE(1.minutes), NONE(Duration.ZERO)
     }
 
     private fun appleDevices(): Flow<List<AppleDevice>> = combine(encKeys, devices) { encKeys, devices ->

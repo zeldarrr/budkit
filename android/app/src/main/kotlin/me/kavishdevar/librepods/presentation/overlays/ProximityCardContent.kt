@@ -25,6 +25,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,14 +51,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -101,7 +107,10 @@ data class CardInfo(
     val connectionState: ConnectionState
 )
 
-/** A sheet with the buds and the case, for when the case is opened. It's as high as its content. */
+/** Long enough to read it and to connect. */
+private val CARD_DURATION = 20.seconds
+
+/** A sheet with the buds and the case, for when the case is opened. It's as high as its content. It closes by itself. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProximityCardContent(
@@ -142,8 +151,25 @@ fun ProximityCardContent(
         }
     }
 
+    // a case that stays open next to the phone would keep it there, and the screen busy
+    var touches by remember { mutableIntStateOf(0) }
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(isShown, info.connectionState, touches) {
+        if (!isShown) return@LaunchedEffect
+        val duration = CARD_DURATION.inWholeMilliseconds
+        // some people need more time, and say it in the settings of the phone
+        delay(accessibility?.calculateRecommendedTimeoutMillis(duration, containsText = true, containsControls = true) ?: duration)
+        currentOnDismiss()
+    }
+
     Surface(
         modifier = modifier
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    touches++
+                }
+            }
             .graphicsLayer { translationY = (size.height + 100.dp.toPx()) * (1f - appearance.value) + drag.value }
             .pointerInput(Unit) {
                 val threshold = 80.dp.toPx()

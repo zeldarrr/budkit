@@ -652,7 +652,7 @@
     <string name="shortcut_flashlight_unavailable">The flashlight can\'t be used now</string>
     <string name="shortcut_app_missing">Choose the app to open again, this one is missing</string>
     <string name="shortcut_app_not_allowed">Start Shizuku or allow display over other apps to open an app</string>
-    <string name="shortcut_needs_shizuku">Start Shizuku to use spatial audio</string>
+    <string name="shortcut_needs_shizuku">Surround starts as soon as Shizuku runs</string>
     <string name="shortcut_assistant">Assistant (%1$s)</string>
 
     <!-- music -->
@@ -795,4 +795,18 @@
     <string name="shortcut_next_scene">Next scene</string>
     <string name="link_apps_none">None for now. An app that wants to use BudKit asks you first.</string>
     <string name="last_seen_now">Seen just now</string>
+    <string name="listening_modes_two_needed">Keep at least two modes to switch between</string>
+    <string name="get_shizuku">Get Shizuku</string>
+    <string name="ignore">Ignore</string>
+    <string name="repair_channel">Something to fix</string>
+    <string name="repair_missing">Something is missing</string>
+    <string name="repair_shizuku_waiting">Waiting for Shizuku: %1$s. It starts by itself once Shizuku runs.</string>
+    <string name="repair_shizuku_permission">Waiting for your permission in Shizuku: %1$s.</string>
+    <string name="repair_shizuku">Shizuku has stopped</string>
+    <string name="repair_shizuku_text">On hold: %1$s. Tap to start it again.</string>
+    <string name="repair_open_apps">BudKit can\'t open apps</string>
+    <string name="repair_open_apps_text">Tap to let it show above the other apps, Android asks for it.</string>
+    <string name="repair_assistant">No digital assistant</string>
+    <string name="repair_assistant_text">Tap to choose the one that your AirPods open.</string>
+    <string name="repair_notifications">Notifications are off, so the alerts that you turned on can\'t show up.</string>
 </resources>

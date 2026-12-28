@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -40,6 +39,7 @@ import kotlin.math.absoluteValue
 import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatteryStatus
+import me.kavishdevar.librepods.presentation.design.rememberWaveSpeed
 
 internal val Battery.isCharging: Boolean
     get() = status == BatteryStatus.CHARGING || status == BatteryStatus.OPTIMIZED_CHARGING
@@ -88,7 +88,7 @@ internal fun OverlayBatteryRing(
             trackStroke = stroke,
             gapSize = strokeWidth,
             amplitude = { if (charging) 1f else 0f },
-            waveSpeed = if (charging) WavyProgressIndicatorDefaults.CircularWavelength else 0.dp
+            waveSpeed = rememberWaveSpeed(charging)
         )
         content()
     }

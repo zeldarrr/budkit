@@ -19,9 +19,6 @@
 package me.kavishdevar.librepods.presentation.screens.apple
 
 import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,7 +49,9 @@ import me.kavishdevar.librepods.presentation.components.apple.MorphingBlob
 import me.kavishdevar.librepods.presentation.components.apple.PageButton
 import me.kavishdevar.librepods.presentation.components.apple.PageText
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
+import me.kavishdevar.librepods.presentation.components.isAllowed
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
+import me.kavishdevar.librepods.presentation.components.rememberPermissionRequest
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.design.isCompact
@@ -76,7 +75,7 @@ fun IntercomRoute(
     val boost by viewModel.uiState.collectMappedAsState { it.settings.intercomBoost }
     val connectionState by viewModel.connectionState.collectAsState()
 
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+    val allowMicrophone = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { isGranted ->
         if (isGranted) viewModel.startIntercom(context, chosen)
     }
 
@@ -92,9 +91,9 @@ fun IntercomRoute(
         boost = boost,
         onBoostChanged = { value -> viewModel.updateSettings { it.copy(intercomBoost = value) } },
         start = {
-            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            if (context.isAllowed(Manifest.permission.RECORD_AUDIO)) {
                 viewModel.startIntercom(context, chosen)
-            } else permission.launch(Manifest.permission.RECORD_AUDIO)
+            } else allowMicrophone()
         },
         stop = { ToolService.stop(context) },
         navigateBack = navigateBack

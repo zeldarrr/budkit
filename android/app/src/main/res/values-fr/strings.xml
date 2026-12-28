@@ -647,7 +647,7 @@
     <string name="shortcut_flashlight_unavailable">La lampe torche n\'est pas disponible</string>
     <string name="shortcut_app_missing">Choisissez à nouveau l\'appli à ouvrir, celle-ci est introuvable</string>
     <string name="shortcut_app_not_allowed">Démarrez Shizuku ou autorisez la superposition pour ouvrir une appli</string>
-    <string name="shortcut_needs_shizuku">Démarrez Shizuku pour utiliser l\'audio spatial</string>
+    <string name="shortcut_needs_shizuku">Le surround démarre dès que Shizuku est lancé</string>
     <string name="shortcut_assistant">Assistant (%1$s)</string>
 
     <!-- music -->
@@ -790,4 +790,18 @@
     <string name="shortcut_next_scene">Ambiance suivante</string>
     <string name="link_apps_none">Aucune pour l\'instant. Une app qui veut utiliser BudKit vous le demande d\'abord.</string>
     <string name="last_seen_now">Vu à l\'instant</string>
+    <string name="listening_modes_two_needed">Gardez au moins deux modes entre lesquels passer</string>
+    <string name="get_shizuku">Installer Shizuku</string>
+    <string name="ignore">Ignorer</string>
+    <string name="repair_channel">À régler</string>
+    <string name="repair_missing">Il manque quelque chose</string>
+    <string name="repair_shizuku_waiting">En attente de Shizuku : %1$s. Ça démarre tout seul dès qu\'il est lancé.</string>
+    <string name="repair_shizuku_permission">En attente de votre autorisation dans Shizuku : %1$s.</string>
+    <string name="repair_shizuku">Shizuku s\'est arrêté</string>
+    <string name="repair_shizuku_text">En pause : %1$s. Appuyez pour le relancer.</string>
+    <string name="repair_open_apps">BudKit ne peut pas ouvrir d\'appli</string>
+    <string name="repair_open_apps_text">Appuyez pour autoriser la superposition, Android l\'exige.</string>
+    <string name="repair_assistant">Aucun assistant numérique</string>
+    <string name="repair_assistant_text">Appuyez pour choisir celui que vos AirPods ouvrent.</string>
+    <string name="repair_notifications">Les notifications sont coupées : les alertes que vous avez activées ne peuvent pas s\'afficher.</string>
 </resources>

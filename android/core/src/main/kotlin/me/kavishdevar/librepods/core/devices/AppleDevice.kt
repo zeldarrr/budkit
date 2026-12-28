@@ -216,9 +216,6 @@ class AppleDevice(
         gestureDetector.stopDetection()
     }
 
-    val allowsOffListeningMode: Boolean
-        get() = state.value.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.getOrNull(0) == 0x01.toByte()
-
     /** @param mode the value of [ControlCommandIdentifier.LISTENING_MODE], see [NoiseControlMode] */
     fun setListeningMode(mode: Int): Boolean {
         // recent AirPods ignore it otherwise
@@ -250,10 +247,34 @@ class AppleDevice(
         setControlCommand(ControlCommandIdentifier.ALLOW_OFF_OPTION, true)
     }
 
-    fun setControlCommand(identifier: ControlCommandIdentifier, value: ByteArray): Boolean = aacp.sendControlCommand(identifier.value, value)
-    fun setControlCommand(identifier: ControlCommandIdentifier, value: Byte): Boolean = aacp.sendControlCommand(identifier.value, value)
-    fun setControlCommand(identifier: ControlCommandIdentifier, value: Int): Boolean = aacp.sendControlCommand(identifier.value, value)
-    fun setControlCommand(identifier: ControlCommandIdentifier, value: Boolean): Boolean = aacp.sendControlCommand(identifier.value, value)
+    fun setControlCommand(identifier: ControlCommandIdentifier, value: ByteArray): Boolean {
+        if (!aacp.sendControlCommand(identifier.value, value)) return false
+        if (identifier in NEVER_ANNOUNCED) updateSettings { it.copy(chosenControls = it.chosenControls + (identifier to value[0].toInt())) }
+        return true
+    }
+
+    fun setControlCommand(identifier: ControlCommandIdentifier, value: Byte): Boolean = setControlCommand(identifier, byteArrayOf(value))
+    fun setControlCommand(identifier: ControlCommandIdentifier, value: Int): Boolean = setControlCommand(identifier, value.toByte())
+    fun setControlCommand(identifier: ControlCommandIdentifier, value: Boolean): Boolean = setControlCommand(identifier, if (value) 0x01 else 0x02)
+
+    /**
+     * To be called once they're connected and said what they had to. What another device changed in the meantime comes back to
+     * what was chosen here.
+     */
+    fun restoreChosenControls() {
+        val announced = state.value.controlStates.keys
+        val chosen = settings.value.chosenControls.toMutableMap()
+        if (BaseCapability.LISTENING_MODE in AirPodsSpecs.getSpec(metadata.value.model).baseCapabilities) {
+            chosen[ControlCommandIdentifier.LISTENING_MODE_CONFIGS] = listeningModeCycle
+        }
+        // off has to be allowed before it's one of the modes
+        chosen.filterKeys { it !in announced }.toList().sortedByDescending { it.first == ControlCommandIdentifier.ALLOW_OFF_OPTION }
+            .forEach { (identifier, value) -> aacp.sendControlCommand(identifier.value, value) }
+    }
+
+    /** What pressing and holding goes through, see [ListeningModeCycle]. */
+    val listeningModeCycle: Int
+        get() = listeningModeCycleOf(state.value, settings.value)
 
     // AirPods only answer these to hosts that identify as Apple devices
     suspend fun loadATTCharacteristics() = att.readCharacteristics(*ATTHandle.entries.toTypedArray())
@@ -331,34 +352,17 @@ class AppleDevice(
         }
     }
 
-    fun toggleListeningMode(modeBit: Int) {
-        val currentByte = state.value.controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.get(0)?.toInt() ?: 0
-        val newValue = if ((currentByte and modeBit) != 0) {
-            val temp = currentByte and modeBit.inv()
-            if (countEnabledModes(temp) >= 2) temp else currentByte
-        } else {
-            if (modeBit == 0x01) allowOffListeningMode()
-            currentByte or modeBit
-        }
-        setControlCommand(ControlCommandIdentifier.LISTENING_MODE_CONFIGS, newValue)
+    /** @param mode one of [ListeningModeCycle]. @return false when there wouldn't be enough modes left */
+    fun toggleListeningMode(mode: Int): Boolean {
+        val modes = ListeningModeCycle.toggled(listeningModeCycle, mode) ?: return false
+        if (mode == ListeningModeCycle.OFF && modes and mode != 0) allowOffListeningMode()
+        setControlCommand(ControlCommandIdentifier.LISTENING_MODE_CONFIGS, modes)
+        return true
     }
 
     fun cycleListeningMode() {
-        val controlStates = state.value.controlStates
-        val configs = controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.getOrNull(0)?.toInt() ?: return
-        val currentMode = controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt()
-
-        val enabledModes = buildList {
-            if ((configs and 0x01) != 0 && allowsOffListeningMode) add(1)
-            if ((configs and 0x04) != 0) add(3)
-            if ((configs and 0x08) != 0) add(4)
-            if ((configs and 0x02) != 0) add(2)
-        }
-        if (enabledModes.isEmpty()) return
-
-        // indexOf is -1 when the current mode isn't part of the cycle, which correctly starts at the first one
-        val nextMode = enabledModes[(enabledModes.indexOf(currentMode) + 1) % enabledModes.size]
-        setListeningMode(nextMode)
+        val current = state.value.controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.toInt()
+        setListeningMode(ListeningModeCycle.next(listeningModeCycle, current))
     }
 
     fun setLongPressAction(side: String, action: StemAction) {
@@ -522,11 +526,17 @@ enum class MicrophoneUser {
     INTERCOM
 }
 
-private fun countEnabledModes(byteValue: Int): Int {
-    var count = 0
-    if ((byteValue and 0x01) != 0) count++
-    if ((byteValue and 0x02) != 0) count++
-    if ((byteValue and 0x04) != 0) count++
-    if ((byteValue and 0x08) != 0) count++
-    return count
+/** What is known when AirPods don't say it is what was chosen in the app, or the default. */
+fun listeningModeCycleOf(state: AppleState, settings: AppleSettings): Int {
+    fun value(identifier: ControlCommandIdentifier) = state.controlStates[identifier]?.getOrNull(0)?.toInt() ?: settings.chosenControls[identifier]
+    return ListeningModeCycle.of(value(ControlCommandIdentifier.LISTENING_MODE_CONFIGS), isOffAllowed = value(ControlCommandIdentifier.ALLOW_OFF_OPTION) == 1)
 }
+
+/** They are sent to AirPods, which never say what they are, not even when connecting. Seen with AirPods Pro 3. */
+private val NEVER_ANNOUNCED = setOf(
+    ControlCommandIdentifier.LISTENING_MODE_CONFIGS,
+    ControlCommandIdentifier.ALLOW_OFF_OPTION,
+    ControlCommandIdentifier.MIC_MODE,
+    ControlCommandIdentifier.EAR_DETECTION_CONFIG,
+    ControlCommandIdentifier.SMART_ROUTING_MODE
+)

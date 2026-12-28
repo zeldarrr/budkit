@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.devices.AppleDevice
+import me.kavishdevar.librepods.repair.Need
+import me.kavishdevar.librepods.repair.Repairs
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 import me.kavishdevar.librepods.utils.isInCall
@@ -101,6 +103,8 @@ class CameraRemote(private val context: Context, private val scope: CoroutineSco
             Runtime.getRuntime().exec(arrayOf("su", "-c", "input keyevent ${KeyEvent.KEYCODE_CAMERA}"))
         } catch (e: IOException) {
             Log.w(TAG, "couldn't press the camera shutter, neither Shizuku nor root is available", e)
+            // the camera stays in front, it may be for a picture that can't wait
+            Repairs.notify(context, Need.SHIZUKU, listOf(R.string.camera_remote))
             // otherwise nothing tells why there is no picture
             Handler(Looper.getMainLooper()).post {
                 Toast.makeText(context, R.string.camera_control_shizuku_needed, Toast.LENGTH_LONG).show()

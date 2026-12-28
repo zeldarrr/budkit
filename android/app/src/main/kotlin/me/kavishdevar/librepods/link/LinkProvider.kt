@@ -29,6 +29,7 @@ import android.util.Log
 import android.view.KeyEvent
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.appfunctions.AirPodsPart
 import me.kavishdevar.librepods.appfunctions.DeviceAccess
@@ -45,6 +46,8 @@ import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
 import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.music.MusicService
+import me.kavishdevar.librepods.repair.Need
+import me.kavishdevar.librepods.repair.Repairs
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 import kotlin.time.Duration.Companion.milliseconds
@@ -166,7 +169,10 @@ class LinkProvider : ContentProvider() {
                 val isEnabled = extras.getBoolean("enabled")
                 val device = access.device(id)
                 device.requireCapability(BaseCapability.HEAD_GESTURES, "the motion sensors that surround needs")
-                if (isEnabled && ShizukuManager.status.value != ShizukuStatus.READY) throw RemoteControlException.SetupNeeded("Surround needs Shizuku, which isn't ready.")
+                if (isEnabled && ShizukuManager.status.value != ShizukuStatus.READY) {
+                    context?.let { Repairs.notify(it, Need.SHIZUKU, listOf(R.string.media_spatializer)) }
+                    throw RemoteControlException.SetupNeeded("Surround needs Shizuku, which isn't ready.")
+                }
                 device.updateSettings { it.copy(mediaSpatializerEnabled = isEnabled) }
             }
 

@@ -14,7 +14,6 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +39,7 @@ import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatteryStatus
 import me.kavishdevar.librepods.core.devices.DeviceComponent
 import me.kavishdevar.librepods.presentation.design.isCompact
+import me.kavishdevar.librepods.presentation.design.rememberWaveSpeed
 import me.kavishdevar.librepods.presentation.icons.MaterialIcons
 import me.kavishdevar.librepods.presentation.navigation.LocalIsCurrentEntry
 
@@ -131,8 +131,7 @@ private fun BatteryRing(battery: Battery, spec: AirPodsSpec, modifier: Modifier 
                 stroke = stroke,
                 trackStroke = stroke,
                 amplitude = { if (charging) 1f else 0f },
-                // only moves while charging: it draws every frame
-                waveSpeed = if (charging && LocalIsCurrentEntry.current) WavyProgressIndicatorDefaults.CircularWavelength else 0.dp
+                waveSpeed = rememberWaveSpeed(charging && LocalIsCurrentEntry.current)
             )
             Icon(
                 imageVector = componentIcon(battery.component, spec),

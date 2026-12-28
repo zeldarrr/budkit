@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.data.Scene
@@ -37,7 +38,7 @@ import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.presentation.components.apple.AppPicker
 import me.kavishdevar.librepods.presentation.components.apple.ChoiceGroup
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
-import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
+import me.kavishdevar.librepods.presentation.components.ShizukuNotice
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.icon
 import me.kavishdevar.librepods.presentation.components.apple.label
@@ -92,6 +93,7 @@ fun SceneScreen(viewModel: AppleViewModel, kind: SceneKind, navigateBack: (() ->
     val (settings, model) = uiState
     val spec = AirPodsSpecs.getSpec(model)
     val scene = settings.scene(kind)
+    val context = LocalContext.current
     var isChoosingApp by rememberSaveable { mutableStateOf(false) }
 
     // the one that is on changes at once
@@ -136,16 +138,14 @@ fun SceneScreen(viewModel: AppleViewModel, kind: SceneKind, navigateBack: (() ->
 
         // only the shell is told which app plays
         val shizuku by ShizukuManager.status.collectAsState()
-        if (scene.apps.isNotEmpty() && shizuku != ShizukuStatus.READY) NoticeCard(
-            text = stringResource(if (shizuku == ShizukuStatus.NOT_RUNNING) R.string.shizuku_not_running else R.string.shizuku_permission_needed),
-            important = true,
-            actionLabel = if (shizuku == ShizukuStatus.PERMISSION_NEEDED) stringResource(R.string.allow) else null,
-            onAction = ShizukuManager::requestPermission
-        )
+        if (scene.apps.isNotEmpty() && shizuku != ShizukuStatus.READY) ShizukuNotice(shizuku, important = true)
     }
 
     if (isChoosingApp) AppPicker(
-        onChosen = { change(scene.copy(apps = scene.apps + it)) },
+        onChosen = {
+            change(scene.copy(apps = scene.apps + it))
+            ShizukuManager.fix(context)
+        },
         onDismiss = { isChoosingApp = false }
     )
 }

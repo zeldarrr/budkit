@@ -110,6 +110,7 @@ import me.kavishdevar.librepods.presentation.components.apple.DeviceName
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveButton
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettings
+import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.ScenesRow
 import me.kavishdevar.librepods.presentation.components.apple.WearChip
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
@@ -121,6 +122,7 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledScaffol
 import me.kavishdevar.librepods.presentation.components.primitives.StyledSlider
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.components.rememberBreakdown
 import me.kavishdevar.librepods.presentation.design.Feel
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.design.LocalLook
@@ -228,6 +230,7 @@ fun AppleSettingsScreen(
 
     val debugMode = LocalDebugMode.current
 
+    val breakdown = rememberBreakdown(settings)
     val listState = rememberLazyListState()
     val isNameVisible by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
@@ -402,6 +405,16 @@ fun AppleSettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
+
+            if (isConnected && breakdown != null) section("breakdown") {
+                NoticeCard(
+                    title = stringResource(R.string.repair_missing),
+                    text = breakdown.text,
+                    actionLabel = breakdown.action,
+                    onAction = breakdown.repair,
+                    onIgnore = breakdown.ignore
+                )
             }
 
             listeningMode(16.dp)

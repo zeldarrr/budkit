@@ -18,6 +18,7 @@
 
 package me.kavishdevar.librepods.presentation.screens.apple
 
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -28,15 +29,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.data.StemAction
 import me.kavishdevar.librepods.core.data.StemPressBud
 import me.kavishdevar.librepods.core.data.StemPressType
 import me.kavishdevar.librepods.core.devices.AppleSettings
+import me.kavishdevar.librepods.core.devices.ListeningModeCycle
+import me.kavishdevar.librepods.core.devices.listeningModeCycleOf
 import me.kavishdevar.librepods.presentation.components.apple.AppPicker
 import me.kavishdevar.librepods.presentation.components.apple.ChoiceGroup
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
@@ -50,8 +53,9 @@ import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
 import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
+import me.kavishdevar.librepods.presentation.design.Feel
+import me.kavishdevar.librepods.presentation.design.LocalBuzz
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
-import kotlin.experimental.and
 
 @Composable
 fun LongPress(
@@ -61,15 +65,15 @@ fun LongPress(
 ) {
     val settings by viewModel.uiState.collectMappedAsState { it.settings }
 
-    val modes by viewModel.uiState.collectMappedAsState {
-        it.state.controlStates[ControlCommandIdentifier.LISTENING_MODE_CONFIGS]?.get(0)?.toInt() ?: 0
-    }
-    // AirPods skip it when it isn't allowed, even if it's part of the modes
-    val isOffAllowed by viewModel.uiState.collectMappedAsState {
-        it.state.controlStates[ControlCommandIdentifier.ALLOW_OFF_OPTION]?.get(0) == 1.toByte()
-    }
+    val modes by viewModel.uiState.collectMappedAsState { listeningModeCycleOf(it.state, it.settings) }
+    val context = LocalContext.current
+    val buzz = LocalBuzz.current
 
-    val isOffEnabled = isOffAllowed && (modes and 0x01) != 0
+    fun toggle(mode: Int) {
+        if (viewModel.toggleListeningMode(mode)) return
+        buzz(Feel.LIMIT)
+        Toast.makeText(context, R.string.listening_modes_two_needed, Toast.LENGTH_SHORT).show()
+    }
 
     val bud = if (name == stringResource(R.string.left)) StemPressBud.LEFT else StemPressBud.RIGHT
     val longPressAction = settings.stemAction(bud, StemPressType.LONG_PRESS)
@@ -96,14 +100,14 @@ fun LongPress(
                 styledListItem(
                     contentText = stringResource(R.string.off),
                     supportingText = stringResource(R.string.listening_mode_off_description),
-                    selected = isOffEnabled,
+                    selected = modes and ListeningModeCycle.OFF != 0,
                     onClick = {
-                        viewModel.toggleListeningMode(0x01)
+                        toggle(ListeningModeCycle.OFF)
                     },
                     leadingContent = {
                         ModeIcon(
                             painter = rememberVectorPainter(ExpressiveIcons.NoiseControlOff),
-                            selected = isOffEnabled
+                            selected = modes and ListeningModeCycle.OFF != 0
                         )
                     }
                 )
@@ -111,14 +115,14 @@ fun LongPress(
                 styledListItem(
                     contentText = stringResource(R.string.transparency),
                     supportingText = stringResource(R.string.listening_mode_transparency_description),
-                    selected = (modes and 0x04) != 0,
+                    selected = modes and ListeningModeCycle.TRANSPARENCY != 0,
                     onClick = {
-                        viewModel.toggleListeningMode(0x04)
+                        toggle(ListeningModeCycle.TRANSPARENCY)
                     },
                     leadingContent = {
                         ModeIcon(
                             painter = painterResource(R.drawable.ic_transparency),
-                            selected = (modes and 0x04) != 0
+                            selected = modes and ListeningModeCycle.TRANSPARENCY != 0
                         )
                     }
                 )
@@ -126,14 +130,14 @@ fun LongPress(
                 styledListItem(
                     contentText = stringResource(R.string.adaptive),
                     supportingText = stringResource(R.string.listening_mode_adaptive_description),
-                    selected = (modes and 0x08) != 0,
+                    selected = modes and ListeningModeCycle.ADAPTIVE != 0,
                     onClick = {
-                        viewModel.toggleListeningMode(0x08)
+                        toggle(ListeningModeCycle.ADAPTIVE)
                     },
                     leadingContent = {
                         ModeIcon(
                             painter = painterResource(R.drawable.ic_adaptive),
-                            selected = (modes and 0x08) != 0
+                            selected = modes and ListeningModeCycle.ADAPTIVE != 0
                         )
                     }
                 )
@@ -141,14 +145,14 @@ fun LongPress(
                 styledListItem(
                     contentText = stringResource(R.string.noise_cancellation),
                     supportingText = stringResource(R.string.listening_mode_noise_cancellation_description),
-                    selected = (modes and 0x02) != 0,
+                    selected = modes and ListeningModeCycle.NOISE_CANCELLATION != 0,
                     onClick = {
-                        viewModel.toggleListeningMode(0x02)
+                        toggle(ListeningModeCycle.NOISE_CANCELLATION)
                     },
                     leadingContent = {
                         ModeIcon(
                             painter = painterResource(R.drawable.ic_noise_cancellation),
-                            selected = (modes and 0x02) != 0
+                            selected = modes and ListeningModeCycle.NOISE_CANCELLATION != 0
                         )
                     }
                 )

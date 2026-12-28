@@ -122,6 +122,9 @@ import me.kavishdevar.librepods.presentation.overlays.IslandType
 import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.ProximityCardWindow
 import me.kavishdevar.librepods.link.LinkPublisher
+import me.kavishdevar.librepods.repair.Need
+import me.kavishdevar.librepods.repair.Repairs
+import me.kavishdevar.librepods.repair.ShizukuWatcher
 import me.kavishdevar.librepods.scenes.SceneAutomation
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidgetContent
@@ -261,6 +264,7 @@ class LibrePodsService: Service() {
 
     private val equalizerController by lazy { EqualizerController(this, serviceCoroutineScope) }
     private val stemShortcuts by lazy { StemShortcuts(this) }
+    private val shizukuWatcher by lazy { ShizukuWatcher(this, serviceCoroutineScope) }
     private val spatialAudioController by lazy { SpatialAudioController(this, serviceCoroutineScope) }
     private val cameraRemote by lazy { CameraRemote(this, serviceCoroutineScope) }
     private val virtualMicrophoneController by lazy { VirtualMicrophoneController(this, serviceCoroutineScope) }
@@ -905,6 +909,7 @@ class LibrePodsService: Service() {
                 spatialAudioController.observe(device)
                 equalizerController.observe(device)
                 sceneAutomation.observe(device)
+                shizukuWatcher.observe(device)
                 cameraRemote.observe(device)
                 virtualMicrophoneController.observe(device)
                 observeConnectionState(device)
@@ -1229,6 +1234,11 @@ class LibrePodsService: Service() {
                     return@collect
                 }
 
+                launch {
+                    // what they say by themselves comes in the first moments
+                    delay(1.seconds)
+                    device.restoreChosenControls()
+                }
                 launch { restoreInterruptedVolume() }
 
                 if (device.settings.value.hrmAlertEnabled) device.startHr()
@@ -1421,6 +1431,9 @@ class LibrePodsService: Service() {
             }
         }
 
+        // without Shizuku, nobody knows if there is one
+        if (ShizukuManager.status.value == ShizukuStatus.READY) Repairs.ask(this, Need.ASSISTANT)
+        else Repairs.ask(this, Need.SHIZUKU, listOf(R.string.digital_assistant))
         withContext(Dispatchers.Main) {
             Toast.makeText(this@LibrePodsService, R.string.no_digital_assistant, Toast.LENGTH_LONG).show()
         }
@@ -1676,6 +1689,10 @@ class LibrePodsService: Service() {
                 getString(R.string.lost_bud_alert),
                 NotificationManager.IMPORTANCE_HIGH
             )
+        )
+        // without a sound, nothing is urgent there
+        notificationManager.createNotificationChannel(
+            NotificationChannel(Repairs.CHANNEL_ID, getString(R.string.repair_channel), NotificationManager.IMPORTANCE_LOW)
         )
         notificationManager.createNotificationChannel(
             NotificationChannel(

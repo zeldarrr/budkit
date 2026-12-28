@@ -2,6 +2,7 @@ package me.kavishdevar.librepods.core.devices
 
 import androidx.annotation.IntRange
 import kotlinx.serialization.Serializable
+import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.data.ActiveScene
 import me.kavishdevar.librepods.core.data.ParametricEq
 import me.kavishdevar.librepods.core.data.Scene
@@ -50,6 +51,12 @@ data class AppleSettings(
     val spatialProfile: SpatialProfile = SpatialProfile(),
     val parametricEq: ParametricEq = ParametricEq(),
     val virtualMicrophoneEnabled: Boolean = false,
+
+    /**
+     * What was chosen in the app and that AirPods never say when they connect, by the first byte of its value. It would be
+     * lost at each connection otherwise. See [AppleDevice.restoreChosenControls].
+     */
+    val chosenControls: Map<ControlCommandIdentifier, Int> = emptyMap(),
 
     val scenes: List<Scene> = Scene.DEFAULTS,
     val activeScene: ActiveScene? = null,

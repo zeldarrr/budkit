@@ -1,5 +1,6 @@
 package me.kavishdevar.librepods.database
 
+import android.util.Log
 import androidx.room3.ColumnTypeConverter
 import com.materialkolor.PaletteStyle
 import kotlinx.serialization.cbor.Cbor
@@ -20,6 +21,15 @@ object Converters {
         ignoreUnknownKeys = true
     }
 
+    /** The app couldn't even start anymore with settings that can't be read. The default ones are better than that. */
+    private inline fun <reified T> decodeOr(bytes: ByteArray, default: () -> T): T = try {
+        cbor.decodeFromByteArray(bytes)
+    } catch (e: IllegalArgumentException) {
+        // a SerializationException is one
+        Log.e("Converters", "couldn't read ${T::class.simpleName}, back to the default", e)
+        default()
+    }
+
     @ColumnTypeConverter
     fun macAddressToString(mac: MacAddress): String = mac.value
 
@@ -32,7 +42,7 @@ object Converters {
 
     @ColumnTypeConverter
     fun bytesToAppleSettings(bytes: ByteArray): AppleSettings =
-        cbor.decodeFromByteArray(bytes)
+        decodeOr(bytes) { AppleSettings() }
 
     @ColumnTypeConverter
     fun appleMetadataToBytes(metadata: AppleMetadata): ByteArray =
@@ -48,7 +58,7 @@ object Converters {
 
     @ColumnTypeConverter
     fun bytesToAppleCache(bytes: ByteArray): AppleCache =
-        cbor.decodeFromByteArray(bytes)
+        decodeOr(bytes) { AppleCache() }
 
     @ColumnTypeConverter
     fun kotlinInstantToLong(instant: Instant): Long =
@@ -64,7 +74,7 @@ object Converters {
 
     @ColumnTypeConverter
     fun bytesToAccessibilitySettings(bytes: ByteArray): AccessibilitySettings =
-        cbor.decodeFromByteArray(bytes)
+        decodeOr(bytes) { AccessibilitySettings() }
 
     @ColumnTypeConverter
     fun lookToBytes(look: Look): ByteArray =
@@ -72,7 +82,7 @@ object Converters {
 
     @ColumnTypeConverter
     fun bytesToLook(bytes: ByteArray): Look =
-        cbor.decodeFromByteArray(bytes)
+        decodeOr(bytes) { Look() }
 
     @ColumnTypeConverter
     fun islandSettingsToByte(settings: IslandSettings): ByteArray =
@@ -80,7 +90,7 @@ object Converters {
 
     @ColumnTypeConverter
     fun bytesToIslandSettings(bytes: ByteArray): IslandSettings =
-        cbor.decodeFromByteArray(bytes)
+        decodeOr(bytes) { IslandSettings() }
 
     @ColumnTypeConverter
     fun proximityCardSettingsToByte(settings: ProximityCardSettings): ByteArray =
@@ -88,7 +98,7 @@ object Converters {
 
     @ColumnTypeConverter
     fun bytesToProximityCardSettings(bytes: ByteArray): ProximityCardSettings =
-        cbor.decodeFromByteArray(bytes)
+        decodeOr(bytes) { ProximityCardSettings() }
 
     @ColumnTypeConverter
     fun paletteStyleToString(style: PaletteStyle): String =

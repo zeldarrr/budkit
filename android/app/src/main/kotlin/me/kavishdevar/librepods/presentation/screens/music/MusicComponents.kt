@@ -220,13 +220,8 @@ internal fun songs(count: Int) = pluralStringResource(R.plurals.music_songs, cou
 internal fun EmptyMusic(library: Library, modifier: Modifier = Modifier) {
     val music = LocalMusic.current
     val context = LocalContext.current
-    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { isGranted ->
-        val application = context.applicationContext as me.kavishdevar.librepods.LibrePodsApplication
-        application.musicLibrary.onPermissionChanged()
-        // Android doesn't ask again after two refusals
-        if (!isGranted) context.startActivity(
-            android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
-        )
+    val allow = me.kavishdevar.librepods.presentation.components.rememberPermissionRequest(android.Manifest.permission.READ_MEDIA_AUDIO) {
+        (context.applicationContext as me.kavishdevar.librepods.LibrePodsApplication).musicLibrary.onPermissionChanged()
     }
     if (library.isLoading) return
     Column(
@@ -241,7 +236,7 @@ internal fun EmptyMusic(library: Library, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center
         )
         if (!library.isAllowed) ExpressiveButton(
-            text = stringResource(R.string.allow), onClick = { launcher.launch(android.Manifest.permission.READ_MEDIA_AUDIO) }
+            text = stringResource(R.string.allow), onClick = allow
         )
     }
 }

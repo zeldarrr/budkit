@@ -27,6 +27,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import androidx.activity.ComponentActivity
@@ -57,6 +58,8 @@ import me.kavishdevar.librepods.presentation.navigation.NavigationRoot
 import me.kavishdevar.librepods.presentation.navigation.Screen
 import me.kavishdevar.librepods.presentation.utils.LocalDebugMode
 import me.kavishdevar.librepods.repository.AppDataRepository
+import me.kavishdevar.librepods.core.devices.AppleDevice
+import me.kavishdevar.librepods.presentation.components.AutoRepair
 import me.kavishdevar.librepods.services.LibrePodsService
 import me.kavishdevar.librepods.utils.XposedState
 import me.kavishdevar.librepods.music.MusicService
@@ -117,6 +120,8 @@ class MainActivity: ComponentActivity() {
             }
 
             LaunchedEffect(window) {
+                // these phones choose it by themselves, and slow down as soon as nothing moves
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && window.context.display.hasArrSupport()) return@LaunchedEffect
                 // Some phones keep the apps that they don't know at 60 Hz. The battery saver still has the last word.
                 val highest = window.context.display.supportedModes.maxOfOrNull { it.refreshRate } ?: return@LaunchedEffect
                 window.attributes = window.attributes.apply { preferredRefreshRate = highest }
@@ -212,6 +217,11 @@ fun Main(initialScreens: List<Screen> = emptyList(), isPlayerWanted: Boolean = f
 
             onDispose { context.unbindService(connection) }
         }
+    }
+
+    if (onboardingComplete) {
+        val devices = devicesState.value.values
+        AutoRepair(remember(devices) { devices.filterIsInstance<AppleDevice>() })
     }
 
     NavigationRoot(

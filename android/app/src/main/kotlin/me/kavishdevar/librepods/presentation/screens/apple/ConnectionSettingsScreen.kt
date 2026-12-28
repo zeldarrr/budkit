@@ -20,12 +20,8 @@ package me.kavishdevar.librepods.presentation.screens.apple
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.provider.Settings
 import android.text.format.DateUtils
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -59,6 +55,10 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledList
 import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.presentation.components.primitives.styledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.styledToggle
+import me.kavishdevar.librepods.presentation.components.isAllowed
+import me.kavishdevar.librepods.presentation.components.problem
+import me.kavishdevar.librepods.presentation.components.rememberLocationRequest
+import me.kavishdevar.librepods.presentation.components.rememberPermissionRequest
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.utils.FindSoundPlayer
 
@@ -146,8 +146,9 @@ fun FindScreen(
         locationAccess = lastPlaces.access()
         onPauseOrDispose {}
     }
-    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        locationAccess = lastPlaces.access()
+    val allowLocation = rememberLocationRequest { locationAccess = it }
+    val allowNotifications = rememberPermissionRequest(Manifest.permission.POST_NOTIFICATIONS) {
+        if (uiState.settings.lostBudAlertEnabled) allowLocation()
     }
 
     FindScreen(
@@ -157,24 +158,22 @@ fun FindScreen(
         isPlaying = isPlaying,
         toggleSound = { viewModel.toggleFindSound(context) },
         leftBehindAlertEnabled = uiState.settings.leftBehindAlertEnabled,
-        onLeftBehindAlertChanged = { enabled -> viewModel.updateSettings { it.copy(leftBehindAlertEnabled = enabled) } },
+        onLeftBehindAlertChanged = { enabled ->
+            viewModel.updateSettings { it.copy(leftBehindAlertEnabled = enabled) }
+            if (enabled && !context.isAllowed(Manifest.permission.POST_NOTIFICATIONS)) allowNotifications()
+        },
         lostBudAlertEnabled = uiState.settings.lostBudAlertEnabled,
         onLostBudAlertChanged = { enabled ->
             viewModel.updateSettings { it.copy(lostBudAlertEnabled = enabled) }
-            if (!enabled) viewModel.forgetPlace(lastPlaces)
-        },
-        locationAccess = locationAccess,
-        onGiveLocation = {
-            when (locationAccess) {
-                // Android only gives them one after the other
-                LocationAccess.DENIED -> permissions.launch(
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-                )
-                LocationAccess.ONLY_WHILE_USED -> permissions.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-                LocationAccess.TURNED_OFF -> context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                LocationAccess.GRANTED, LocationAccess.UNSUPPORTED -> {}
+            when {
+                !enabled -> viewModel.forgetPlace(lastPlaces)
+                // the location comes after
+                !context.isAllowed(Manifest.permission.POST_NOTIFICATIONS) -> allowNotifications()
+                else -> allowLocation()
             }
         },
+        locationAccess = locationAccess,
+        onGiveLocation = allowLocation,
         lastPlace = places[viewModel.macAddress.value],
         openMap = { place ->
             try {
@@ -266,16 +265,11 @@ fun FindScreen(
             )
         }
 
-        if (lostBudAlertEnabled && locationAccess != LocationAccess.GRANTED && locationAccess != LocationAccess.UNSUPPORTED) {
+        val problem = locationAccess.problem
+        if (lostBudAlertEnabled && problem != null) {
             NoticeCard(
                 title = stringResource(R.string.lost_bud_location),
-                text = stringResource(
-                    when (locationAccess) {
-                        LocationAccess.ONLY_WHILE_USED -> R.string.lost_bud_location_always
-                        LocationAccess.TURNED_OFF -> R.string.lost_bud_location_off
-                        else -> R.string.lost_bud_location_description
-                    }
-                ),
+                text = stringResource(problem),
                 important = false,
                 actionLabel = stringResource(
                     if (locationAccess == LocationAccess.TURNED_OFF) R.string.open_settings else R.string.allow

@@ -3,22 +3,27 @@ package me.kavishdevar.librepods.presentation.components.apple
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.design.isCompact
 
@@ -73,7 +78,8 @@ internal fun NoticeCard(
     title: String? = null,
     important: Boolean = false,
     actionLabel: String? = null,
-    onAction: () -> Unit = {}
+    onAction: () -> Unit = {},
+    onIgnore: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -89,16 +95,19 @@ internal fun NoticeCard(
         ) {
             if (title != null) Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized)
             Text(text = text, style = MaterialTheme.typography.bodyMedium)
-            if (actionLabel != null) {
+            if (actionLabel != null) FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+            ) {
+                if (onIgnore != null) TextButton(onClick = buzzing(onClick = onIgnore), shapes = ButtonDefaults.shapes()) {
+                    Text(text = stringResource(R.string.ignore), color = LocalContentColor.current)
+                }
                 Button(
                     onClick = buzzing(onClick = onAction),
                     shapes = ButtonDefaults.shapes(),
                     colors = if (important) {
                         ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
-                    } else ButtonDefaults.buttonColors(),
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(top = 4.dp)
+                    } else ButtonDefaults.buttonColors()
                 ) {
                     Text(text = actionLabel)
                 }

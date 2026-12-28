@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.BuildConfig
 import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
@@ -50,6 +51,8 @@ import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.NoiseControlMode
 import me.kavishdevar.librepods.core.devices.listeningModes
 import me.kavishdevar.librepods.core.utils.HeadTracking
+import me.kavishdevar.librepods.repair.Need
+import me.kavishdevar.librepods.repair.Repairs
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 import me.kavishdevar.librepods.utils.FindSoundPlayer
@@ -261,13 +264,10 @@ abstract class BaseLibrePodsAppFunctionService : AppFunctionService() {
     suspend fun setSpatialAudio(enabled: Boolean, deviceId: String? = null): Unit = handle {
         val device = access.device(deviceId)
         device.requireCapability(BaseCapability.HEAD_GESTURES, "the motion sensors that spatial audio needs")
-        if (enabled) when (ShizukuManager.status.value) {
-            ShizukuStatus.READY -> {}
-            ShizukuStatus.PERMISSION_NEEDED -> throw RemoteControlException.SetupNeeded(
-                "Spatial audio needs the permission of Shizuku. The user can give it in the Sound page of BudKit."
-            )
-            ShizukuStatus.NOT_RUNNING -> throw RemoteControlException.SetupNeeded(
-                "Spatial audio needs Shizuku, which isn't running. The user has to start it."
+        if (enabled && ShizukuManager.status.value != ShizukuStatus.READY) {
+            Repairs.notify(this, Need.SHIZUKU, listOf(R.string.media_spatializer))
+            throw RemoteControlException.SetupNeeded(
+                "Spatial audio needs Shizuku, which isn't ready. The user has to tap the notification that BudKit just posted."
             )
         }
         device.updateSettings { it.copy(mediaSpatializerEnabled = enabled) }

@@ -1,7 +1,6 @@
 package me.kavishdevar.librepods.presentation.screens
 
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -76,6 +75,7 @@ import me.kavishdevar.librepods.core.devices.BaseCapability
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.Device
 import me.kavishdevar.librepods.core.devices.listeningModes
+import me.kavishdevar.librepods.presentation.components.isBluetoothOn
 import me.kavishdevar.librepods.presentation.components.apple.ActionTile
 import me.kavishdevar.librepods.presentation.components.apple.BatteryRings
 import me.kavishdevar.librepods.presentation.components.apple.BlobShapes
@@ -436,8 +436,6 @@ private fun rememberIsBluetoothOn(): State<Boolean> {
         awaitDispose { context.unregisterReceiver(receiver) }
     }
 }
-
-private fun Context.isBluetoothOn() = getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
 
 @Composable
 private fun NoDevicesArtwork(size: Dp) {

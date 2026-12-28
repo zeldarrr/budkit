@@ -22,10 +22,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.location.Geocoder
-import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,7 +83,9 @@ import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.PageButton
 import me.kavishdevar.librepods.presentation.components.apple.PageText
 import me.kavishdevar.librepods.presentation.components.apple.shapedLeadingIcon
+import me.kavishdevar.librepods.presentation.components.openAppSettings
 import me.kavishdevar.librepods.presentation.components.primitives.SettingsPage
+import me.kavishdevar.librepods.presentation.components.rememberPermissionRequest
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoice
 import me.kavishdevar.librepods.presentation.components.primitives.StyledChoiceGroup
 import me.kavishdevar.librepods.presentation.components.primitives.StyledInputField
@@ -133,20 +132,42 @@ fun SoundGuideRoute(
     var setup by remember { mutableStateOf(guideSetup(context)) }
     // some systems let the user refuse it, like GrapheneOS
     var isOnline by remember { mutableStateOf(Routes.isAllowed(context)) }
-    LifecycleResumeEffect(guide) {
+    // what was asked before the location was there, that starts by itself once it is
+    var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun checkSetup() {
         setup = guideSetup(context)
+        if (setup == GuideSetup.DONE) waiting?.invoke().also { waiting = null }
+    }
+    LifecycleResumeEffect(guide) {
+        checkSetup()
         isOnline = Routes.isAllowed(context)
         canReadDirections = NavigationListener.isAllowed(context)
         guide?.isPageVisible = true
         onPauseOrDispose { guide?.isPageVisible = false }
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        setup = guideSetup(context)
+
+    fun turnLocationOn() = context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+    val allowLocation = rememberPermissionRequest(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) {
+        checkSetup()
+        when (setup) {
+            GuideSetup.LOCATION_OFF -> turnLocationOn()
+            // refused
+            GuideSetup.PERMISSION -> waiting = null
+            GuideSetup.DONE -> {}
+        }
+    }
+    fun fixSetup() = when (setup) {
+        GuideSetup.PERMISSION -> allowLocation()
+        GuideSetup.LOCATION_OFF -> turnLocationOn()
+        GuideSetup.DONE -> {}
+    }
+    fun onceReady(action: () -> Unit) {
+        if (setup == GuideSetup.DONE) return action()
+        waiting = action
+        fixSetup()
     }
 
-    val networkPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        isOnline = Routes.isAllowed(context)
-    }
+    val allowNetwork = rememberPermissionRequest(Manifest.permission.INTERNET) { isOnline = Routes.isAllowed(context) }
 
     var results by remember { mutableStateOf<SearchResult>(SearchResult.None) }
     val hereName = stringResource(R.string.guide_shared_place)
@@ -174,42 +195,36 @@ fun SoundGuideRoute(
         state = state,
         phoneAzimuth = { azimuth.floatValue },
         setup = setup,
-        onSetup = {
-            when (setup) {
-                GuideSetup.PERMISSION -> permission.launch(
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-                )
-                GuideSetup.LOCATION_OFF -> context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                GuideSetup.DONE -> {}
-            }
-        },
+        onSetup = ::fixSetup,
         settings = settings,
         onFollowsStreetsChanged = { enabled ->
             store.update { it.copy(followsStreets = enabled) }
-            if (enabled && !isOnline) networkPermission.launch(Manifest.permission.INTERNET)
+            if (enabled && !isOnline) allowNetwork()
         },
         isOnline = isOnline,
-        openAppSettings = {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-        },
+        openAppSettings = context::openAppSettings,
         results = results,
         search = ::search,
         start = { destination ->
-            store.update { it.withRecent(destination) }
-            ToolService.start(context, SoundGuide(destination, device, settings.followsStreets))
+            onceReady {
+                store.update { it.withRecent(destination) }
+                ToolService.start(context, SoundGuide(destination, device, settings.followsStreets))
+            }
         },
         stop = { ToolService.stop(context) },
         isSaving = isSaving,
         saveHere = {
-            isSaving = true
-            scope.launch {
-                val location = withTimeoutOrNull(40.seconds) {
-                    SoundGuide.locations(context).first { it.accuracy < 30 }
+            onceReady {
+                isSaving = true
+                scope.launch {
+                    val location = withTimeoutOrNull(40.seconds) {
+                        SoundGuide.locations(context).first { it.accuracy < 30 }
+                    }
+                    isSaving = false
+                    if (location != null) store.update {
+                        it.copy(savedPlace = Destination(savedName, LatLon(location.latitude, location.longitude)))
+                    } else android.widget.Toast.makeText(context, R.string.guide_no_location, android.widget.Toast.LENGTH_LONG).show()
                 }
-                isSaving = false
-                if (location != null) store.update {
-                    it.copy(savedPlace = Destination(savedName, LatLon(location.latitude, location.longitude)))
-                } else android.widget.Toast.makeText(context, R.string.guide_no_location, android.widget.Toast.LENGTH_LONG).show()
             }
         },
         forgetSaved = { store.update { it.copy(savedPlace = null) } },
@@ -349,11 +364,11 @@ fun SoundGuideScreen(
             SearchResult.Failed -> PageText(text = stringResource(R.string.guide_search_failed))
             is SearchResult.Found ->
                 if (results.places.isEmpty()) PageText(text = stringResource(R.string.guide_not_found))
-                else Places(stringResource(R.string.guide_go_to), results.places, setup == GuideSetup.DONE, start)
+                else Places(stringResource(R.string.guide_go_to), results.places, start)
         }
 
         if (settings.recent.isNotEmpty() && results == SearchResult.None) {
-            Places(stringResource(R.string.guide_recent), settings.recent, setup == GuideSetup.DONE, start)
+            Places(stringResource(R.string.guide_recent), settings.recent, start)
         }
 
         StyledList(title = stringResource(R.string.guide_come_back)) {
@@ -362,7 +377,6 @@ fun SoundGuideScreen(
                 styledListItem(
                     contentText = stringResource(R.string.guide_back_to_saved),
                     onClick = { start(saved) },
-                    enabled = setup == GuideSetup.DONE,
                     leadingContent = shapedLeadingIcon(ExpressiveIcons.Walk, MaterialShapes.SoftBurst)
                 )
                 styledListItem(contentText = stringResource(R.string.guide_forget_saved), onClick = forgetSaved)
@@ -371,7 +385,7 @@ fun SoundGuideScreen(
                     contentText = stringResource(if (isSaving) R.string.guide_saving else R.string.guide_save_here),
                     supportingText = stringResource(R.string.guide_save_here_description),
                     onClick = saveHere,
-                    enabled = !isSaving && setup == GuideSetup.DONE,
+                    enabled = !isSaving,
                     leadingContent = shapedLeadingIcon(ExpressiveIcons.MyLocation, MaterialShapes.Cookie6Sided)
                 )
             }
@@ -467,14 +481,13 @@ private fun FollowingMapApp(state: MapGuide.State, stop: () -> Unit) {
 }
 
 @Composable
-private fun Places(title: String, places: List<Destination>, enabled: Boolean, start: (Destination) -> Unit) {
+private fun Places(title: String, places: List<Destination>, start: (Destination) -> Unit) {
     StyledList(title = title) {
         for (place in places) {
             styledListItem(
                 contentText = place.name.substringBefore(','),
                 supportingText = place.name.substringAfter(", ", "").ifBlank { null },
                 onClick = { start(place) },
-                enabled = enabled,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.Walk, MaterialShapes.SoftBurst)
             )
         }

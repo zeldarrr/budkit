@@ -67,7 +67,9 @@ internal suspend fun animationsRemoved(): Boolean =
 
 /**
  * A shape that goes to the next one of [shapes] every [interval] while [animated], and springs to the first one
- * when they change. It rests in between, so that a screen that stays open doesn't draw every frame. *
+ * when they change. It rests in between, and for good after a few of them when it's only there to look nice: a screen that
+ * stays open doesn't draw anything then.
+ *
  * The morph and the color are only read while drawing and the rotation only by the layer: nothing recomposes.
  */
 @Composable
@@ -90,7 +92,9 @@ internal fun MorphingBlob(
         if (shapes.size == 1) launch { state.rotation.animateTo((state.rotation.value / 360f).roundToInt() * 360f, animationSpec) }
         state.morphTo(shapes[index], animationSpec)
 
-        while (cycles && shapes.size > 1 && !animationsRemoved()) {
+        // the fast ones say that something is going on, they last as long as it does
+        var remaining = if (interval >= DECORATIVE_INTERVAL) DECORATIVE_ROUNDS else Int.MAX_VALUE
+        while (cycles && shapes.size > 1 && remaining-- > 0 && !animationsRemoved()) {
             delay(interval)
             index = (index + 1) % shapes.size
             launch { state.rotation.animateTo(state.rotation.targetValue + rotationStep, animationSpec) }
@@ -104,6 +108,9 @@ internal fun MorphingBlob(
             .drawBehind { drawPath(state.path(size), animatedColor.value) }
     )
 }
+
+private val DECORATIVE_INTERVAL = 5.seconds
+private const val DECORATIVE_ROUNDS = 3
 
 private class BlobState(private var target: RoundedPolygon) {
     val rotation = Animatable(0f)

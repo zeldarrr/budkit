@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
@@ -33,7 +34,7 @@ import me.kavishdevar.librepods.presentation.components.primitives.StyledToggle
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 
-/** A toggle for a feature that only works through Shizuku, which it explains and asks permission for. */
+/** A toggle for a feature that only works through Shizuku. Turning it on opens Shizuku when it has to. */
 @Composable
 fun ShizukuToggle(
     label: String,
@@ -43,12 +44,7 @@ fun ShizukuToggle(
     enabled: Boolean = true
 ) {
     val status by ShizukuManager.status.collectAsState()
-
-    val problem = when (status) {
-        ShizukuStatus.NOT_RUNNING -> stringResource(R.string.shizuku_not_running)
-        ShizukuStatus.PERMISSION_NEEDED -> stringResource(R.string.shizuku_permission_needed)
-        ShizukuStatus.READY -> null
-    }
+    val context = LocalContext.current
 
     Column {
         StyledToggle(
@@ -56,21 +52,45 @@ fun ShizukuToggle(
             description = description,
             checked = checked,
             onCheckedChange = {
-                if (it) ShizukuManager.requestPermission()
+                if (it) ShizukuManager.fix(context)
                 onCheckedChange(it)
             },
             enabled = enabled || checked
         )
 
-        AnimatedVisibility(visible = problem != null && (enabled || checked)) {
-            NoticeCard(
-                text = problem.orEmpty(),
-                // it only matters once the feature is on
-                important = checked,
-                actionLabel = if (status == ShizukuStatus.PERMISSION_NEEDED) stringResource(R.string.allow) else null,
-                onAction = ShizukuManager::requestPermission,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+        AnimatedVisibility(visible = status != ShizukuStatus.READY && (enabled || checked)) {
+            // it only matters once the feature is on
+            ShizukuNotice(status = status, important = checked, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
+
+/** What Shizuku needs, with the button that opens it. */
+@Composable
+internal fun ShizukuNotice(status: ShizukuStatus, important: Boolean, modifier: Modifier = Modifier, title: String? = null) {
+    val context = LocalContext.current
+
+    NoticeCard(
+        title = title,
+        text = stringResource(
+            when {
+                status == ShizukuStatus.PERMISSION_NEEDED -> R.string.shizuku_permission_needed
+                ShizukuManager.isInstalled(context) -> R.string.shizuku_not_running
+                else -> R.string.shizuku_not_installed
+            }
+        ),
+        important = important,
+        actionLabel = shizukuAction(status),
+        onAction = { ShizukuManager.fix(context) },
+        modifier = modifier
+    )
+}
+
+@Composable
+internal fun shizukuAction(status: ShizukuStatus): String = stringResource(
+    when {
+        status == ShizukuStatus.PERMISSION_NEEDED -> R.string.allow
+        ShizukuManager.isInstalled(LocalContext.current) -> R.string.open_shizuku
+        else -> R.string.get_shizuku
+    }
+)

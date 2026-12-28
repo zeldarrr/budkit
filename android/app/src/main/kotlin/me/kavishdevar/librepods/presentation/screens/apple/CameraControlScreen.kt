@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.data.StemPressType
+import me.kavishdevar.librepods.presentation.components.ShizukuNotice
 import me.kavishdevar.librepods.presentation.components.apple.ExpressiveIcons
 import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
@@ -62,7 +63,6 @@ import me.kavishdevar.librepods.presentation.components.primitives.styledListIte
 import me.kavishdevar.librepods.presentation.design.buzzing
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
 import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
-import me.kavishdevar.librepods.shizuku.SHIZUKU_PACKAGE
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 
@@ -79,16 +79,15 @@ fun CameraControlRoute(
     CameraControlScreen(
         navigateBack = navigateBack,
         cameraAction = cameraAction,
-        onCameraActionChanged = { action -> viewModel.updateSettings { it.copy(cameraAction = action) } },
+        onCameraActionChanged = { action ->
+            // there would be no picture, and no way to know why
+            if (cameraAction == null && action != null) ShizukuManager.fix(context)
+            viewModel.updateSettings { it.copy(cameraAction = action) }
+        },
         openCamera = { openCamera(context, cameraAction) },
         accessibilityServiceEnabled = accessibilityService != null,
         shizukuStatus = shizukuStatus,
-        openAccessibilitySettings = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-        fixShizuku = {
-            if (shizukuStatus == ShizukuStatus.PERMISSION_NEEDED) ShizukuManager.requestPermission()
-            else context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { context.startActivity(it) }
-                ?: Toast.makeText(context, R.string.shizuku_not_installed, Toast.LENGTH_LONG).show()
-        }
+        openAccessibilitySettings = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     )
 }
 
@@ -114,8 +113,7 @@ fun CameraControlScreen(
     openCamera: () -> Unit,
     accessibilityServiceEnabled: Boolean,
     shizukuStatus: ShizukuStatus,
-    openAccessibilitySettings: () -> Unit,
-    fixShizuku: () -> Unit
+    openAccessibilitySettings: () -> Unit
 ) {
     // so that turning it off and on again keeps the gesture
     var lastAction by rememberSaveable { mutableStateOf(StemPressType.SINGLE_PRESS) }
@@ -137,17 +135,7 @@ fun CameraControlScreen(
 
         if (cameraAction != null) {
             if (shizukuStatus != ShizukuStatus.READY) {
-                NoticeCard(
-                    title = stringResource(R.string.camera_control_shizuku_needed),
-                    text = stringResource(
-                        if (shizukuStatus == ShizukuStatus.PERMISSION_NEEDED) R.string.shizuku_permission_needed else R.string.shizuku_not_running
-                    ),
-                    important = true,
-                    actionLabel = stringResource(
-                        if (shizukuStatus == ShizukuStatus.PERMISSION_NEEDED) R.string.allow else R.string.open_shizuku
-                    ),
-                    onAction = fixShizuku
-                )
+                ShizukuNotice(shizukuStatus, important = true, title = stringResource(R.string.camera_control_shizuku_needed))
             }
 
             StyledList(title = stringResource(R.string.camera_remote_how)) {

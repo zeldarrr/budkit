@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,9 +50,13 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import kotlinx.coroutines.delay
 import me.kavishdevar.librepods.data.app.Look
+import kotlin.time.Duration.Companion.seconds
 
 /** True when animations are turned off in the system settings. */
 @Composable
@@ -73,6 +78,23 @@ internal object ReducedMotionScheme : MotionScheme {
     override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = tween(100)
     override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = tween(200)
 }
+
+/**
+ * How fast the ring of a battery that charges moves. It only does it when it shows up: a ring that never stops keeps the
+ * screen at its highest refresh rate, and half of a core busy.
+ */
+@Composable
+fun rememberWaveSpeed(isMoving: Boolean): Dp {
+    var isSettled by remember(isMoving) { mutableStateOf(!isMoving) }
+    LaunchedEffect(isMoving) {
+        // one wave each second: it's back where it started when it stops
+        delay(WAVE_DURATION)
+        isSettled = true
+    }
+    return if (isSettled || rememberReducedMotion()) 0.dp else WavyProgressIndicatorDefaults.CircularWavelength
+}
+
+private val WAVE_DURATION = 4.seconds
 
 /** A rotation in degrees that never stops, unless [running] is false or animations are turned off. */
 @Composable

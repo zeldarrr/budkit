@@ -172,7 +172,10 @@ fun PopupSettingsScreen(
             label = stringResource(R.string.island_popup),
             description = stringResource(R.string.island_popup_description),
             checked = settings.showIslandPopup,
-            onCheckedChange = { enabled -> updateSettings { it.copy(showIslandPopup = enabled) } }
+            onCheckedChange = { enabled ->
+                updateSettings { it.copy(showIslandPopup = enabled) }
+                if (enabled && !isAllowed) requestPermission()
+            }
         )
 
         AnimatedVisibility(visible = settings.showIslandPopup) {
@@ -186,7 +189,7 @@ fun PopupSettingsScreen(
                     onSelected = { large -> updateIslandSettings { it.copy(enableExpanded = large) } }
                 )
 
-                TryItem(onClick = tryIsland, isAllowed = isAllowed)
+                TryItem(onClick = if (isAllowed) tryIsland else requestPermission)
             }
         }
 
@@ -194,11 +197,14 @@ fun PopupSettingsScreen(
             label = stringResource(R.string.proximity_card),
             description = stringResource(R.string.proximity_card_description),
             checked = settings.showBottomSheetPopup,
-            onCheckedChange = { enabled -> updateSettings { it.copy(showBottomSheetPopup = enabled) } }
+            onCheckedChange = { enabled ->
+                updateSettings { it.copy(showBottomSheetPopup = enabled) }
+                if (enabled && !isAllowed) requestPermission()
+            }
         )
 
         AnimatedVisibility(visible = settings.showBottomSheetPopup) {
-            TryItem(onClick = tryCard, isAllowed = isAllowed)
+            TryItem(onClick = if (isAllowed) tryCard else requestPermission)
         }
 
         StyledListItem(
@@ -210,8 +216,7 @@ fun PopupSettingsScreen(
 }
 
 @Composable
-private fun TryItem(onClick: () -> Unit, isAllowed: Boolean) =
-    StyledListItem(contentText = stringResource(R.string.try_it), onClick = onClick, enabled = isAllowed)
+private fun TryItem(onClick: () -> Unit) = StyledListItem(contentText = stringResource(R.string.try_it), onClick = onClick)
 
 /** What is chosen once and then forgotten. */
 @Composable
