@@ -207,12 +207,16 @@ class SensorsTest {
         airPods.app.endMicrophoneStream(MicrophoneUser.OTHER_APPS)
         airPods.app.endMicrophoneStream(MicrophoneUser.OTHER_APPS)
         assertEquals(listOf("on", "on"), requests())
+        assertTrue(airPods.app.isMicrophoneInUse.value)
         airPods.app.endMicrophoneStream(MicrophoneUser.INTERCOM)
         assertEquals(listOf("on", "on", "off"), requests())
+        // this is when the sound has to be repaired
+        assertFalse(airPods.app.isMicrophoneInUse.value)
 
         // whoever used it before the connection was lost has to ask again
         airPods.app.requestMicrophoneStream(MicrophoneUser.INTERCOM)
         airPods.disappear()
+        assertFalse(airPods.app.isMicrophoneInUse.value)
         airPods.connect(then = 2.seconds)
         airPods.forgetPackets()
         airPods.app.endMicrophoneStream(MicrophoneUser.INTERCOM)

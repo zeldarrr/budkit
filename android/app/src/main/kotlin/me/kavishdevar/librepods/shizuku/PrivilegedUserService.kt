@@ -188,6 +188,24 @@ class PrivilegedUserService @Keep constructor() : IPrivilegedService.Stub() {
         }
     }
 
+    @Synchronized
+    override fun getMediaCodec(macAddress: String): Int = asShell { MediaCodecs.current(macAddress) } ?: -1
+
+    @Synchronized
+    override fun setMediaCodec(macAddress: String, type: Int): Boolean = asShell { MediaCodecs.choose(macAddress, type) } ?: false
+
+    private fun <T> asShell(block: () -> T): T? {
+        val identity = Binder.clearCallingIdentity()
+        return try {
+            block()
+        } catch (e: Throwable) { // reflection can also throw errors
+            Log.e(TAG, "couldn't reach the Bluetooth stream", e)
+            null
+        } finally {
+            Binder.restoreCallingIdentity(identity)
+        }
+    }
+
     override fun openActivity(component: String): Boolean = try {
         val process = ProcessBuilder(
             "am", "start", "-a", Intent.ACTION_MAIN, "-c", Intent.CATEGORY_LAUNCHER, "-f", OPEN_FLAGS, "-n", component

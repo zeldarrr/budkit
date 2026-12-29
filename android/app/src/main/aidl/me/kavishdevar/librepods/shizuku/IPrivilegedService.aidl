@@ -62,4 +62,8 @@ interface IPrivilegedService {
     long getIdleTimeMs() = 18;
     // Only the apps that are playing
     void pauseMedia() = 19;
+
+    // What the sound is sent in, one of the types of BluetoothCodecConfig. -1 when these headphones don't play anything
+    int getMediaCodec(String macAddress) = 20;
+    boolean setMediaCodec(String macAddress, int type) = 21;
 }

@@ -284,6 +284,7 @@ class LibrePodsService: Service() {
     private val spatialAudioController by lazy { SpatialAudioController(this, serviceCoroutineScope) }
     private val cameraRemote by lazy { CameraRemote(this, serviceCoroutineScope) }
     private val virtualMicrophoneController by lazy { VirtualMicrophoneController(this, serviceCoroutineScope) }
+    private val soundAfterMicrophone by lazy { SoundAfterMicrophone(this, serviceCoroutineScope) }
 
     private val connectionDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val connectionMutex = Mutex()
@@ -954,6 +955,7 @@ class LibrePodsService: Service() {
                 shizukuWatcher.observe(device)
                 cameraRemote.observe(device)
                 virtualMicrophoneController.observe(device)
+                soundAfterMicrophone.observe(device)
                 observeConnectionState(device)
                 keepConnected(device)
             }

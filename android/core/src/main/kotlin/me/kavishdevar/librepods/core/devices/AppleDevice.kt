@@ -97,9 +97,14 @@ class AppleDevice(
         // AirPods stop the stream when disconnecting
         if (!ready) synchronized(microphoneUsers) { microphoneUsers.clear() }
         _aacpReady.value = ready
+        if (!ready) _isMicrophoneInUse.value = false
     }
 
     private val microphoneUsers = mutableSetOf<MicrophoneUser>()
+    private val _isMicrophoneInUse = MutableStateFlow(false)
+
+    /** Once it isn't anymore, one of the buds can stay silent: the app has to repair that. */
+    val isMicrophoneInUse = _isMicrophoneInUse.asStateFlow()
 
     fun loadInitialState(state: AppleState, settings: AppleSettings, metadata: AppleMetadata) {
         _state.value = state
@@ -319,16 +324,14 @@ class AppleDevice(
 
     fun requestMicrophoneStream(user: MicrophoneUser) = synchronized(microphoneUsers) {
         microphoneUsers += user
+        _isMicrophoneInUse.value = true
         aacp.requestMicrophoneStream()
     }
 
-    fun endMicrophoneStream(user: MicrophoneUser) {
-        synchronized(microphoneUsers) {
-            if (!microphoneUsers.remove(user) || microphoneUsers.isNotEmpty()) return
-            aacp.endMicrophoneStream()
-        }
-        // interrupts what is playing, so not every time another app stops recording
-        if (user == MicrophoneUser.RECORDING) reconnectA2dp()
+    fun endMicrophoneStream(user: MicrophoneUser) = synchronized(microphoneUsers) {
+        if (!microphoneUsers.remove(user) || microphoneUsers.isNotEmpty()) return@synchronized
+        aacp.endMicrophoneStream()
+        _isMicrophoneInUse.value = false
     }
 
     fun startRecording(recording: Recording) {
