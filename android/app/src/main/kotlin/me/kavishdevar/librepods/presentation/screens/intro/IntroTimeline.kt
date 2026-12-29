@@ -15,9 +15,9 @@ import kotlin.math.sqrt
  * @param color proportional to the light, not what a screen expects
  */
 internal enum class Material(vararg val color: Float) {
-    CASE(0.86f, 0.86f, 0.88f),
-    BUD(0.86f, 0.86f, 0.88f),
-    TIP(0.80f, 0.80f, 0.84f),
+    CASE(0.90f, 0.90f, 0.92f),
+    BUD(0.90f, 0.90f, 0.92f),
+    TIP(0.86f, 0.86f, 0.89f),
     /** The only one with colors of the theme. */
     PEBBLE(1f, 1f, 1f),
     /** The outside of the case, with its light. */

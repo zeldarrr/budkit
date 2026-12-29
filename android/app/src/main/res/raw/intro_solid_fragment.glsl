@@ -17,8 +17,8 @@ const int LETTER = 11;
 const int GOLD = 12;
 
 // where the ear tip is on the bud: the same as in tools/intro_models.py
-const vec3 TIP_PLACE = vec3(0.50, -0.29, 0.50);
-const vec3 TIP_OUT = normalize(vec3(0.60, -0.27, 0.75));
+const vec3 TIP_PLACE = vec3(0.70, -0.25, 0.785);
+const vec3 TIP_OUT = normalize(vec3(0.67, -0.22, 0.71));
 const vec3 TIP_RIGHT = normalize(cross(vec3(0.0, 1.0, 0.0), TIP_OUT));
 const vec3 TIP_UP = cross(TIP_OUT, TIP_RIGHT);
 
@@ -49,6 +49,20 @@ float edge(float distance) {
 float pill(vec2 at, vec2 a, vec2 b, float radius) {
     vec2 d = b - a;
     return length(at - a - d * clamp(dot(at - a, d) / dot(d, d), 0.0, 1.0)) - radius;
+}
+
+float capsule(vec3 at, vec3 a, vec3 b, float radius) {
+    vec3 d = b - a;
+    return length(at - a - d * clamp(dot(at - a, d) / dot(d, d), 0.0, 1.0)) - radius;
+}
+
+// a fine metal mesh: where the wires are, and how much they shine
+vec2 woven(vec2 at) {
+    vec2 cell = abs(fract(mat2(0.7071, 0.7071, -0.7071, 0.7071) * at * 27.0) - 0.5);
+    float wire = smoothstep(0.30, 0.40, max(cell.x, cell.y));
+    // too small to be seen from far away: its average, instead of dots that blink
+    wire = mix(wire, 0.36, smoothstep(0.25, 0.70, (fwidth(at.x) + fwidth(at.y)) * 27.0));
+    return vec2(wire, 0.15 + 0.55 * wire);
 }
 
 // a lamp of a photo studio, seen in a reflection
@@ -82,43 +96,72 @@ void main() {
     float light = openness;
 
     if (kind == CASE || kind == SHELL) {
-        // the light in front, and the hinge behind
-        if (local.z > 0.5) {
-            float d = length(local.xy - vec2(0.0, 0.30));
-            float inside = edge(d - 0.05);
-            albedo = mix(albedo, vec3(0.03), inside);
-            emitted += led.rgb * led.a * (inside * 0.9 + 0.35 * exp(-d * d * 70.0));
-        }
-        if (kind == CASE && local.z < -0.6) {
-            float d = max(abs(local.x) - 0.98, abs(local.y - 0.90) - 0.16);
-            metal = edge(d);
+        // the light in front
+        float d = length(local.xy - vec2(0.0, 0.30));
+        float inside = edge(max(d - 0.05, 0.5 - local.z));
+        albedo = mix(albedo, vec3(0.03), inside);
+        emitted += led.rgb * led.a * (inside * 0.9 + 0.35 * exp(-d * d * 70.0) * step(0.5, local.z));
+        if (kind == CASE) {
+            // the hinge behind, and on the edges that touch each other
+            vec2 seam = local.xy - vec2(0.0, 0.87);
+            float hinge = length(max(abs(local.xy - vec2(0.0, 0.97)) - vec2(1.24, 0.15), 0.0)) - 0.13;
+            float under = length(max(abs(vec2(local.x, local.z + 1.15)) - vec2(1.24, seam.y > 0.0 ? 0.21 : 0.06), 0.0)) - 0.13;
+            metal = edge(min(max(hinge, local.z + 1.0), max(under, abs(seam.y) - 0.04)));
+            // a thin line follows the edge of both halves
+            vec2 corner = max((abs(local.xz) - vec2(3.10 - 1.24, 0.03)) / vec2(1.24, 1.06), 0.0);
+            float line = abs(length(corner) - 0.885) - 0.0035;
+            albedo *= 1.0 - 0.30 * edge(max(line, abs(seam.y) - 0.03)) * (1.0 - metal);
+            // where a strap goes, and the plug
+            float strap = pill(local.zy, vec2(0.0, -0.25), vec2(0.0, 0.25), 0.20);
+            float hole = pill(vec2(local.z, abs(local.y)), vec2(0.0, 0.21), vec2(0.0, 0.25), 0.12);
+            metal += edge(max(strap, 2.8 - local.x));
+            hole = max(hole, 2.8 - local.x);
+            hole = edge(min(hole, max(pill(local.xz, vec2(-0.29, 0.0), vec2(0.29, 0.0), 0.16), local.y + 2.0)));
+            albedo = mix(albedo, vec3(0.02), hole);
+            metal *= 1.0 - hole;
         }
     } else if (kind == BUD) {
-        float side = local.z;
-        float window = 1.0;
-        if (side > 0.0) window = pill(local.xy, vec2(-0.44, 0.33), vec2(-0.32, 0.25), 0.088);
-        else window = pill(local.xy, vec2(-0.30, 0.34), vec2(0.06, 0.40), 0.075);
+        // the sensors that see the ear
+        float window = max(pill(local.xy, vec2(-0.345, 0.415), vec2(-0.195, 0.315), 0.115), 0.05 - local.z);
+        window = min(window, capsule(local, vec3(0.60, -0.57, 0.00), vec3(0.86, -0.25, 0.10), 0.10));
         float black = edge(window);
-        albedo = mix(albedo, vec3(0.015, 0.016, 0.02), black);
-        roughness = mix(roughness, 0.10, black);
-        shine = 1.0 - 0.72 * black;
-        // the contacts at the end of the stem
-        float contact = max(pill(local.xy, vec2(-0.12, -2.255), vec2(0.16, -2.255), 0.055), -side);
+        // the grids of the microphones: outside, and on top
+        float outer = max(pill(local.xy, vec2(-0.205, 0.40), vec2(-0.305, 0.01), 0.175), local.z + 0.40);
+        float upper = max(pill(local.xz, vec2(-0.15, 0.10), vec2(0.15, 0.13), 0.135), 0.5 - local.y);
+        float vent = edge(min(outer, upper));
+        // the contacts at the end of the stem, and what listens to the voice between them. It's unrolled, to follow its curve
+        vec2 around = local.xz - vec2(-0.27, -0.86);
+        vec2 front = vec2(atan(around.x, around.y) * 0.337, local.y);
+        vec2 behind = vec2(atan(around.x, -around.y) * 0.337, local.y);
+        float contact = min(pill(front, vec2(-0.11, -2.115), vec2(0.24, -2.115), 0.066), pill(behind, vec2(-0.17, -2.115), vec2(0.09, -2.115), 0.066));
         metal = edge(contact);
-        // where the stem meets the microphone
-        float hole = side < 0.0 ? pill(local.xy, vec2(0.02, -0.52), vec2(0.02, -0.40), 0.035) : 1.0;
-        albedo = mix(albedo, vec3(0.03), edge(hole));
+        float hole = edge(pill(behind, vec2(-0.10, -2.115), vec2(0.03, -2.115), 0.026));
+        // where the fingers press
+        float press = edge(pill(front, vec2(0.63, -1.53), vec2(0.63, -0.98), 0.12));
+        albedo *= 1.0 - 0.07 * press;
+        // both halves of the shell meet there
+        float seam = abs(dot(local, vec3(0.26, -0.06, 1.0)) - 0.02) - 0.004;
+        albedo *= 1.0 - 0.25 * edge(seam) * step(-0.75, local.y);
+
+        albedo = mix(albedo, vec3(0.012, 0.012, 0.015), black);
+        roughness = mix(roughness, 0.10, black);
+        albedo = mix(albedo, vec3(0.02), hole);
+        metal *= 1.0 - hole;
+        shine = 1.0 - 0.25 * black;
+        vec2 wires = woven(outer < upper ? local.xy : local.xz);
+        albedo = mix(albedo, mix(vec3(0.004), vec3(0.066), wires.x), vent);
+        shine = mix(shine, wires.y, vent);
+        roughness = mix(roughness, 0.35, vent);
     } else if (kind == TIP) {
         roughness = 0.46;
         shine = 0.55;
         vec3 at = (local - TIP_PLACE) * mat3(TIP_RIGHT, TIP_UP, TIP_OUT);
-        float inside = length(at.xy / vec2(0.80, 1.12)) - 0.172;
-        float deep = edge(max(inside, at.z - 0.30));
-        vec2 cell = fract(at.xy * 26.0) - 0.5;
-        float mesh = smoothstep(0.20, 0.34, length(cell));
-        float bottom = edge(max(inside, at.z - 0.20));
-        albedo = mix(albedo, vec3(0.30, 0.31, 0.34), deep);
-        albedo = mix(albedo, mix(vec3(0.02), vec3(0.34, 0.36, 0.40), mesh), bottom);
+        // a fine grid at the bottom of the hole
+        vec2 oval = mat2(0.9135, 0.4067, -0.4067, 0.9135) * at.xy;
+        float bottom = edge(max(length(oval / vec2(0.80, 1.22)) - 0.225, at.z - 0.14));
+        vec2 wires = woven(at.xy);
+        albedo = mix(albedo, mix(vec3(0.004), vec3(0.066), wires.x), bottom);
+        shine = mix(shine, wires.y, bottom);
     } else if (kind == RUBBER) {
         roughness = 0.46;
         shine = 0.55;
@@ -126,16 +169,12 @@ void main() {
         roughness = 0.10;
         shine = 0.8;
     } else if (kind == VENT) {
-        // a fine metal mesh, seen from its most open side
+        // from its most open side
         vec3 a = abs(n);
-        vec2 at = a.x > a.y && a.x > a.z ? local.zy : a.y > a.z ? local.xz : local.xy;
-        vec2 cell = abs(fract(mat2(0.7071, 0.7071, -0.7071, 0.7071) * at * 27.0) - 0.5);
-        float wire = smoothstep(0.30, 0.40, max(cell.x, cell.y));
-        // too small to be seen from far away: its average, instead of dots that blink
-        wire = mix(wire, 0.36, smoothstep(0.25, 0.70, (fwidth(at.x) + fwidth(at.y)) * 27.0));
-        albedo = mix(vec3(0.004), albedo * 2.2, wire);
+        vec2 wires = woven(a.x > a.y && a.x > a.z ? local.zy : a.y > a.z ? local.xz : local.xy);
+        albedo = mix(vec3(0.004), albedo * 2.2, wires.x);
         roughness = 0.35;
-        shine = 0.15 + 0.55 * wire;
+        shine = wires.y;
     } else if (kind == METAL || kind == GOLD) {
         roughness = 0.24;
     } else if (kind == DARK) {
@@ -148,8 +187,8 @@ void main() {
     if (kind == METAL || kind == GOLD) {
         metal = 1.0;
     } else if (metal > 0.0) {
-        albedo = mix(albedo, vec3(0.80, 0.81, 0.84), metal);
-        roughness = mix(roughness, 0.42, metal);
+        albedo = mix(albedo, vec3(0.62, 0.63, 0.66), metal);
+        roughness = mix(roughness, 0.24, metal);
     }
 
     // the light of the room, softer in the hollows
