@@ -98,9 +98,9 @@ class SurroundRendererTest {
 
     @Test
     fun `measured ears put each speaker on its side`() {
-        for (rate in listOf(44_100, 48_000, 96_000)) for (speaker in BinauralRenderer.speakersOf(6)) {
-            val (left, right) = render(6, speaker.channel, rate = rate, isMeasured = true)
-            val name = "$rate Hz, ${speaker.azimuth}: $left $right"
+        for (channels in listOf(6, 8)) for (rate in listOf(44_100, 48_000, 96_000)) for (speaker in BinauralRenderer.speakersOf(channels)) {
+            val (left, right) = render(channels, speaker.channel, rate = rate, isMeasured = true)
+            val name = "$channels channels, $rate Hz, ${speaker.azimuth}: $left $right"
             if (speaker.azimuth == 0f) assertEquals(name, left, right, 1f)
             else if (speaker.azimuth < 0) assertTrue(name, left > right + 4)
             else assertTrue(name, right > left + 4)
