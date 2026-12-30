@@ -38,11 +38,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.repair.Need
 import me.kavishdevar.librepods.repair.Repairs
-import me.kavishdevar.librepods.scenes.label
 import me.kavishdevar.librepods.shizuku.ShizukuManager
 import me.kavishdevar.librepods.shizuku.ShizukuStatus
 import kotlin.time.Duration.Companion.seconds
@@ -71,14 +69,6 @@ internal class StemShortcuts(private val context: Context) {
         if (isOn && device.settings.value.parametricEq.isExact && ShizukuManager.status.value != ShizukuStatus.READY) {
             Repairs.ask(context, Need.SHIZUKU, listOf(R.string.equalizer))
         }
-    }
-
-    suspend fun nextScene(device: AppleDevice) {
-        val next = device.settings.value.activeScene.let { active ->
-            if (active == null) SceneKind.entries.first() else SceneKind.entries.getOrNull(active.kind.ordinal + 1)
-        }
-        if (next == null) device.stopScene() else device.startScene(next)
-        say(next?.label ?: R.string.scene_off)
     }
 
     suspend fun toggleFlashlight() {

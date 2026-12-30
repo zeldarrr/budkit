@@ -2,7 +2,6 @@ package me.kavishdevar.librepods
 
 import me.kavishdevar.librepods.core.data.EqBand
 import me.kavishdevar.librepods.core.data.ParametricEq
-import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.data.StemPressType
 import me.kavishdevar.librepods.core.devices.AppleSettings
 import me.kavishdevar.librepods.repair.featuresOfShizuku
@@ -21,13 +20,9 @@ class RepairsTest {
 
     @Test
     fun `only what is on is named`() {
-        val scene = AppleSettings().scene(SceneKind.CINEMA).copy(apps = setOf("org.videolan.vlc"))
-        val settings = AppleSettings(mediaSpatializerEnabled = true, cameraAction = StemPressType.LONG_PRESS).withScene(scene)
-        assertEquals(
-            listOf(R.string.media_spatializer, R.string.camera_remote, R.string.scenes),
-            settings.featuresOfShizuku(isRooted = false)
-        )
+        val settings = AppleSettings(mediaSpatializerEnabled = true, cameraAction = StemPressType.LONG_PRESS)
+        assertEquals(listOf(R.string.media_spatializer, R.string.camera_remote), settings.featuresOfShizuku(isRooted = false))
         // pictures work without it on a rooted phone
-        assertEquals(listOf(R.string.media_spatializer, R.string.scenes), settings.featuresOfShizuku(isRooted = true))
+        assertEquals(listOf(R.string.media_spatializer), settings.featuresOfShizuku(isRooted = true))
     }
 }

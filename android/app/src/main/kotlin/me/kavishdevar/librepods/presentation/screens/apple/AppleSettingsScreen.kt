@@ -81,7 +81,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
-import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.devices.AirPodsSpec
 import me.kavishdevar.librepods.core.devices.AirPodsSpecs
@@ -101,7 +100,6 @@ import me.kavishdevar.librepods.presentation.components.apple.HeartRateBadge
 import me.kavishdevar.librepods.presentation.components.apple.HomeHero
 import me.kavishdevar.librepods.presentation.components.apple.NoiseControlSettings
 import me.kavishdevar.librepods.presentation.components.apple.NoticeCard
-import me.kavishdevar.librepods.presentation.components.apple.ScenesRow
 import me.kavishdevar.librepods.presentation.components.apple.WearChip
 import me.kavishdevar.librepods.presentation.components.apple.collectMappedAsState
 import me.kavishdevar.librepods.presentation.components.apple.noiseControlModeOf
@@ -149,7 +147,6 @@ fun AppleSettingsRoute(
         setControlCommandInt = { id, value -> viewModel.setControlCommand(id, value) },
         setListeningMode = { viewModel.setListeningMode(it) },
 
-        setScene = { if (it == null) viewModel.stopScene() else viewModel.startScene(it) },
 
         updateSettings = viewModel::updateSettings,
 
@@ -173,7 +170,6 @@ fun AppleSettingsScreen(
 
     setControlCommandInt: (ControlCommandIdentifier, Int) -> Unit,
     setListeningMode: (Int) -> Unit,
-    setScene: (SceneKind?) -> Unit,
 
     updateSettings: (transform: (AppleSettings) -> AppleSettings) -> Unit,
 
@@ -347,7 +343,6 @@ fun AppleSettingsScreen(
             }
 
             listeningMode(16.dp)
-            if (isConnected) section("scenes") { ScenesRow(active = settings.activeScene, onChanged = setScene) }
 
             debug()
 
@@ -470,7 +465,6 @@ fun AppleSettingsScreenPreview() {
 
             setControlCommandInt = { _, _ -> },
             setListeningMode = {},
-            setScene = {},
 
             updateSettings = { _ -> },
 

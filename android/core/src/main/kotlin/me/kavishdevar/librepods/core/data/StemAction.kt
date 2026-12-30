@@ -18,7 +18,12 @@
 
 package me.kavishdevar.librepods.core.data
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 // TODO: make DeviceComponent, BatteryComponent, and StemPressBud the same with helpers to parse from byte for specific messages
 enum class StemPressBud(val value: Byte) {
@@ -51,9 +56,6 @@ enum class StemAction {
     EQUALIZER,
     FLASHLIGHT,
 
-    /** The next one of [SceneKind], then none. */
-    NEXT_SCENE,
-
     /** The one of [me.kavishdevar.librepods.core.devices.AppleSettings.stemApp]. */
     OPEN_APP;
     companion object {
@@ -67,4 +69,16 @@ enum class StemAction {
             StemPressType.LONG_PRESS to CYCLE_listening_mode_MODES,
         )
     }
+}
+
+/** What was saved by another version may not exist in this one. The press does what it usually does then, and the other settings stay. */
+sealed class SavedStemAction(private val press: StemPressType) : KSerializer<StemAction> {
+    override val descriptor = PrimitiveSerialDescriptor("StemAction.$press", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: StemAction) = encoder.encodeString(value.name)
+    override fun deserialize(decoder: Decoder): StemAction =
+        StemAction.fromString(decoder.decodeString()) ?: StemAction.defaultActions.getValue(press)
+
+    object Double : SavedStemAction(StemPressType.DOUBLE_PRESS)
+    object Triple : SavedStemAction(StemPressType.TRIPLE_PRESS)
+    object Long : SavedStemAction(StemPressType.LONG_PRESS)
 }

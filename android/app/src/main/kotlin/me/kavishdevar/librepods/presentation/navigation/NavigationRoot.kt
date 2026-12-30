@@ -1,5 +1,6 @@
 package me.kavishdevar.librepods.presentation.navigation
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -7,15 +8,28 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.navigation3.runtime.NavBackStack
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.serializer
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.ConnectionState
 import me.kavishdevar.librepods.core.devices.Device
 
+/** The pages that were open. An update can remove one of them while it's there, which must not keep the app from opening. */
+internal object SavedPages : KSerializer<NavBackStack<Screen>> by serializer() {
+    override fun deserialize(decoder: Decoder): NavBackStack<Screen> = try {
+        serializer<NavBackStack<Screen>>().deserialize(decoder)
+    } catch (e: SerializationException) {
+        Log.w("SavedPages", "couldn't open the same pages again", e)
+        NavBackStack(Screen.DeviceList)
+    }
+}
+
 @Composable
 fun rememberScreenNavBackStack(vararg elements: Screen): NavBackStack<Screen> {
-    return rememberSerializable(serializer = serializer()) {
+    return rememberSerializable(serializer = SavedPages) {
         NavBackStack(*elements)
     }
 }

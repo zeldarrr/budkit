@@ -57,7 +57,6 @@ fun SoundSettingsScreen(
     navigateBack: (() -> Unit)?,
     navigateToSurround: () -> Unit,
     navigateToEqualizer: () -> Unit,
-    navigateToScenes: () -> Unit,
     navigateToConversation: () -> Unit,
     navigateToMoreOptions: () -> Unit
 ) {
@@ -97,12 +96,6 @@ fun SoundSettingsScreen(
                 supportingText = stringResource(if (settings.parametricEq.isEnabled) R.string.on else R.string.parametric_eq_description),
                 onClick = navigateToEqualizer,
                 leadingContent = shapedLeadingIcon(ExpressiveIcons.GraphicEq)
-            )
-            styledListItem(
-                contentText = stringResource(R.string.scenes),
-                supportingText = stringResource(R.string.scenes_summary),
-                onClick = navigateToScenes,
-                leadingContent = shapedLeadingIcon(ExpressiveIcons.Movie, MaterialShapes.Cookie4Sided)
             )
             if (BaseCapability.CONVERSATION_AWARENESS in capabilities) {
                 styledListItem(

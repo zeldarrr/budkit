@@ -42,7 +42,7 @@ twice per second at most, and once for the heart rate.
 
 | Address | Columns |
 |---|---|
-| `content://…link/v1/devices` | `id`, `name`, `model`, `connected`, `left`, `left_charging`, `left_current`, the same for `right`, `case` and `headphones`, `mode`, `surround`, `scene`, `worn`, `left_place`, `right_place` |
+| `content://…link/v1/devices` | `id`, `name`, `model`, `connected`, `left`, `left_charging`, `left_current`, the same for `right`, `case` and `headphones`, `mode`, `surround`, `worn`, `left_place`, `right_place` |
 | `content://…link/v1/media` | `title`, `artist`, `album`, `playing`, `duration`, `channels`, `surround` |
 | `content://…link/v1/heart` | `bpm`, `time` |
 
@@ -63,7 +63,6 @@ disconnect, are put on or taken off, and says nothing by itself: read `devices` 
 | `access` | none. Returns `version` and `scopes` |
 | `setMode` | `mode` |
 | `setSurround` | `enabled` |
-| `setScene` | `scene`: `FOCUS`, `OUTSIDE`, `CINEMA` or `MUSIC`. Without it, the scene stops |
 | `connect`, `disconnect` | |
 | `media` | `action`: `playPause`, `play`, `pause`, `next`, `previous` |
 | `awaitGesture` | `timeout` in milliseconds, 20 000 at most. Returns `gesture`: `yes`, `no` or `none` |

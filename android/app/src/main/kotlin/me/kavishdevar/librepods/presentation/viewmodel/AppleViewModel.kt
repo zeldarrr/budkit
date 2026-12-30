@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
 import me.kavishdevar.librepods.core.data.StemAction
@@ -207,8 +206,6 @@ class AppleViewModel(
     fun setControlCommand(identifier: ControlCommandIdentifier, value: Boolean): Boolean =
         device.setControlCommand(identifier, value)
 
-    fun startScene(kind: SceneKind, app: String? = null) = device.startScene(kind, app)
-    fun stopScene() = device.stopScene()
 
     fun setListeningMode(mode: Int): Boolean = device.setListeningMode(mode)
 

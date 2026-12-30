@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.bluetooth.aacp.AACPManager
 import me.kavishdevar.librepods.core.bluetooth.aacp.rtbuddy.proto.SensorServiceType
@@ -234,21 +233,6 @@ class AppleDevice(
     val listeningMode: NoiseControlMode?
         get() = if (connectionState.value != ConnectionState.CONNECTED) null
         else state.value.controlStates[ControlCommandIdentifier.LISTENING_MODE]?.getOrNull(0)?.let { NoiseControlMode.entries.getOrNull(it - 1) }
-
-    /** @param app the one that starts it, null for the user */
-    fun startScene(kind: SceneKind, app: String? = null) {
-        val mode = listeningMode
-        val modes = AirPodsSpecs.getSpec(metadata.value.model).listeningModes
-        updateSettings { it.startingScene(kind, app, mode, modes) }
-        settings.value.activeScene?.set?.listeningMode?.let { if (mode != null && it != mode) setListeningMode(it.ordinal + 1) }
-    }
-
-    fun stopScene() {
-        val mode = listeningMode
-        val previous = settings.value.stoppingScene(mode).second
-        updateSettings { it.stoppingScene(mode).first }
-        if (mode != null && previous != null && previous != mode) setListeningMode(previous.ordinal + 1)
-    }
 
     // always, what is known about it may come from a previous connection
     private fun allowOffListeningMode() {

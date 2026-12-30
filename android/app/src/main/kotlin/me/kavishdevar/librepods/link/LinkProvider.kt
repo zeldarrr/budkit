@@ -38,7 +38,6 @@ import me.kavishdevar.librepods.appfunctions.commandValue
 import me.kavishdevar.librepods.appfunctions.parseChoice
 import me.kavishdevar.librepods.appfunctions.requireCapability
 import me.kavishdevar.librepods.appfunctions.statusOf
-import me.kavishdevar.librepods.core.data.SceneKind
 import me.kavishdevar.librepods.core.devices.AirPodsSpecs
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.BaseCapability
@@ -106,7 +105,7 @@ class LinkProvider : ContentProvider() {
                 arrayOf<Any?>(
                     status.id, status.name, status.model, status.isConnected.toInt(),
                     *battery(status.left), *battery(status.right), *battery(status.case), *battery(status.headphones),
-                    status.listeningMode, device.settings.value.mediaSpatializerEnabled.toInt(), device.settings.value.activeScene?.kind?.name,
+                    status.listeningMode, device.settings.value.mediaSpatializerEnabled.toInt(),
                     if (seesPresence) status.isWorn.toInt() else null,
                     if (seesPresence) status.left?.placement else null,
                     if (seesPresence) status.right?.placement else null
@@ -176,16 +175,6 @@ class LinkProvider : ContentProvider() {
                 device.updateSettings { it.copy(mediaSpatializerEnabled = isEnabled) }
             }
 
-            // without one, back to what there was
-            "setScene" -> {
-                scopes.require(LinkScope.CONTROL)
-                val device = access.device(id)
-                when (val scene = extras.getString("scene")) {
-                    null -> device.stopScene()
-                    else -> device.startScene(parseChoice<SceneKind>(scene, "scene"))
-                }
-            }
-
             "connect" -> {
                 scopes.require(LinkScope.CONTROL)
                 val device = access.device(id)
@@ -252,7 +241,7 @@ class LinkProvider : ContentProvider() {
             "id", "name", "model", "connected",
             "left", "left_charging", "left_current", "right", "right_charging", "right_current",
             "case", "case_charging", "case_current", "headphones", "headphones_charging", "headphones_current",
-            "mode", "surround", "scene", "worn", "left_place", "right_place"
+            "mode", "surround", "worn", "left_place", "right_place"
         )
         val MEDIA_COLUMNS = arrayOf("title", "artist", "album", "playing", "duration", "channels", "surround")
         val HEART_COLUMNS = arrayOf("bpm", "time")

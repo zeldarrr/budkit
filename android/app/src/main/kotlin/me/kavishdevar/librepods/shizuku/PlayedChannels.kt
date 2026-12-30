@@ -41,10 +41,6 @@ internal object PlayedChannels {
         .filter { it.isPlaying() }
         .maxOfOrNull { Integer.bitCount(getChannelMask.invoke(it) as Int) } ?: 0
 
-    fun uids(): IntArray = audioManager().activePlaybackConfigurations
-        .filter { it.isPlaying() }
-        .map { getUid.invoke(it) as Int }.distinct().toIntArray()
-
     fun audioManager(): AudioManager = ShellIdentity.context.getSystemService(AudioManager::class.java)
 
     /** Whether another app plays media, even if it's silent. */

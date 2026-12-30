@@ -36,7 +36,6 @@ private class Setting(@param:StringRes val title: Int, @param:StringRes val desc
 private val settings = listOf(
     Setting(R.string.media_spatializer, R.string.surround_summary) { Screen.Sound(it) },
     Setting(R.string.equalizer, R.string.parametric_eq_description) { Screen.ParametricEqualizer(it) },
-    Setting(R.string.scenes, R.string.scenes_summary) { Screen.Scenes(it) },
     Setting(R.string.spatial_view, R.string.spatial_view_description) { Screen.SpatialView(it) },
     Setting(R.string.conversation_awareness, R.string.conversation_awareness_description) { Screen.Conversation(it) },
     Setting(R.string.conversation_awareness_pause_music, R.string.conversation_awareness_pause_music_description) { Screen.Conversation(it) },

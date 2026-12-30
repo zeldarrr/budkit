@@ -67,8 +67,7 @@ fun AppleSettings.featuresOfShizuku(isRooted: Boolean = XposedState.isAvailable)
     R.string.media_spatializer.takeIf { mediaSpatializerEnabled },
     R.string.equalizer.takeIf { parametricEq.isExact && parametricEq.activeBands.isNotEmpty() },
     R.string.virtual_microphone.takeIf { virtualMicrophoneEnabled },
-    R.string.camera_remote.takeIf { cameraAction != null && !isRooted },
-    R.string.scenes.takeIf { _ -> scenes.any { it.apps.isNotEmpty() } }
+    R.string.camera_remote.takeIf { cameraAction != null && !isRooted }
 )
 
 /**

@@ -50,7 +50,7 @@ class LinkPublisher(private val context: Context, private val scope: CoroutineSc
     fun observe(devices: Flow<List<AppleDevice>>) {
         val statuses = devices.eachOf { device ->
             combine(device.state, device.metadata, device.settings, device.connectionState) { state, metadata, settings, connection ->
-                statusOf(device.macAddress.value, state, metadata, connection == ConnectionState.CONNECTED) to (settings.mediaSpatializerEnabled to settings.activeScene?.kind)
+                statusOf(device.macAddress.value, state, metadata, connection == ConnectionState.CONNECTED) to settings.mediaSpatializerEnabled
             }
         }
         announce(LinkContract.DEVICES, 500.milliseconds, statuses)

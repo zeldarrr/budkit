@@ -1,14 +1,22 @@
 package me.kavishdevar.librepods.simulation
 
+import androidx.navigation3.runtime.NavBackStack
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.AbstractDecoder
+import kotlinx.serialization.modules.EmptySerializersModule
+import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.MagicKeyType
-import me.kavishdevar.librepods.core.data.SceneKind
+import me.kavishdevar.librepods.core.data.StemAction
 import me.kavishdevar.librepods.core.data.apple.AppleCache
 import me.kavishdevar.librepods.core.devices.AirPodsModel
 import me.kavishdevar.librepods.core.devices.AppleMetadata
 import me.kavishdevar.librepods.core.devices.AppleSettings
-import me.kavishdevar.librepods.core.devices.NoiseControlMode
 import me.kavishdevar.librepods.database.Converters
+import me.kavishdevar.librepods.presentation.navigation.SavedPages
+import me.kavishdevar.librepods.presentation.navigation.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +27,7 @@ class SavedDataTest {
     private val settings = AppleSettings(
         parametricEq = AppleSettings().parametricEq.copy(isEnabled = true),
         chosenControls = mapOf(ControlCommandIdentifier.LISTENING_MODE_CONFIGS to 7), stemApps = mapOf("LEFT LONG_PRESS" to "com.example")
-    ).startingScene(SceneKind.CINEMA, "films", NoiseControlMode.ADAPTIVE, NoiseControlMode.entries)
+    )
 
     private val cache = AppleCache(
         magicKeys = mapOf(MagicKeyType.IRK to ByteArray(16) { it.toByte() }), controlStates = mapOf(ControlCommandIdentifier.LISTENING_MODE to bytes(2))
@@ -76,11 +84,26 @@ class SavedDataTest {
 
     @Test
     fun `an action that this version doesn't have`() {
-        val saved = Converters.appleSettingsToBytes(AppleSettings(leftDoublePressAction = me.kavishdevar.librepods.core.data.StemAction.PLAY_PAUSE))
+        val settings = settings.copy(leftDoublePressAction = StemAction.PLAY_PAUSE, rightLongPressAction = StemAction.EQUALIZER)
+        val saved = Converters.appleSettingsToBytes(settings)
         val name = "PLAY_PAUSE".toByteArray()
         val start = (0..saved.size - name.size).first { i -> name.indices.all { saved[i + it] == name[it] } }
-        "FLY_AWAYYY".toByteArray().copyInto(saved, start)
-        // all of them are lost, but the app opens
-        assertEquals(AppleSettings(), Converters.bytesToAppleSettings(saved))
+        // up to beta 3
+        "NEXT_SCENE".toByteArray().copyInto(saved, start)
+        assertEquals(settings.copy(leftDoublePressAction = StemAction.NEXT_TRACK), Converters.bytesToAppleSettings(saved))
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Test
+    fun `a page that this version doesn't have`() {
+        val pages = NavBackStack<Screen>(Screen.DeviceList, Screen.Tools(MacAddress("00:11:22:33:44:55")))
+        val saved = Converters.cbor.encodeToByteArray(SavedPages, pages)
+        assertEquals(pages.toList(), Converters.cbor.decodeFromByteArray(SavedPages, saved).toList())
+        // Android gives them in another format, that says it the same way
+        val gone = object : AbstractDecoder() {
+            override val serializersModule = EmptySerializersModule()
+            override fun decodeElementIndex(descriptor: SerialDescriptor) = throw SerializationException("no such page")
+        }
+        assertEquals(listOf<Screen>(Screen.DeviceList), SavedPages.deserialize(gone).toList())
     }
 }

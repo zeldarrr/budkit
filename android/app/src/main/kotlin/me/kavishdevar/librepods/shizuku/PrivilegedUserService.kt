@@ -138,13 +138,6 @@ class PrivilegedUserService @Keep constructor() : IPrivilegedService.Stub() {
         0
     }
 
-    override fun getPlayingUids(): IntArray = try {
-        PlayedChannels.uids()
-    } catch (e: Exception) {
-        Log.w(TAG, "couldn't get which apps are playing", e)
-        IntArray(0)
-    }
-
     private var spatialProfile = SpatialProfile()
 
     @Synchronized

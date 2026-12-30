@@ -37,8 +37,6 @@ import me.kavishdevar.librepods.presentation.screens.apple.PopupsMoreScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SoundGuideRoute
 import me.kavishdevar.librepods.presentation.screens.apple.ConversationScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SoundMoreScreen
-import me.kavishdevar.librepods.presentation.screens.apple.SceneScreen
-import me.kavishdevar.librepods.presentation.screens.apple.ScenesScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SoundSettingsScreen
 import me.kavishdevar.librepods.presentation.screens.apple.SpatialSetupRoute
 import me.kavishdevar.librepods.presentation.screens.apple.SpatialViewRoute
@@ -233,25 +231,8 @@ fun RenderScreenContent(
                 navigateBack = navigateBack,
                 navigateToSurround = { navigate(Screen.SpatialView(screen.macAddress)) },
                 navigateToEqualizer = { navigate(Screen.ParametricEqualizer(screen.macAddress)) },
-                navigateToScenes = { navigate(Screen.Scenes(screen.macAddress)) },
                 navigateToConversation = { navigate(Screen.Conversation(screen.macAddress)) },
                 navigateToMoreOptions = { navigate(Screen.SoundMore(screen.macAddress)) }
-            )
-        }
-
-        is Screen.Scenes -> {
-            ScenesScreen(
-                viewModel = appleViewModel(screen) ?: return,
-                navigateBack = navigateBack,
-                navigateToScene = { navigate(Screen.SceneSettings(screen.macAddress, it)) }
-            )
-        }
-
-        is Screen.SceneSettings -> {
-            SceneScreen(
-                viewModel = appleViewModel(screen) ?: return,
-                kind = screen.kind,
-                navigateBack = navigateBack
             )
         }
 

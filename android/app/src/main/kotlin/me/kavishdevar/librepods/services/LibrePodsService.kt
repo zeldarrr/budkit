@@ -130,7 +130,6 @@ import me.kavishdevar.librepods.link.LinkPublisher
 import me.kavishdevar.librepods.repair.Need
 import me.kavishdevar.librepods.repair.Repairs
 import me.kavishdevar.librepods.repair.ShizukuWatcher
-import me.kavishdevar.librepods.scenes.SceneAutomation
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidgetContent
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidgetLevel
@@ -263,8 +262,6 @@ class LibrePodsService: Service() {
             headTurns = { connectedAppleDevice?.headTurns() ?: emptyFlow() }
         )
     }
-
-    private val sceneAutomation by lazy { SceneAutomation(this, serviceCoroutineScope) }
 
     private val lostBudMonitor by lazy {
         LostBudMonitor(this, serviceCoroutineScope, (application as LibrePodsApplication).lastPlaces)
@@ -951,7 +948,6 @@ class LibrePodsService: Service() {
                 lostBudMonitor.observe(device)
                 spatialAudioController.observe(device)
                 equalizerController.observe(device)
-                sceneAutomation.observe(device)
                 shizukuWatcher.observe(device)
                 cameraRemote.observe(device)
                 virtualMicrophoneController.observe(device)
@@ -1456,7 +1452,6 @@ class LibrePodsService: Service() {
             StemAction.SPATIAL_AUDIO -> serviceCoroutineScope.launch { stemShortcuts.toggleSpatialAudio(device) }
             StemAction.EQUALIZER -> serviceCoroutineScope.launch { stemShortcuts.toggleEqualizer(device) }
             StemAction.FLASHLIGHT -> serviceCoroutineScope.launch { stemShortcuts.toggleFlashlight() }
-            StemAction.NEXT_SCENE -> serviceCoroutineScope.launch { stemShortcuts.nextScene(device) }
             StemAction.OPEN_APP -> serviceCoroutineScope.launch {
                 stemShortcuts.openApp(settings.stemApp(press.bud, press.pressType))
             }
